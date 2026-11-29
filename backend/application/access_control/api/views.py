@@ -1,7 +1,7 @@
 import logging
 import unicodedata
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
 from django.contrib.auth import authenticate as django_authenticate
 from django.contrib.auth.models import AnonymousUser
@@ -21,7 +21,7 @@ from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.filters import SearchFilter
-from rest_framework.mixins import ListModelMixin
+from rest_framework.mixins import ListModelMixin, RetrieveModelMixin
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -49,8 +49,10 @@ from application.access_control.api.serializers import (
     AuthenticationRequestSerializer,
     AuthenticationResponseSerializer,
     AuthorizationGroupMemberSerializer,
+    AuthorizationGroupNameSerializer,
     AuthorizationGroupSerializer,
     UserListSerializer,
+    UserNameSerializer,
     UserPasswordSerializer,
     UserPasswortRulesSerializer,
     UserSerializer,
@@ -72,6 +74,7 @@ from application.access_control.queries.authorization_group_member import (
     get_authorization_group_members,
 )
 from application.access_control.queries.user import (
+    get_user_by_id,
     get_users,
     get_users_without_api_tokens,
 )
@@ -276,6 +279,31 @@ class UserViewSet(ModelViewSet):
         return validators
 
 
+class UserNameViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
+    serializer_class = UserNameSerializer
+    filterset_class = UserFilter
+    queryset = User.objects.none()
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    search_fields = ["full_name", "username"]
+
+    def get_queryset(self) -> QuerySet[User]:
+        if self.action == "list":
+            return get_users_without_api_tokens()
+
+        return get_users()
+
+
+class AuthorizationGroupNameViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
+    serializer_class = AuthorizationGroupNameSerializer
+    filterset_class = AuthorizationGroupFilter
+    queryset = Authorization_Group.objects.none()
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    search_fields = ["name"]
+
+    def get_queryset(self) -> QuerySet[Authorization_Group]:
+        return get_authorization_groups()
+
+
 class AuthorizationGroupViewSet(ModelViewSet):
     serializer_class = AuthorizationGroupSerializer
     filterset_class = AuthorizationGroupFilter
@@ -318,7 +346,8 @@ class UserAPITokenCreateView(APIView):
         responses={status.HTTP_201_CREATED: ApiTokenCreateResponseSerializer},
         description="Either `username` and `password` or an OIDC token in the `Authorization` header "
         "are needed to authenticate the user. The OIDC authentication must not be older than the "
-        "maximum authentication age configured in the settings.",
+        "maximum authentication age configured in the settings. Superusers can pass `user` to manage "
+        "the API tokens of a service account.",
     )
     def post(self, request: Request) -> Response:
         request_serializer = ApiTokenCreateRequestSerializer(data=request.data)
@@ -326,10 +355,11 @@ class UserAPITokenCreateView(APIView):
             raise ValidationError(request_serializer.errors)
 
         try:
-            user = _get_api_token_user(request, request_serializer.validated_data)
+            caller = _get_api_token_user(request, request_serializer.validated_data)
         except OIDCReauthenticationRequired as e:
             return _reauthentication_response(e)
 
+        user = _get_token_owner(caller, request_serializer.validated_data.get("user"))
         name = request_serializer.validated_data.get("name")
         expiration_date = request_serializer.validated_data.get("expiration_date")
 
@@ -337,11 +367,13 @@ class UserAPITokenCreateView(APIView):
             token = create_user_api_token(user, name, expiration_date)
         except ValidationError as e:
             response = Response(status=status.HTTP_400_BAD_REQUEST)
-            logger.warning(format_log_message(message=str(e), username=user.username, response=response))
+            message = str(e) if user == caller else f"{e} (API token for {user.username})"
+            logger.warning(format_log_message(message=message, username=caller.username, response=response))
             raise
 
         response = Response({"token": token}, status=status.HTTP_201_CREATED)
-        logger.info(format_log_message(message="API token created", username=user.username, response=response))
+        message = "API token created" if user == caller else f"API token created for {user.username}"
+        logger.info(format_log_message(message=message, username=caller.username, response=response))
         return response
 
 
@@ -355,7 +387,8 @@ class UserAPITokenRevokeView(APIView):
         responses={status.HTTP_204_NO_CONTENT: None},
         description="Either `username` and `password` or an OIDC token in the `Authorization` header "
         "are needed to authenticate the user. The OIDC authentication must not be older than the "
-        "maximum authentication age configured in the settings.",
+        "maximum authentication age configured in the settings. Superusers can pass `user` to manage "
+        "the API tokens of a service account.",
     )
     def post(self, request: Request) -> Response:
         request_serializer = ApiTokenRevokeRequestSerializer(data=request.data)
@@ -363,16 +396,18 @@ class UserAPITokenRevokeView(APIView):
             raise ValidationError(request_serializer.errors)
 
         try:
-            user = _get_api_token_user(request, request_serializer.validated_data)
+            caller = _get_api_token_user(request, request_serializer.validated_data)
         except OIDCReauthenticationRequired as e:
             return _reauthentication_response(e)
 
+        user = _get_token_owner(caller, request_serializer.validated_data.get("user"))
         name = request_serializer.validated_data.get("name")
 
         revoke_user_api_token(user, name)
 
         response = Response(status=status.HTTP_204_NO_CONTENT)
-        logger.info(format_log_message(message="API token revoked", username=user.username, response=response))
+        message = "API token revoked" if user == caller else f"API token revoked for {user.username}"
+        logger.info(format_log_message(message=message, username=caller.username, response=response))
         return response
 
 
@@ -418,7 +453,7 @@ def _get_authenticated_user(data: dict[str, Any]) -> User:
     password = data.get("password")
 
     user: User = django_authenticate(username=username, password=password)  # type: ignore[assignment]
-    if not user:
+    if not user or user.is_service_account:
         raise PermissionDenied("Invalid credentials")
 
     return user
@@ -447,6 +482,22 @@ def _get_api_token_user(request: Request, data: dict[str, Any]) -> User:
     request.auth = payload
 
     return user
+
+
+def _get_token_owner(caller: User, user_id: Optional[int]) -> User:
+    if user_id is None or user_id == caller.pk:
+        return caller
+
+    if not caller.is_superuser:
+        raise PermissionDenied("Only superusers can manage API tokens of other users")
+
+    owner = get_user_by_id(user_id)
+    if owner is None:
+        raise ValidationError("User does not exist")
+    if not owner.is_service_account:
+        raise ValidationError("API tokens can only be managed for service accounts")
+
+    return owner
 
 
 def _reauthentication_response(exception: OIDCReauthenticationRequired) -> Response:

@@ -1,19 +1,14 @@
 from datetime import date
 from unittest.mock import patch
 
-from argon2 import PasswordHasher
-from argon2.profiles import RFC_9106_LOW_MEMORY
 from django.http import HttpRequest
 from rest_framework.exceptions import AuthenticationFailed
 
-from application.access_control.models import API_Token_Multiple
+from application.access_control.models import API_Token_Multiple, User
 from application.access_control.services.api_token_authentication import (
     APITokenAuthentication,
 )
-from application.access_control.services.user_api_token import (
-    create_user_api_token,
-    revoke_user_api_token,
-)
+from application.access_control.services.user_api_token import create_user_api_token
 from unittests.base_test_case import BaseTestCase
 
 
@@ -21,12 +16,7 @@ class TestAPITokenAuthentication(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.api_token = "api_token"
-        ph = PasswordHasher.from_parameters(RFC_9106_LOW_MEMORY)
-        api_token_hash = ph.hash(self.api_token)
-
-        self.api_token_object = API_Token_Multiple(user=self.user_internal, api_token_hash=api_token_hash)
-        self.api_tokens = [self.api_token_object]
+        self.api_token_object = API_Token_Multiple(user=self.user_internal, api_token_hash="hash")
 
     # --- authenticate_header ---
 
@@ -36,21 +26,29 @@ class TestAPITokenAuthentication(BaseTestCase):
 
     # --- validate_api_token ---
 
-    @patch("application.access_control.models.API_Token_Multiple.objects.all")
-    def test_validate_api_token_none(self, mock):
-        mock.return_value = self.api_tokens
+    def test_validate_api_token_none(self):
+        user = User.objects.create(username="token_user")
+        create_user_api_token(user, "name", None)
 
-        api_token_authentication = APITokenAuthentication()
-        user = api_token_authentication._validate_api_token("sss")
-        self.assertIsNone(user)
+        self.assertIsNone(APITokenAuthentication()._validate_api_token("sss"))
 
-    @patch("application.access_control.models.API_Token_Multiple.objects.all")
-    def test_validate_api_token_found(self, mock):
-        mock.return_value = self.api_tokens
+    def test_validate_api_token_found(self):
+        user = User.objects.create(username="token_user")
+        create_user_api_token(user, "other_name", None)
+        api_token = create_user_api_token(user, "name", None)
 
-        api_token_authentication = APITokenAuthentication()
-        api_token = api_token_authentication._validate_api_token(self.api_token)
-        self.assertEqual(self.api_token_object, api_token)
+        self.assertEqual(
+            API_Token_Multiple.objects.get(user=user, name="name"),
+            APITokenAuthentication()._validate_api_token(api_token),
+        )
+
+    def test_validate_api_token_hash_and_digest_are_no_tokens(self):
+        user = User.objects.create(username="token_user")
+        create_user_api_token(user, "name", None)
+        api_token_object = API_Token_Multiple.objects.get(user=user)
+
+        for value in (api_token_object.api_token_hash, api_token_object.api_token_digest):
+            self.assertIsNone(APITokenAuthentication()._validate_api_token(value))
 
     # --- authenticate ---
 

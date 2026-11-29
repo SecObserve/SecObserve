@@ -1,3 +1,4 @@
+import hashlib
 import secrets
 import string
 from datetime import date
@@ -18,7 +19,13 @@ def create_user_api_token(user: User, name: str, expiration_date: date) -> str:
 
     api_token, api_token_hash = generate_api_token_hash()
 
-    API_Token_Multiple(user=user, name=name, api_token_hash=api_token_hash, expiration_date=expiration_date).save()
+    API_Token_Multiple(
+        user=user,
+        name=name,
+        api_token_hash=api_token_hash,
+        api_token_digest=get_api_token_digest(api_token),
+        expiration_date=expiration_date,
+    ).save()
 
     return api_token
 
@@ -40,3 +47,8 @@ def generate_api_token_hash() -> tuple[str, str]:
     api_token_hash = ph.hash(api_token)
 
     return api_token, api_token_hash
+
+
+def get_api_token_digest(api_token: str) -> str:
+    # A slow hash is not needed to protect the digest, because API tokens are long random strings
+    return hashlib.sha256(api_token.encode("UTF-8")).hexdigest()

@@ -13,6 +13,21 @@ def get_api_token_by_id(pk: int) -> Optional[API_Token_Multiple]:
         return None
 
 
+def get_api_token_by_digest(api_token_digest: str) -> Optional[API_Token_Multiple]:
+    try:
+        return API_Token_Multiple.objects.select_related("user").get(api_token_digest=api_token_digest)
+    except API_Token_Multiple.DoesNotExist:
+        return None
+
+
+def get_legacy_api_tokens() -> QuerySet[API_Token_Multiple]:
+    """
+    API tokens without a digest, they have not been used since the digest was introduced. Includes expired
+    tokens and tokens of deactivated users, so that the authentication can tell why they are rejected.
+    """
+    return API_Token_Multiple.objects.select_related("user").filter(api_token_digest__isnull=True).order_by("id")
+
+
 def get_api_tokens() -> QuerySet[API_Token_Multiple]:
     user = get_current_user()
 

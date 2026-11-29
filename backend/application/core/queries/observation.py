@@ -36,7 +36,7 @@ def get_observations() -> QuerySet[Observation]:
 
     observations = Observation.objects.all().order_by("id")
 
-    if not user.is_superuser:
+    if not user.can_access_all_products:
         product_members = Product_Member.objects.filter(product=OuterRef("product_id"), user=user)
         product_group_members = Product_Member.objects.filter(product=OuterRef("product__product_group"), user=user)
 
@@ -114,7 +114,7 @@ def get_evidences() -> QuerySet[Evidence]:
 
     evidences = Evidence.objects.all().order_by("id")
 
-    if not user.is_superuser:
+    if not user.can_access_all_products:
         product_members = Product_Member.objects.filter(product=OuterRef("observation__product_id"), user=user)
         product_group_members = Product_Member.objects.filter(
             product=OuterRef("observation__product__product_group"), user=user
@@ -157,7 +157,7 @@ def get_potential_duplicates() -> QuerySet[Potential_Duplicate]:
 
     potential_duplicates = Potential_Duplicate.objects.all().order_by("id")
 
-    if not user.is_superuser:
+    if not user.can_access_all_products:
         product_members = Product_Member.objects.filter(product=OuterRef("observation__product_id"), user=user)
         product_group_members = Product_Member.objects.filter(
             product=OuterRef("observation__product__product_group"), user=user
@@ -207,7 +207,7 @@ def get_observation_logs() -> QuerySet[Observation_Log]:
 
     observation_logs = Observation_Log.objects.all().order_by("id")
 
-    if not user.is_superuser:
+    if not user.can_access_all_products:
         # Checking the authorization once per product instead of once per observation log is much faster,
         # because there are typically far more observation logs than products. Passing the product ids as
         # values instead of a subquery lets the database estimate how many observation logs will match.
@@ -225,9 +225,11 @@ def get_current_observation_log(observation: Observation) -> Optional[Observatio
 
 
 def get_modifying_observation_logs() -> QuerySet[Observation_Log]:
+    # Automated logs without a status carry no assessment, their comments must not end up in VEX documents.
+    # Automated logs with a status are kept, e.g. a resolved observation must not show an older justification.
     return Observation_Log.objects.filter(
         ~Q(status="") | ~Q(severity="") | ~Q(vex_justification="") | ~Q(vex_remediations__isnull=True)
-    )
+    ).exclude(Q(comment__in=Observation_Log_Comment.AUTOMATED_COMMENTS) & Q(status=""))
 
 
 def get_current_modifying_observation_log(observation: Observation) -> Optional[Observation_Log]:

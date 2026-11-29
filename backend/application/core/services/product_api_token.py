@@ -6,7 +6,10 @@ from rest_framework.exceptions import ValidationError
 
 from application.access_control.models import API_Token_Multiple, User
 from application.access_control.queries.user import get_user_by_username
-from application.access_control.services.user_api_token import generate_api_token_hash
+from application.access_control.services.user_api_token import (
+    generate_api_token_hash,
+    get_api_token_digest,
+)
 from application.authorization.services.roles_permissions import Roles
 from application.core.models import Product, Product_Member
 from application.core.queries.product_member import get_product_member
@@ -32,7 +35,13 @@ def create_product_api_token(product: Product, role: Roles, name: str, expiratio
     user.save()
 
     Product_Member(product=product, user=user, role=role).save()
-    API_Token_Multiple(user=user, api_token_hash=api_token_hash, name=name, expiration_date=expiration_date).save()
+    API_Token_Multiple(
+        user=user,
+        api_token_hash=api_token_hash,
+        api_token_digest=get_api_token_digest(api_token),
+        name=name,
+        expiration_date=expiration_date,
+    ).save()
 
     return api_token
 

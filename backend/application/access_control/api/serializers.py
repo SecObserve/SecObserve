@@ -2,9 +2,11 @@ import re
 from datetime import date
 from typing import Any, Optional
 
+from django.contrib.auth.hashers import make_password
 from rest_framework.serializers import (
     CharField,
     DateField,
+    IntegerField,
     ModelSerializer,
     Serializer,
     SerializerMethodField,
@@ -23,7 +25,7 @@ from application.access_control.queries.authorization_group_member import (
 )
 from application.access_control.services.current_user import get_current_user
 from application.access_control.types import ObservationColumn
-from application.authorization.services.roles_permissions import Permissions
+from application.authorization.services.roles_permissions import Permissions, Roles
 from application.commons.services.functions import get_comma_separated_as_list
 from application.core.models import Product_Authorization_Group_Member, Product_Member
 from application.notifications.models import Product_Notification
@@ -35,8 +37,21 @@ class NestedAuthorizationGroupSerializer(ModelSerializer):
         exclude = ["users"]
 
 
-class UserListSerializer(ModelSerializer):
+class UserNameSerializer(ModelSerializer):
     full_name = SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "full_name"]
+
+    def get_full_name(self, obj: User) -> str:
+        if not obj.is_active:
+            return f"{obj.full_name} (inactive)"
+
+        return obj.full_name
+
+
+class UserListSerializer(UserNameSerializer):
     permissions = SerializerMethodField()
     has_password = SerializerMethodField()
 
@@ -52,6 +67,8 @@ class UserListSerializer(ModelSerializer):
             "is_active",
             "is_superuser",
             "is_external",
+            "is_service_account",
+            "instance_role",
             "setting_theme",
             "setting_list_size",
             "setting_package_info_preference",
@@ -76,6 +93,8 @@ class UserListSerializer(ModelSerializer):
             data.pop("is_active")
             data.pop("is_superuser")
             data.pop("is_external")
+            data.pop("is_service_account")
+            data.pop("instance_role")
             data.pop("setting_theme")
             data.pop("setting_list_size")
             data.pop("setting_package_info_preference")
@@ -89,12 +108,6 @@ class UserListSerializer(ModelSerializer):
             data.pop("has_password")
 
         return data
-
-    def get_full_name(self, obj: User) -> str:
-        if not obj.is_active:
-            return f"{obj.full_name} (inactive)"
-
-        return obj.full_name
 
     def get_permissions(self, obj: User) -> list[Permissions]:
         return _get_user_permissions(obj)
@@ -137,6 +150,8 @@ class UserSerializer(UserListSerializer):
             "is_active",
             "is_superuser",
             "is_external",
+            "is_service_account",
+            "instance_role",
             "setting_theme",
             "setting_list_size",
             "setting_package_info_preference",
@@ -214,7 +229,33 @@ class UserUpdateSerializer(ModelSerializer):
             "is_active",
             "is_superuser",
             "is_external",
+            "is_service_account",
+            "instance_role",
         ]
+
+    def validate_is_service_account(self, value: bool) -> bool:
+        if self.instance and value != self.instance.is_service_account:
+            raise ValidationError("Cannot be changed after the user has been created")
+        return value
+
+    def validate(self, attrs: dict) -> dict:
+        instance_role = attrs.get("instance_role")
+        if instance_role is not None:
+            is_service_account = attrs.get(
+                "is_service_account", self.instance.is_service_account if self.instance else False
+            )
+            if not is_service_account:
+                raise ValidationError("Only service accounts can have an instance role")
+            if instance_role == Roles.Owner:
+                raise ValidationError("Owner cannot be an instance role")
+            if not Roles.has_value(instance_role):
+                raise ValidationError("Not a valid role")
+        return attrs
+
+    def create(self, validated_data: dict[str, Any]) -> User:
+        if validated_data.get("is_service_account"):
+            validated_data["password"] = make_password(None)
+        return super().create(validated_data)
 
 
 class UserPasswordSerializer(Serializer):
@@ -253,6 +294,12 @@ class AuthorizationGroupSerializer(ModelSerializer):
     def get_is_manager(self, obj: Authorization_Group) -> bool:
         user = get_current_user()
         return Authorization_Group_Member.objects.filter(authorization_group=obj, user=user, is_manager=True).exists()
+
+
+class AuthorizationGroupNameSerializer(ModelSerializer):
+    class Meta:
+        model = Authorization_Group
+        fields = ["id", "name"]
 
 
 class AuthorizationGroupListSerializer(ModelSerializer):
@@ -389,6 +436,11 @@ class ApiTokenCreateRequestSerializer(Serializer):
     password = CharField(max_length=255, required=False, trim_whitespace=False)
     name = CharField(max_length=255, required=True)
     expiration_date = DateField(required=False, allow_null=True)
+    user = IntegerField(
+        required=False,
+        min_value=1,
+        help_text="Id of a service account whose API token is managed, only for superusers",
+    )
 
     def validate_expiration_date(self, expiration_date: Optional[date]) -> Optional[date]:
         if expiration_date and expiration_date < date.today():
@@ -406,3 +458,8 @@ class ApiTokenRevokeRequestSerializer(Serializer):
     username = CharField(max_length=150, required=False)
     password = CharField(max_length=255, required=False, trim_whitespace=False)
     name = CharField(max_length=255, required=True)
+    user = IntegerField(
+        required=False,
+        min_value=1,
+        help_text="Id of a service account whose API token is managed, only for superusers",
+    )

@@ -137,6 +137,7 @@ THIRD_PARTY_APPS = [
 
 LOCAL_APPS = [
     "application.access_control",
+    "application.audit_trail",
     "application.background_tasks",
     "application.commons",
     "application.constance",
@@ -203,6 +204,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "application.commons.services.global_request.GlobalRequestMiddleware",
     "application.notifications.api.exception_handler.ExceptionNotificationMiddleware",
+    "application.access_control.services.legacy_api_token.LegacyAPITokenMiddleware",
     "application.commons.services.request_cache.RequestCacheMiddleware",
     "application.commons.services.security_headers.SecurityHeadersMiddleware",
 ]
