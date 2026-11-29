@@ -12,6 +12,10 @@
 
 ## Release 1.67.0
 
+**Security notice**
+
+This release fixes a security advisory: [API token authentication checks every stored token hash, allowing an unthrottled denial of service](https://github.com/SecObserve/SecObserve/security/advisories/GHSA-7h6w-rfmm-r4xr)
+
 **Notable changes**
 
 * The [exploit information](../integrations/exploit_information.md) from cvss-bt now only sets a CVSS vector for observations without any CVSS vector. Before, a CVSS 3 vector from cvss-bt was set for observations that had only a CVSS 4 vector from the scanner, and vice versa. Observations that already got such an additional vector lose it with their next import, while observations that are not imported again keep it.

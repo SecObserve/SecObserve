@@ -172,6 +172,8 @@ class API_Token_Multiple(Model):
     user = ForeignKey(User, on_delete=CASCADE)
     name = CharField(max_length=32, default="default")
     api_token_hash = CharField(max_length=255)
+    # SHA-256 of the token to look it up, not set for tokens that have not been used since the field was introduced
+    api_token_digest = CharField(max_length=64, null=True, unique=True)
     expiration_date = DateField(null=True)
 
     class Meta:

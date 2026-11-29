@@ -4,8 +4,9 @@ from unittest.mock import patch
 from rest_framework.exceptions import ValidationError
 
 from application.access_control.models import API_Token_Multiple, User
+from application.access_control.services.user_api_token import get_api_token_digest
 from application.authorization.services.roles_permissions import Roles
-from application.core.models import Product_Member
+from application.core.models import Product, Product_Member
 from application.core.services.product_api_token import (
     create_product_api_token,
     get_product_api_tokens,
@@ -15,6 +16,14 @@ from unittests.base_test_case import BaseTestCase
 
 
 class TestProductApiToken(BaseTestCase):
+    def test_create_product_api_token_digest(self):
+        product = Product.objects.create(name="token_product")
+
+        api_token = create_product_api_token(product, Roles.Upload, "api_token_name", None)
+
+        api_token_object = API_Token_Multiple.objects.get(name="api_token_name")
+        self.assertEqual(get_api_token_digest(api_token), api_token_object.api_token_digest)
+
     @patch("application.core.services.product_api_token.get_user_by_username")
     @patch("application.access_control.models.API_Token_Multiple.objects.get")
     def test_create_product_api_token_exists(self, api_token_get_mock, user_mock):
