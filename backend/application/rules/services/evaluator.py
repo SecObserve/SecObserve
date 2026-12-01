@@ -4,6 +4,7 @@ from itertools import batched
 
 from django.db.models import Q
 from django.dispatch import Signal
+from django.utils import timezone
 
 from application.core.models import Observation, Product
 from application.core.queries.product import get_default_branch_filter
@@ -28,6 +29,8 @@ def request_general_rule_evaluation(rule_id: int) -> None:
 class EvaluationResult:
     observations_processed: int
     observations_changed: int
+    observations_changed_data: int = 0
+    observations_refresh_cycle: int = 0
 
 
 def evaluate_general_rule(rule: Rule) -> EvaluationResult:
@@ -39,7 +42,9 @@ def evaluate_general_rule(rule: Rule) -> EvaluationResult:
 
 
 # Default branches only: the product gate reads them, other branches and tags get current data at their next import
-def apply_rules_to_enriched_observations(observation_pks: Iterable[int]) -> EvaluationResult:
+def apply_rules_to_enriched_observations(
+    observation_pks: Iterable[int], refresh_cycle_days: int = 0
+) -> EvaluationResult:
     rego_rules = list(
         Rule.objects.filter(
             type=Rule_Type.RULE_TYPE_REGO,
@@ -59,10 +64,24 @@ def apply_rules_to_enriched_observations(observation_pks: Iterable[int]) -> Eval
         products, get_default_branch_filter(), current_status__in=Status.STATUS_ACTIVE
     )
 
+    cycle_pks: set[int] = set()
+    if refresh_cycle_days > 0:
+        remainder = timezone.now().day % refresh_cycle_days
+        cycle_pks = {
+            pk
+            for pk in observations.values_list("pk", flat=True).iterator()
+            if pk % refresh_cycle_days == remainder
+        }
+
+    all_pks: set[int] = set(observation_pks) | cycle_pks
     pks: list[int] = []
-    for chunk in batched(observation_pks, CHUNK_SIZE):
+    for chunk in batched(all_pks, CHUNK_SIZE):
         pks += observations.filter(pk__in=chunk).values_list("pk", flat=True)
-    return _apply_rules(pks)
+    result = _apply_rules(pks)
+    changed_data_pks = set(observation_pks)
+    result.observations_changed_data = sum(1 for pk in pks if pk in changed_data_pks)
+    result.observations_refresh_cycle = result.observations_processed - result.observations_changed_data
+    return result
 
 
 def _apply_rules(observation_pks: Sequence[int]) -> EvaluationResult:

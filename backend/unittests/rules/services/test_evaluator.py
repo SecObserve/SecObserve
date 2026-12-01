@@ -3,6 +3,7 @@ from decimal import Decimal
 from unittest.mock import MagicMock, call, patch
 
 from django.db.models import Q
+from django.utils import timezone as django_timezone
 
 from application.core.models import Branch, Observation, Product
 from application.core.types import Status
@@ -254,6 +255,57 @@ class TestApplyRulesToEnrichedObservations(ObservationFixtureMixin, BaseTestCase
 
         self.assertEqual(result, EvaluationResult(observations_processed=0, observations_changed=0))
         mock_rule_engine.assert_not_called()
+
+    def test_apply_rules_to_enriched_observations_selects_one_nth_of_pks(self):
+        self.product_1.apply_general_rules = True
+        self.product_1.save()
+        observations = [self._hot_observation(f"hot {i}") for i in range(9)]
+        remainder = django_timezone.now().day % 7  # day % N, đúng như issue
+        expected = sum(1 for observation in observations if observation.pk % 7 == remainder)
+
+        result = apply_rules_to_enriched_observations([], refresh_cycle_days=7)
+
+        self.assertEqual(result.observations_processed, expected)
+        self.assertEqual(result.observations_refresh_cycle, expected)
+        self.assertEqual(result.observations_changed_data, 0)
+
+    def test_apply_rules_to_enriched_observations_refreshes_all_with_cycle_one(self):
+        in_cycle = self._hot_observation("hot in cycle")
+        feature_branch = Branch.objects.create(product=self.product_1, name="feature")
+        out_of_scope = self._hot_observation("hot on feature", branch=feature_branch)
+        resolved = self._hot_observation("resolved", status=Status.STATUS_RESOLVED)
+
+        result = apply_rules_to_enriched_observations([], refresh_cycle_days=1)
+
+        # N=1: mọi pk đều thoả pk % 1 == 0 == day % 1;
+        # chỉ observation active trên default branch được chọn
+        self.assertEqual(result.observations_processed, 1)
+        self.assertEqual(result.observations_refresh_cycle, 1)
+        self.assertEqual(result.observations_changed, 1)
+        in_cycle.refresh_from_db()
+        self.assertEqual(in_cycle.current_priority, 1)
+
+    def test_apply_rules_to_enriched_observations_counts_overlap_as_changed_data(self):
+        observation = self._hot_observation("overlap")
+
+        result = apply_rules_to_enriched_observations([observation.pk], refresh_cycle_days=1)
+
+        # nằm ở cả hai tập: chỉ xử lý một lần, tính vào changed data
+        self.assertEqual(result.observations_processed, 1)
+        self.assertEqual(result.observations_changed_data, 1)
+        self.assertEqual(result.observations_refresh_cycle, 0)
+
+    def test_apply_rules_to_enriched_observations_without_rego_rules(self):
+        observation = self._hot_observation("hot")
+        self.rule.enabled = False
+        self.rule.save()
+
+        result = apply_rules_to_enriched_observations([observation.pk], refresh_cycle_days=1)
+
+        self.assertEqual(
+            result,
+            EvaluationResult(observations_processed=0, observations_changed=0),
+        )
 
 
 class TestRequestGeneralRuleEvaluation(unittest.TestCase):
