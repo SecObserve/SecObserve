@@ -13,6 +13,7 @@ from application.rules.models import Rule
 from application.rules.services.evaluator import (
     EvaluationResult,
     _get_affected_observation_pks,
+    apply_all_rules_for_product,
     apply_rules_to_enriched_observations,
     evaluate_general_rule,
     general_rule_evaluation_requested,
@@ -41,9 +42,7 @@ class TestGetAffectedObservationPks(unittest.TestCase):
         )
         mock_objects.filter.assert_called_once_with(expected_query)
         mock_objects.filter.return_value.order_by.assert_called_once_with("pk")
-        mock_objects.filter.return_value.order_by.return_value.values_list.assert_called_once_with(
-            "pk", flat=True
-        )
+        mock_objects.filter.return_value.order_by.return_value.values_list.assert_called_once_with("pk", flat=True)
 
     @patch("application.rules.services.evaluator.Observation.objects")
     def test_parser_and_scanner_prefix_narrow_only_the_scope(self, mock_objects):
@@ -362,6 +361,40 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         product.refresh_from_db()
         latest_log = Observation_Log.objects.filter(observation__product=self.product_1).latest("created")
         self.assertEqual(latest_log.created, product.last_observation_change)
+
+    def test_apply_all_rules_does_not_overwrite_import_result(self):
+        first = self._hot_observation("first")
+        second = self._hot_observation("second")
+
+        with patch.object(
+            Rule_Engine,
+            "apply_rules_for_observation",
+            autospec=True,
+            side_effect=self._change_then_apply(
+                second,
+                parser_status=Status.STATUS_RESOLVED,
+                current_status=Status.STATUS_RESOLVED,
+            ),
+        ):
+            apply_all_rules_for_product(self.product_1)
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(Status.STATUS_NOT_AFFECTED, first.current_status)
+        self.assertEqual(Status.STATUS_RESOLVED, second.current_status)
+
+    def test_apply_all_rules_for_product_group(self):
+        product_group = Product.objects.create(name="product_group", is_product_group=True)
+        self.product_1.product_group = product_group
+        self.product_1.save()
+        self.rule.product = product_group  # rule của group được áp cho product thành viên
+        self.rule.save()
+        observation = self._hot_observation("member")
+
+        apply_all_rules_for_product(product_group)
+
+        observation.refresh_from_db()
+        self.assertEqual(Status.STATUS_NOT_AFFECTED, observation.current_status)
 
 
 class TestRequestGeneralRuleEvaluation(unittest.TestCase):

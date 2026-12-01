@@ -40,6 +40,28 @@ def evaluate_general_rule(rule: Rule) -> EvaluationResult:
     return _apply_rules(_get_affected_observation_pks(rule))
 
 
+def apply_all_rules_for_product(product: Product) -> None:
+    """
+    Applies the rules of the product (or of the product group to the member products)
+    to all observations. Runs in the foreground in the request of the
+    /api/products/{id}/apply_rules/ endpoint.
+    """
+    rule_engine = Rule_Engine(product)
+    if product.is_product_group:
+        query = Observation.objects.filter(product__product_group=product)
+    else:
+        query = Observation.objects.filter(product=product)
+    observation_pks = list(query.order_by("pk").values_list("pk", flat=True))
+
+    _apply_rule_pass(observation_pks, lambda observation: rule_engine)
+
+    if product.is_product_group:
+        for member_product in product.products.all():
+            check_security_gate(member_product)
+    else:
+        check_security_gate(product)
+
+
 # Default branches only: the product gate reads them, other branches and tags get current data at their next import
 def apply_rules_to_enriched_observations(observation_pks: Iterable[int]) -> EvaluationResult:
     rego_rules = list(
