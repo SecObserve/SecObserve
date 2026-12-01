@@ -274,6 +274,12 @@ class Settings(Model, DirtyFieldsMixin):
         validators=[MinValueValidator(Decimal("0.001")), MaxValueValidator(Decimal(100))],
         help_text="Steps of the EPSS score and percentile in percentage points; crossing one applies the rules again",
     )
+    rule_refresh_cycle_days = IntegerField(
+        default=7,
+        validators=[MinValueValidator(0), MaxValueValidator(999999)],
+        help_text="Days of the rule refresh cycle after the EPSS import; every observation is refreshed at least "
+        "once every N days, 0 switches the refresh cycle off",
+    )
     periodic_task_max_entries = IntegerField(
         default=10,
         validators=[MinValueValidator(1), MaxValueValidator(999999)],
