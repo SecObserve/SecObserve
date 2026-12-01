@@ -1481,18 +1481,18 @@ tornado = ["tornado (>=6.5.7)"]
 
 [[package]]
 name = "html-to-markdown"
-version = "3.23.3"
+version = "3.24.0"
 description = "High-performance HTML to Markdown converter"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "html_to_markdown-3.23.3-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:58da7e982e459198852b2a543648fd96f4e361b08bfcc29ca8aa53f40fcee99c"},
-    {file = "html_to_markdown-3.23.3-cp311-abi3-macosx_15_0_x86_64.whl", hash = "sha256:77ebb14f2d1605cd6459e841ec0809415f5618f71524683a7ec205aee972e4f8"},
-    {file = "html_to_markdown-3.23.3-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:5381be4f0489ab517b428378e22db5094161ddec35c75f0b6ef82a0e3a36ed3d"},
-    {file = "html_to_markdown-3.23.3-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:d42b70e8777fe3e770d085bcfe5fc56ef18ceaef843442d396b8fa7c3b78eae4"},
-    {file = "html_to_markdown-3.23.3-cp311-abi3-win_amd64.whl", hash = "sha256:e88a631303f74513868544911d713affb1f38f63e2f1f5c7b5a1c86a513052ce"},
-    {file = "html_to_markdown-3.23.3.tar.gz", hash = "sha256:e745dd5383219d4032d4e2624886561e8f424942c399805e322979c31915ac2f"},
+    {file = "html_to_markdown-3.24.0-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:8ca1ff165345d137de4a472d5415b3a20102f09de7feec95c3686e7413f74002"},
+    {file = "html_to_markdown-3.24.0-cp311-abi3-macosx_15_0_x86_64.whl", hash = "sha256:fb7fd7007130efe5819a19e214ec93a5013d90ddb02cbfc32403e093a8aa8f79"},
+    {file = "html_to_markdown-3.24.0-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:d61f56d1104234319be0b0829b0143d853db2ff8bceaa1cad2f3889bc5442618"},
+    {file = "html_to_markdown-3.24.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e18332febed7110fbec92031a14ca75d91bfd22be2214b055fb7b38392aa2faf"},
+    {file = "html_to_markdown-3.24.0-cp311-abi3-win_amd64.whl", hash = "sha256:6de6ce2a4198fe171b69aff46d8143702d7e8074ec13a75f5885f44e9c8dddd0"},
+    {file = "html_to_markdown-3.24.0.tar.gz", hash = "sha256:c556a64d1efb830d21707bb58907137100ee5006fa210b29dd0c8fd736b1d268"},
 ]
 
 [[package]]
@@ -4028,4 +4028,4 @@ unittests = ["coverage", "django-coverage-plugin", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "7203f79e9b468fffbc01323c55128f5de06d51760cf3f45c66a3aa4c5261727e"
+content-hash = "ac019d55835b206aa5f2446c5f9eb040dcb468f326cd70d81d87c144a93f4a2b"
