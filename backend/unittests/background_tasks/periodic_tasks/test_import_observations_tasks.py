@@ -12,6 +12,7 @@ from application.background_tasks.periodic_tasks.import_observations_tasks impor
     OSV_SCAN_RUN_KEY,
     OSV_SCAN_TASK_NAME,
     OSVScanRun,
+    flush_lost_osv_scan_run,
     task_api_import,
     task_osv_scan_product,
     task_osv_scan_summary,
@@ -704,3 +705,56 @@ class TestTaskOSVScanSummary(BaseTestCase):
             "OSV scanning of the previous run is still in progress.",
             Periodic_Task.objects.filter(task=TASK_NAME).latest("start_time").message,
         )
+
+
+class TestFlushLostOSVScanRun(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        HUEY.delete(OSV_SCAN_RUN_KEY)
+
+    def tearDown(self):
+        # A run left in the store would stop the OSV scans of the following tests
+        HUEY.delete(OSV_SCAN_RUN_KEY)
+        super().tearDown()
+
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.send_task_exception_notification")
+    def test_lost_run_is_reported_and_released(self, mock_send_task_exception_notification):
+        start_time = timezone.now() - timedelta(hours=21)
+        HUEY.put(OSV_SCAN_RUN_KEY, OSVScanRun("lost_run", start_time, 5))
+
+        result = flush_lost_osv_scan_run()
+
+        self.assertTrue(result)
+        lost_run = Periodic_Task.objects.get(task=OSV_SCAN_TASK_NAME, start_time=start_time)
+        self.assertEqual(Status.STATUS_FAILURE, lost_run.status)
+        self.assertEqual(
+            "Did not finish, some scans of the 5 products were lost when the background tasks stopped.",
+            lost_run.message,
+        )
+        self.assertIsNone(lost_run.duration)
+        mock_send_task_exception_notification.assert_called_once()
+        exception = mock_send_task_exception_notification.call_args.kwargs["exception"]
+        self.assertEqual(
+            "OSV scanning: Did not finish, some scans of the 5 products were lost when the background tasks stopped.",
+            str(exception),
+        )
+        self.assertIsNone(HUEY.get(OSV_SCAN_RUN_KEY, peek=True))
+
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.send_task_exception_notification")
+    def test_young_run_is_flushed(self, mock_send_task_exception_notification):
+        # A run left in the store is always lost at container startup, its age is not checked
+        start_time = timezone.now()
+        HUEY.put(OSV_SCAN_RUN_KEY, OSVScanRun("young_run", start_time, 5))
+
+        result = flush_lost_osv_scan_run()
+
+        self.assertTrue(result)
+        self.assertIsNone(HUEY.get(OSV_SCAN_RUN_KEY, peek=True))
+
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.send_task_exception_notification")
+    def test_no_run_is_not_an_error(self, mock_send_task_exception_notification):
+        result = flush_lost_osv_scan_run()
+
+        self.assertFalse(result)
+        self.assertFalse(Periodic_Task.objects.filter(task=OSV_SCAN_TASK_NAME).exists())
+        mock_send_task_exception_notification.assert_not_called()
