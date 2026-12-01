@@ -426,10 +426,6 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     ):
         check_security_gate(import_parameters.product)
 
-    if import_parameters.branch:
-        import_parameters.branch.last_import = timezone.now()
-        import_parameters.branch.save()
-
     push_observations_to_issue_tracker(import_parameters.product, vulnerability_check_observations)
     find_potential_duplicates(import_parameters.product, import_parameters.branch, import_parameters.service)
 

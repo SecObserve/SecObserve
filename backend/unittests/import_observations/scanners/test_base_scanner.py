@@ -262,6 +262,18 @@ class TestBaseScanner(BaseTestCase):
         self.assertEqual(PARSER_NAME, kwargs["parser_name"])
         self.assertEqual(numbers, kwargs["numbers"])
 
+    @patch("application.import_observations.services.import_observations.emit_import_event")
+    def test_scan_license_components_does_not_set_branch_last_import(self, mock_emit_import):
+        self.branch_main.last_import = None
+        self.branch_main.save()
+
+        ScannerStub()._scan_license_components(
+            [self.license_component], self.product, self.branch_main, self.service_frontend
+        )
+
+        self.branch_main.refresh_from_db()
+        self.assertIsNone(self.branch_main.last_import)
+
     @patch("application.import_observations.scanners.base_scanner._process_data")
     def test_scan_license_components_success(self, mock_process_data):
         mock_process_data.return_value = (1, 2, 3)
