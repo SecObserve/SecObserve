@@ -1,7 +1,9 @@
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from itertools import batched
+from typing import Optional
 
+from django.db import transaction
 from django.db.models import Q
 from django.dispatch import Signal
 
@@ -67,46 +69,20 @@ def apply_rules_to_enriched_observations(observation_pks: Iterable[int]) -> Eval
 
 def _apply_rules(observation_pks: Sequence[int]) -> EvaluationResult:
     rule_engines: dict[int, Rule_Engine] = {}
-    products_with_changes: dict[int, Product] = {}
-    observations_processed = 0
-    observations_changed = 0
 
-    for chunk in batched(observation_pks, CHUNK_SIZE):
-        # Chunked by the initial primary keys: the rule engine saves changed observations,
-        # which would move them out of offset-paginated pages.
-        observations = (
-            Observation.objects.filter(pk__in=chunk)
-            .select_related("product")
-            .select_related("product__product_group")
-            .select_related("branch")
-            .select_related("origin_service")
-            .select_related("parser")
-            .select_related("general_rule")
-            .select_related("product_rule")
-            .select_related("general_rule_rego")
-            .select_related("product_rule_rego")
-        )
-        for observation in observations:
-            rule_engine = rule_engines.get(observation.product.pk)
-            if not rule_engine:
-                rule_engine = Rule_Engine(observation.product)
-                rule_engines[observation.product.pk] = rule_engine
+    def engine_for(observation: Observation) -> Rule_Engine:
+        rule_engine = rule_engines.get(observation.product.pk)
+        if not rule_engine:
+            rule_engine = Rule_Engine(observation.product)
+            rule_engines[observation.product.pk] = rule_engine
+        return rule_engine
 
-            snapshot_before = _snapshot(observation)
-            rule_engine.apply_rules_for_observation(observation)
-
-            observations_processed += 1
-            if _snapshot(observation) != snapshot_before:
-                observations_changed += 1
-                products_with_changes[observation.product.pk] = observation.product
+    result, products_with_changes = _apply_rule_pass(observation_pks, engine_for)
 
     for product in products_with_changes.values():
         check_security_gate(product)
 
-    return EvaluationResult(
-        observations_processed=observations_processed,
-        observations_changed=observations_changed,
-    )
+    return result
 
 
 def _get_affected_observation_pks(rule: Rule) -> list[int]:
@@ -121,7 +97,63 @@ def _get_affected_observation_pks(rule: Rule) -> list[int]:
     # even after the rule's matchers, its type or a product's flag have been changed.
     linked = Q(general_rule=rule) | Q(general_rule_rego=rule)
 
-    return list(Observation.objects.filter(scope | linked).values_list("pk", flat=True))
+    # Ordered, so that two concurrent evaluation runs lock the rows in the same order.
+    return list(Observation.objects.filter(scope | linked).order_by("pk").values_list("pk", flat=True))
+
+
+def _load_observation_for_update(pk: int) -> Optional[Observation]:
+    """Load a single observation with a row lock, must be called inside a transaction."""
+    # Join-free locked query: select_for_update() over select_related with
+    # nullable FKs raises NotSupportedError on PostgreSQL and takes row locks
+    # on joined rows on MySQL (deadlock window with imports). Related objects
+    # lazy-load as plain SELECTs inside the transaction, without locking them.
+    return Observation.objects.select_for_update().filter(pk=pk).first()
+
+
+def _apply_rule_pass(
+    observation_pks: Iterable[int], engine_for: Callable[[Observation], Rule_Engine]
+) -> tuple[EvaluationResult, dict[int, Product]]:
+    """Apply the rules to each observation; each observation is reloaded in a short transaction,
+    the last_observation_change timestamp is deferred to the end of the chunk like an import."""
+    processed = 0
+    changed = 0
+    products_with_changes: dict[int, Product] = {}
+
+    for chunk in batched(observation_pks, CHUNK_SIZE):
+        products: dict[int, Product] = {}  # one shared Product instance per chunk
+        for pk in chunk:
+            with transaction.atomic():
+                observation = _load_observation_for_update(pk)
+                if observation is None:
+                    continue  # the observation was deleted after its pk was collected
+                # The shared product instance collects the timestamp, no per-observation save
+                product = products.setdefault(observation.product.pk, observation.product)
+                product.defer_observation_change = True
+                observation.product = product
+
+                rule_engine = engine_for(observation)
+                snapshot_before = _snapshot(observation)
+                rule_engine.apply_rules_for_observation(observation)
+
+                processed += 1
+                if _snapshot(observation) != snapshot_before:
+                    changed += 1
+                    products_with_changes[product.pk] = product
+
+        _flush_deferred_observation_changes(products)
+
+    return EvaluationResult(observations_processed=processed, observations_changed=changed), products_with_changes
+
+
+def _flush_deferred_observation_changes(products: dict[int, Product]) -> None:
+    # Mirror of import_observations.py:410-412
+    for product in products.values():
+        product.defer_observation_change = False
+        # Products never loaded from the database have no persisted timestamp to flush,
+        # django-dirty-fields would consider such instances dirty in every field.
+        # pylint: disable-next=protected-access
+        if not product._state.adding and "last_observation_change" in product.get_dirty_fields():
+            product.save(update_fields=["last_observation_change"])
 
 
 def _snapshot(observation: Observation) -> tuple:

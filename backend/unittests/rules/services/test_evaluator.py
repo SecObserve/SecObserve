@@ -2,10 +2,12 @@ import unittest
 from decimal import Decimal
 from unittest.mock import MagicMock, call, patch
 
+from django.db import connection
 from django.db.models import Q
+from django.test.utils import CaptureQueriesContext
 
-from application.core.models import Branch, Observation, Product
-from application.core.types import Status
+from application.core.models import Branch, Observation, Observation_Log, Product
+from application.core.types import Severity, Status
 from application.import_observations.models import Parser
 from application.rules.models import Rule
 from application.rules.services.evaluator import (
@@ -16,6 +18,7 @@ from application.rules.services.evaluator import (
     general_rule_evaluation_requested,
     request_general_rule_evaluation,
 )
+from application.rules.services.rule_engine import Rule_Engine
 from application.rules.types import Rule_Status, Rule_Type
 from unittests.base_test_case import BaseTestCase
 from unittests.core.observation_fixtures import ObservationFixtureMixin
@@ -28,7 +31,7 @@ class TestGetAffectedObservationPks(unittest.TestCase):
 
     @patch("application.rules.services.evaluator.Observation.objects")
     def test_scope_and_linked_observations(self, mock_objects):
-        mock_objects.filter.return_value.values_list.return_value = [1, 2, 3]
+        mock_objects.filter.return_value.order_by.return_value.values_list.return_value = [1, 2, 3]
 
         pks = _get_affected_observation_pks(self.rule)
 
@@ -37,12 +40,15 @@ class TestGetAffectedObservationPks(unittest.TestCase):
             Q(general_rule=self.rule) | Q(general_rule_rego=self.rule)
         )
         mock_objects.filter.assert_called_once_with(expected_query)
-        mock_objects.filter.return_value.values_list.assert_called_once_with("pk", flat=True)
+        mock_objects.filter.return_value.order_by.assert_called_once_with("pk")
+        mock_objects.filter.return_value.order_by.return_value.values_list.assert_called_once_with(
+            "pk", flat=True
+        )
 
     @patch("application.rules.services.evaluator.Observation.objects")
     def test_parser_and_scanner_prefix_narrow_only_the_scope(self, mock_objects):
         """Linked observations outside the parser/scanner scope must still be reverted."""
-        mock_objects.filter.return_value.values_list.return_value = []
+        mock_objects.filter.return_value.order_by.return_value.values_list.return_value = []
         self.rule.parser = self.parser
         self.rule.scanner_prefix = "scanner_prefix"
 
@@ -60,7 +66,7 @@ class TestEvaluateGeneralRule(unittest.TestCase):
         self.rule = Rule(id=1, name="rule", type=Rule_Type.RULE_TYPE_FIELDS)
 
         self.mock_get_pks = self._patch("application.rules.services.evaluator._get_affected_observation_pks")
-        self.mock_objects = self._patch("application.rules.services.evaluator.Observation.objects")
+        self.mock_load = self._patch("application.rules.services.evaluator._load_observation_for_update")
         self.mock_rule_engine = self._patch("application.rules.services.evaluator.Rule_Engine")
         self.mock_apply_rules = self.mock_rule_engine.return_value.apply_rules_for_observation
         self.mock_check_security_gate = self._patch("application.rules.services.evaluator.check_security_gate")
@@ -77,15 +83,9 @@ class TestEvaluateGeneralRule(unittest.TestCase):
             for number_observation in range(number)
         ]
 
-    def _mock_chunks(self, *chunks: list[Observation]) -> None:
-        querysets = []
-        for chunk in chunks:
-            queryset = MagicMock(name="queryset")
-            queryset.select_related.return_value = queryset
-            queryset.__iter__.side_effect = lambda chunk=chunk: iter(chunk)
-            querysets.append(queryset)
-        self.mock_objects.filter.side_effect = querysets
-        self.mock_get_pks.return_value = [pk for chunk in chunks for pk in range(len(chunk))]
+    def _mock_observations(self, *observations: Observation) -> None:
+        self.mock_load.side_effect = list(observations)
+        self.mock_get_pks.return_value = list(range(len(observations)))
 
     # --- results and rule engine calls ---
 
@@ -95,12 +95,13 @@ class TestEvaluateGeneralRule(unittest.TestCase):
         result = evaluate_general_rule(self.rule)
 
         self.assertEqual(result, EvaluationResult(observations_processed=0, observations_changed=0))
+        self.mock_load.assert_not_called()
         self.mock_rule_engine.assert_not_called()
         self.mock_check_security_gate.assert_not_called()
 
     def test_full_rule_engine_pass_for_every_observation(self):
         observations = self._observations(3)
-        self._mock_chunks(observations)
+        self._mock_observations(*observations)
 
         result = evaluate_general_rule(self.rule)
 
@@ -110,7 +111,7 @@ class TestEvaluateGeneralRule(unittest.TestCase):
     def test_rule_engine_is_reused_per_product(self):
         product_2 = Product(id=2, name="product_2", apply_general_rules=True)
         observations = self._observations(2) + self._observations(2, product_2) + self._observations(1)
-        self._mock_chunks(observations)
+        self._mock_observations(*observations)
 
         evaluate_general_rule(self.rule)
 
@@ -120,7 +121,7 @@ class TestEvaluateGeneralRule(unittest.TestCase):
     # --- change detection and security gate ---
 
     def test_no_changes(self):
-        self._mock_chunks(self._observations(3))
+        self._mock_observations(*self._observations(3))
 
         result = evaluate_general_rule(self.rule)
 
@@ -129,7 +130,7 @@ class TestEvaluateGeneralRule(unittest.TestCase):
 
     def test_changed_observations_are_counted(self):
         observations = self._observations(3)
-        self._mock_chunks(observations)
+        self._mock_observations(*observations)
 
         def apply_rules(observation: Observation) -> None:
             if observation is not observations[1]:
@@ -145,7 +146,7 @@ class TestEvaluateGeneralRule(unittest.TestCase):
     def test_security_gate_is_checked_once_per_product_with_changes(self):
         product_2 = Product(id=2, name="product_2", apply_general_rules=True)
         observations = self._observations(2) + self._observations(1, product_2)
-        self._mock_chunks(observations)
+        self._mock_observations(*observations)
 
         def apply_rules(observation: Observation) -> None:
             if observation.product == self.product:
@@ -157,17 +158,25 @@ class TestEvaluateGeneralRule(unittest.TestCase):
 
         self.mock_check_security_gate.assert_called_once_with(self.product)
 
-    # --- chunking ---
+    # --- loading and chunking ---
 
     @patch("application.rules.services.evaluator.CHUNK_SIZE", 2)
-    def test_observations_are_fetched_in_chunks_of_the_initial_pks(self):
-        self._mock_chunks(self._observations(2), self._observations(1))
-        self.mock_get_pks.return_value = [1, 2, 3]
+    def test_observation_is_loaded_individually_right_before_its_rules_are_applied(self):
+        self._mock_observations(*self._observations(3))
 
         result = evaluate_general_rule(self.rule)
 
         self.assertEqual(result.observations_processed, 3)
-        self.mock_objects.filter.assert_has_calls([call(pk__in=(1, 2)), call(pk__in=(3,))])
+        self.mock_load.assert_has_calls([call(0), call(1), call(2)])
+
+    def test_deleted_observation_is_skipped(self):
+        observation_1 = self._observations(1)[0]
+        self.mock_load.side_effect = [observation_1, None]
+        self.mock_get_pks.return_value = [0, 1]
+
+        result = evaluate_general_rule(self.rule)
+
+        self.assertEqual(result.observations_processed, 1)
 
 
 class TestApplyRulesToEnrichedObservations(ObservationFixtureMixin, BaseTestCase):
@@ -254,6 +263,105 @@ class TestApplyRulesToEnrichedObservations(ObservationFixtureMixin, BaseTestCase
 
         self.assertEqual(result, EvaluationResult(observations_processed=0, observations_changed=0))
         mock_rule_engine.assert_not_called()
+
+
+class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTestCase):
+    """Issue #5189: không ghi đè thay đổi mà request khác commit trong lúc lượt chạy rule diễn ra."""
+
+    # staticmethod: a plain class attribute would bind the test case instance on self.APPLY(...)
+    APPLY = staticmethod(Rule_Engine.apply_rules_for_observation)
+
+    def setUp(self):
+        super().setUp()
+        self.product_1.apply_general_rules = True
+        self.product_1.save()
+        # Observation log không thuộc request nào thuộc về superuser đầu tiên
+        self.user_admin.save()
+        self.rule = Rule.objects.create(
+            name="epss",
+            product=None,
+            type=Rule_Type.RULE_TYPE_REGO,
+            enabled=True,
+            approval_status=Rule_Status.RULE_STATUS_AUTO_APPROVED,
+            rego_module='package rule\n\nstatus := "Not affected" if input.epss_score >= 10\n',
+        )
+
+    def _hot_observation(self, title: str) -> Observation:
+        observation = self._observation(title)
+        observation.epss_score = Decimal("12.5")
+        observation.save()
+        return observation
+
+    def _change_then_apply(self, target: Observation, **changes):
+        # Cơ chế reproduction của issue #5189: commit thay đổi concurrent rồi áp rule thật.
+        # Nhắm vào observation ĐỨNG SAU trong cùng chunk: thay đổi nạp sau khi chunk được
+        # tải (đỏ trước fix) nhưng trước khi từng observation được reload (xanh sau fix).
+        def change_then_apply(rule_engine, observation):
+            Observation.objects.filter(pk=target.pk).update(**changes)
+            self.APPLY(rule_engine, observation)
+
+        return change_then_apply
+
+    def test_evaluate_does_not_overwrite_import_result(self):
+        first = self._hot_observation("first")
+        second = self._hot_observation("second")
+
+        with patch.object(
+            Rule_Engine,
+            "apply_rules_for_observation",
+            autospec=True,
+            side_effect=self._change_then_apply(
+                second,
+                parser_status=Status.STATUS_RESOLVED,
+                current_status=Status.STATUS_RESOLVED,
+            ),
+        ):
+            evaluate_general_rule(self.rule)
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(Status.STATUS_NOT_AFFECTED, first.current_status)
+        self.assertEqual(Status.STATUS_RESOLVED, second.parser_status)
+        self.assertEqual(Status.STATUS_RESOLVED, second.current_status)
+
+    def test_evaluate_does_not_overwrite_assessment_severity(self):
+        self._hot_observation("first")  # loads before the target observation in the same chunk
+        second = self._hot_observation("second")
+        self.rule.rego_module = 'package rule\n\nseverity := "Low" if input.epss_score >= 10\n'
+        self.rule.save()
+
+        with patch.object(
+            Rule_Engine,
+            "apply_rules_for_observation",
+            autospec=True,
+            side_effect=self._change_then_apply(
+                second,
+                assessment_severity=Severity.SEVERITY_MEDIUM,
+                current_severity=Severity.SEVERITY_MEDIUM,
+            ),
+        ):
+            evaluate_general_rule(self.rule)
+
+        second.refresh_from_db()
+        self.assertEqual(Severity.SEVERITY_MEDIUM, second.current_severity)
+
+    def test_evaluate_defers_product_observation_change_to_the_end_of_the_chunk(self):
+        self._hot_observation("first")
+        self._hot_observation("second")
+        product = Product.objects.get(pk=self.product_1.pk)
+
+        with CaptureQueriesContext(connection) as context:
+            evaluate_general_rule(self.rule)
+
+        product_updates = [
+            query["sql"]
+            for query in context.captured_queries
+            if query["sql"].startswith('UPDATE "core_product" SET "last_observation_change" = ')
+        ]
+        self.assertEqual(1, len(product_updates))
+        product.refresh_from_db()
+        latest_log = Observation_Log.objects.filter(observation__product=self.product_1).latest("created")
+        self.assertEqual(latest_log.created, product.last_observation_change)
 
 
 class TestRequestGeneralRuleEvaluation(unittest.TestCase):
