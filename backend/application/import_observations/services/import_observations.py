@@ -277,6 +277,8 @@ def api_import_observations(
         },
     )
 
+    _set_branch_last_import(api_import_parameters.branch)
+
     return numbers[0], numbers[1], numbers[2]
 
 

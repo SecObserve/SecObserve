@@ -2380,10 +2380,12 @@ class APIImportObservation(BaseTestCase):
     def test_api_import_no_connection(self, mock_check_connection):
         mock_check_connection.return_value = False, ["error_1", "error_2"], {}
 
+        Branch.objects.filter(pk=1).update(last_import=None)
+
         api_configuration = Api_Configuration(product=self.product_1, parser=Parser.objects.get(id=3))
         parameters = ApiImportParameters(
             api_configuration=api_configuration,
-            branch=None,
+            branch=Branch.objects.get(id=1),
             service_name="",
             docker_image_name_tag="",
             endpoint_url="",
@@ -2400,14 +2402,21 @@ class APIImportObservation(BaseTestCase):
             "[ErrorDetail(string=\"Connection couldn't be established: error_1 / error_2\", code='invalid')]",
             str(e.exception),
         )
+        self.assertIsNone(Branch.objects.get(id=1).last_import)
         mock_check_connection.assert_called_with(api_configuration)
 
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.get_observations")
     @patch("application.import_observations.services.import_observations._process_data")
+    @patch("application.import_observations.services.import_observations._set_branch_last_import")
     @patch("application.import_observations.models.Vulnerability_Check.objects.update_or_create")
     def test_api_import_success(
-        self, mock_update_or_create, mock_process_data, mock_get_observations, mock_check_connection
+        self,
+        mock_update_or_create,
+        mock_set_branch_last_import,
+        mock_process_data,
+        mock_get_observations,
+        mock_check_connection,
     ):
         mock_check_connection.return_value = True, [], {"data": "data"}
         mock_get_observations.return_value = [self.observation_1], "test_scanner"
@@ -2449,6 +2458,39 @@ class APIImportObservation(BaseTestCase):
                 "scanner": "test_scanner",
             },
         )
+
+    @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
+    @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.get_observations")
+    @patch("application.import_observations.services.import_observations._process_data")
+    @patch("application.import_observations.models.Vulnerability_Check.objects.update_or_create")
+    def test_api_import_sets_branch_last_import(
+        self, mock_update_or_create, mock_process_data, mock_get_observations, mock_check_connection
+    ):
+        mock_check_connection.return_value = True, [], {"data": "data"}
+        mock_get_observations.return_value = [self.observation_1], "test_scanner"
+        mock_process_data.return_value = 1, 2, 3
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        api_configuration = Api_Configuration(
+            name="test_configuration", product=Product.objects.get(id=1), parser=Parser.objects.get(id=3)
+        )
+        parameters = ApiImportParameters(
+            api_configuration=api_configuration,
+            branch=Branch.objects.get(id=1),
+            service_name=None,
+            docker_image_name_tag="",
+            endpoint_url="",
+            kubernetes_cluster="",
+            kubernetes_namespace="",
+            kubernetes_resource_type="",
+            kubernetes_resource_name="",
+        )
+
+        api_import_observations(parameters)
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNotNone(branch.last_import)
 
 
 class TestDeduplicateCrossScanner(BaseTestCase):
