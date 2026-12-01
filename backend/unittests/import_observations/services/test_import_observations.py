@@ -1369,6 +1369,113 @@ class TestFileUploadObservations(BaseTestCase):
             sbom=True,
         )
 
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    def test_file_upload_observations_sbom_sets_branch_last_import(
+        self,
+        mock_apply_vex_statements_for_observation,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        settings = Settings.load()
+        settings.feature_license_management = True
+        settings.save()
+
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        self._file_upload_licenses(
+            Branch.objects.get(id=1),
+            "test_service",
+            "test_docker_image_name_tag",
+            "test_endpoint_url",
+            "test_kubernetes_cluster",
+            "test_kubernetes_namespace",
+            "test_kubernetes_resource_type",
+            "test_kubernetes_resource_name",
+            suppress_licenses=False,
+            sbom=True,
+        )
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNotNone(branch.last_import)
+
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.import_observations.services.import_observations._deduplicate_cross_scanner")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    def test_file_upload_observations_sets_branch_last_import(
+        self,
+        mock_apply_vex_statements_for_observation,
+        mock_deduplicate_cross_scanner,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        mock_deduplicate_cross_scanner.return_value = False
+
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        self._file_upload_observations(
+            Branch.objects.get(id=1),
+            "test_service",
+            "test_docker_image_name_tag",
+            "test_endpoint_url",
+            "test_kubernetes_cluster",
+            "test_kubernetes_namespace",
+            "test_kubernetes_resource_type",
+            "test_kubernetes_resource_name",
+            False,
+        )
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNotNone(branch.last_import)
+
+    def test_file_upload_observations_sbom_wrong_parser_no_last_import(self):
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        with self.assertRaises(ValidationError):
+            file_upload_observations(
+                FileUploadParameters(
+                    product=Product.objects.get(id=1),
+                    branch=Branch.objects.get(id=1),
+                    file=File(open("unittests/fixtures/data_1/bandit.sarif", "r")),
+                    service_name="test_service",
+                    docker_image_name_tag="",
+                    endpoint_url="",
+                    kubernetes_cluster="",
+                    kubernetes_namespace="",
+                    kubernetes_resource_type="",
+                    kubernetes_resource_name="",
+                    suppress_licenses=False,
+                    sbom=True,
+                )
+            )
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNone(branch.last_import)
+
     def _file_upload_licenses(
         self,
         branch,

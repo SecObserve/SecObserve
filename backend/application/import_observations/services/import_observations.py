@@ -209,6 +209,8 @@ def file_upload_observations(
             imported_license_components, scanner, vulnerability_check
         )
 
+    _set_branch_last_import(file_upload_parameters.branch)
+
     return (
         numbers_observations[0],
         numbers_observations[1],
@@ -289,6 +291,12 @@ def api_check_connection(
     format_valid, errors, _ = parser_instance.check_connection(api_configuration)
 
     return format_valid, errors
+
+
+def _set_branch_last_import(branch: Optional[Branch]) -> None:
+    if branch:
+        branch.last_import = timezone.now()
+        branch.save()
 
 
 def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
