@@ -374,7 +374,10 @@ class CycloneDXParser(BaseParser, BaseFileParser):
                     current_cvss_score = rating.get("score") or 0
                     if current_cvss_score > cvss_score:
                         cvss_score = current_cvss_score
-                        cvss_vector = str(rating.get("vector"))
+                        cvss_vector = rating.get("vector") or ""
+                        if version == 3 and cvss_vector and not cvss_vector.startswith("CVSS:"):
+                            prefix = "CVSS:3.0/" if method.lower() == "cvssv30" else "CVSS:3.1/"
+                            cvss_vector = prefix + cvss_vector
             if cvss_score > 0:
                 return cvss_score, cvss_vector
         return None, ""

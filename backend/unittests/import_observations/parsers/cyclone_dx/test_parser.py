@@ -408,3 +408,28 @@ b:1.0.0 --> a:1.0.0"""
             license_components, scanner = parser_instance.get_license_components(data)
             self.assertEqual("", scanner)
             self.assertEqual([], license_components)
+
+    def test_jfrog_xray(self):
+        with open(path.dirname(__file__) + "/files/jfrog_xray.json") as testfile:
+            parser, parser_instance, data = detect_parser(testfile)
+            self.assertEqual("CycloneDX", parser.name)
+            self.assertIsInstance(parser_instance, CycloneDXParser)
+
+            observations, _ = parser_instance.get_observations(data, Product(name="product"), None)
+
+            self.assertEqual(3, len(observations))
+
+            observation = observations[0]
+            self.assertEqual("CVE-2026-00001", observation.vulnerability_id)
+            self.assertEqual(9.8, observation.cvss3_score)
+            self.assertEqual("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", observation.cvss3_vector)
+            self.assertIsNone(observation.cwe)
+
+            observation = observations[1]
+            self.assertEqual("CVE-2026-00002", observation.vulnerability_id)
+            self.assertEqual("CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N", observation.cvss3_vector)
+
+            observation = observations[2]
+            self.assertEqual("CVE-2026-00003", observation.vulnerability_id)
+            self.assertEqual(5.0, observation.cvss3_score)
+            self.assertEqual("", observation.cvss3_vector)
