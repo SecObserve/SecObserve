@@ -8,6 +8,7 @@ from rest_framework.test import APIClient
 
 from application.access_control.models import User
 from application.core.models import Branch, Product, Service
+from application.import_observations.api.views import _get_or_create_branch
 from application.import_observations.services.import_observations import (
     FileUploadParameters,
 )
@@ -573,3 +574,28 @@ class TestImport(BaseTestCase):
             },
         )
         self._test_api(data)
+
+
+class TestGetOrCreateBranch(BaseTestCase):
+    def test_no_name(self):
+        product = Product.objects.create(name="product_get_or_create_branch_none")
+
+        self.assertIsNone(_get_or_create_branch(product, ""))
+
+    def test_second_call_returns_same_branch(self):
+        product = Product.objects.create(name="product_get_or_create_branch")
+
+        branch = _get_or_create_branch(product, "feature/x")
+
+        self.assertTrue(branch.is_default_branch)
+        self.assertEqual(branch, _get_or_create_branch(product, "feature/x"))
+        self.assertEqual(1, Branch.objects.filter(product=product).count())
+
+    def test_existing_default_branch_keeps_new_branch_non_default(self):
+        product = Product.objects.create(name="product_get_or_create_branch_default")
+        Branch.objects.create(product=product, name="main", is_default_branch=True)
+        product.refresh_from_db()
+
+        branch = _get_or_create_branch(product, "feature/y")
+
+        self.assertFalse(branch.is_default_branch)

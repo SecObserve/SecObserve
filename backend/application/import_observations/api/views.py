@@ -21,7 +21,7 @@ from application.authorization.services.authorization import user_has_permission
 from application.authorization.services.roles_permissions import Permissions
 from application.commons.models import Settings
 from application.core.models import Branch, Product
-from application.core.queries.branch import get_branch_by_id, get_branch_by_name
+from application.core.queries.branch import get_branch_by_id
 from application.core.queries.product import get_product_by_id, get_product_by_name
 from application.core.queries.service import get_service_by_id
 from application.import_observations.api.filters import (
@@ -117,14 +117,7 @@ class ApiImportObservationsByName(APIView):
 
         user_has_permission_or_403(product, Permissions.Product_Import_Observations)
 
-        branch = None
-        branch_name = request_serializer.validated_data.get("branch_name")
-        if branch_name:
-            branch = get_branch_by_name(product, branch_name)
-            if not branch:
-                branch = Branch.objects.create(
-                    product=product, name=branch_name, is_default_branch=product.repository_default_branch is None
-                )
+        branch = _get_or_create_branch(product, request_serializer.validated_data.get("branch_name"))
 
         api_configuration_name = request_serializer.validated_data.get("api_configuration_name")
         api_configuration = get_api_configuration_by_name(product, api_configuration_name)
@@ -267,15 +260,20 @@ def _get_product_branch_by_name(request_serializer: Serializer) -> tuple[Product
 
     user_has_permission_or_403(product, Permissions.Product_Import_Observations)
 
-    branch = None
-    branch_name = request_serializer.validated_data.get("branch_name")
-    if branch_name:
-        branch = get_branch_by_name(product, branch_name)
-        if not branch:
-            branch = Branch.objects.create(
-                product=product, name=branch_name, is_default_branch=product.repository_default_branch is None
-            )
+    branch = _get_or_create_branch(product, request_serializer.validated_data.get("branch_name"))
     return product, branch
+
+
+def _get_or_create_branch(product: Product, branch_name: Optional[str]) -> Optional[Branch]:
+    if not branch_name:
+        return None
+
+    # Parallel uploads for a new branch must not fail on its unique constraint
+    return Branch.objects.get_or_create(
+        product=product,
+        name=branch_name,
+        defaults={"is_default_branch": product.repository_default_branch is None},
+    )[0]
 
 
 def _get_service_name(product: Product, request_serializer: Serializer) -> str:

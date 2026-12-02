@@ -63,6 +63,15 @@ def _validate_base_url(value: str) -> str:
     return value
 
 
+def validate_regex(value: str, name: str) -> str:
+    # The patterns are compiled during imports and housekeeping, where an invalid one would fail every run
+    try:
+        re.compile(value)
+    except re.error as e:
+        raise ValidationError(f"{name} is not a valid regular expression: {e.msg}") from e
+    return value
+
+
 class SettingsSerializer(ModelSerializer):
     id = SerializerMethodField()
     observation_title_notification_status_list = ListField(
@@ -122,6 +131,9 @@ class SettingsSerializer(ModelSerializer):
 
     def validate_scancodeio_webhook_base_url(self, value: str) -> str:
         return _validate_base_url(value)
+
+    def validate_branch_housekeeping_exempt_branches(self, value: str) -> str:
+        return validate_regex(value, "Exempt branches")
 
     def validate_observation_title_notification_status_list(self, value: list[str]) -> list[str]:
         if not isinstance(value, list):
