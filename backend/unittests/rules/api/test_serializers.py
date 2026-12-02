@@ -67,6 +67,21 @@ class TestRuleApprovalSerializer(BaseTestCase):
         self.assertEqual(new_attrs, attrs)
 
 
+class TestRuleSerializerRegex(BaseTestCase):
+    def test_invalid_regex_raises(self):
+        for serializer in (GeneralRuleSerializer(), ProductRuleSerializer()):
+            with self.subTest(serializer=type(serializer).__name__):
+                with self.assertRaises(ValidationError) as e:
+                    serializer.validate({"title": "CVE-2024-[0-9"})
+                self.assertIn("title is not a valid regular expression", str(e.exception))
+
+    def test_valid_regex_passes(self):
+        for serializer in (GeneralRuleSerializer(), ProductRuleSerializer()):
+            with self.subTest(serializer=type(serializer).__name__):
+                attrs = {"title": "CVE-2024-[0-9]+", "origin_component_purl": "pkg:npm/.*"}
+                self.assertEqual(attrs, serializer.validate(attrs))
+
+
 class TestProductRuleSerializerNotification(BaseTestCase):
     """The notification for product rules that need approval is triggered by the serializer."""
 

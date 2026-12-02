@@ -4,7 +4,6 @@ from django.db.models import QuerySet
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import SearchFilter
 from rest_framework.mixins import ListModelMixin, RetrieveModelMixin
@@ -21,7 +20,7 @@ from application.authorization.services.authorization import user_has_permission
 from application.authorization.services.roles_permissions import Permissions
 from application.commons.models import Settings
 from application.core.models import Branch, Product
-from application.core.queries.branch import get_branch_by_id, get_branch_by_name
+from application.core.queries.branch import get_branch_by_id
 from application.core.queries.product import get_product_by_id, get_product_by_name
 from application.core.queries.service import get_service_by_id
 from application.import_observations.api.filters import (
@@ -85,7 +84,7 @@ class ApiImportObservationsById(APIView):
         api_configuration_id = request_serializer.validated_data.get("api_configuration")
         api_configuration = get_api_configuration_by_id(api_configuration_id)
         if not api_configuration:
-            raise ValidationError(f"API Configuration {api_configuration} does not exist")
+            raise ValidationError(f"API Configuration {api_configuration_id} does not exist")
 
         user_has_permission_or_403(api_configuration.product, Permissions.Product_Import_Observations)
 
@@ -117,14 +116,7 @@ class ApiImportObservationsByName(APIView):
 
         user_has_permission_or_403(product, Permissions.Product_Import_Observations)
 
-        branch = None
-        branch_name = request_serializer.validated_data.get("branch_name")
-        if branch_name:
-            branch = get_branch_by_name(product, branch_name)
-            if not branch:
-                branch = Branch.objects.create(
-                    product=product, name=branch_name, is_default_branch=product.repository_default_branch is None
-                )
+        branch = _get_or_create_branch(product, request_serializer.validated_data.get("branch_name"))
 
         api_configuration_name = request_serializer.validated_data.get("api_configuration_name")
         api_configuration = get_api_configuration_by_name(product, api_configuration_name)
@@ -267,15 +259,20 @@ def _get_product_branch_by_name(request_serializer: Serializer) -> tuple[Product
 
     user_has_permission_or_403(product, Permissions.Product_Import_Observations)
 
-    branch = None
-    branch_name = request_serializer.validated_data.get("branch_name")
-    if branch_name:
-        branch = get_branch_by_name(product, branch_name)
-        if not branch:
-            branch = Branch.objects.create(
-                product=product, name=branch_name, is_default_branch=product.repository_default_branch is None
-            )
+    branch = _get_or_create_branch(product, request_serializer.validated_data.get("branch_name"))
     return product, branch
+
+
+def _get_or_create_branch(product: Product, branch_name: Optional[str]) -> Optional[Branch]:
+    if not branch_name:
+        return None
+
+    # Parallel uploads for a new branch must not fail on its unique constraint
+    return Branch.objects.get_or_create(
+        product=product,
+        name=branch_name,
+        defaults={"is_default_branch": product.repository_default_branch is None},
+    )[0]
 
 
 def _get_service_name(product: Product, request_serializer: Serializer) -> str:
@@ -421,25 +418,8 @@ class ScanOSVProductView(APIView):
         responses={status.HTTP_200_OK: APIImportObservationsResponseSerializer},
         operation_id="products_scan_osv_create",
     )
-    @action(detail=True, methods=["post"])
     def post(self, request: Request, product_id: int) -> Response:
-        product = get_product_by_id(product_id)
-        if not product:
-            return Response(status=HTTP_404_NOT_FOUND)
-
-        user_has_permission_or_403(product, Permissions.Product_Scan_OSV)
-
-        if not product.osv_enabled:
-            raise ValidationError(f"OSV scan is not enabled for product {product.name}")
-
-        osv_scanner = OSVScanner()
-        observations_new, observations_updated, observations_resolved = osv_scanner.scan_product(product)
-        response_data = {
-            "observations_new": observations_new,
-            "observations_updated": observations_updated,
-            "observations_resolved": observations_resolved,
-        }
-        return Response(response_data)
+        return _scan(product_id, None, vulnerablecode=False)
 
 
 class ScanOSVBranchView(APIView):
@@ -448,88 +428,59 @@ class ScanOSVBranchView(APIView):
         responses={status.HTTP_200_OK: APIImportObservationsResponseSerializer},
         operation_id="products_branch_scan_osv_create",
     )
-    @action(detail=True, methods=["post"])
     def post(self, request: Request, product_id: int, branch_id: int) -> Response:
-        product = get_product_by_id(product_id)
-        if not product:
-            return Response(status=HTTP_404_NOT_FOUND)
-
-        user_has_permission_or_403(product, Permissions.Product_Scan_OSV)
-
-        if not product.osv_enabled:
-            raise ValidationError(f"OSV scan is not enabled for product {product.name}")
-
-        branch = get_branch_by_id(product, branch_id)
-        if not branch:
-            return Response(status=HTTP_404_NOT_FOUND)
-
-        osv_scanner = OSVScanner()
-        observations_new, observations_updated, observations_resolved = osv_scanner.scan_branch(branch)
-        response_data = {
-            "observations_new": observations_new,
-            "observations_updated": observations_updated,
-            "observations_resolved": observations_resolved,
-        }
-        return Response(response_data)
+        return _scan(product_id, branch_id, vulnerablecode=False)
 
 
 class ScanVulnerableCodeProductView(APIView):
     @extend_schema(
         request=None,
         responses={status.HTTP_200_OK: APIImportObservationsResponseSerializer},
-        operation_id="products_scan_osv_create",
+        operation_id="products_scan_vulnerablecode_create",
     )
-    @action(detail=True, methods=["post"])
     def post(self, request: Request, product_id: int) -> Response:
-        product = get_product_by_id(product_id)
-        if not product:
-            return Response(status=HTTP_404_NOT_FOUND)
-
-        user_has_permission_or_403(product, Permissions.Product_Scan_OSV)
-
-        if not product.vulnerablecode_enabled:
-            raise ValidationError(f"VulnerableCode scan is not enabled for product {product.name}")
-
-        vulnerablecode_scanner = VulnerableCodeScanner()
-        observations_new, observations_updated, observations_resolved = vulnerablecode_scanner.scan_product(product)
-        response_data = {
-            "observations_new": observations_new,
-            "observations_updated": observations_updated,
-            "observations_resolved": observations_resolved,
-        }
-        return Response(response_data)
+        return _scan(product_id, None, vulnerablecode=True)
 
 
 class ScanVulnerableCodeBranchView(APIView):
     @extend_schema(
         request=None,
         responses={status.HTTP_200_OK: APIImportObservationsResponseSerializer},
-        operation_id="products_branch_scan_osv_create",
+        operation_id="products_branch_scan_vulnerablecode_create",
     )
-    @action(detail=True, methods=["post"])
     def post(self, request: Request, product_id: int, branch_id: int) -> Response:
-        product = get_product_by_id(product_id)
-        if not product:
-            return Response(status=HTTP_404_NOT_FOUND)
+        return _scan(product_id, branch_id, vulnerablecode=True)
 
-        user_has_permission_or_403(product, Permissions.Product_Scan_OSV)
 
+def _scan(product_id: int, branch_id: Optional[int], vulnerablecode: bool) -> Response:
+    product = get_product_by_id(product_id)
+    if not product:
+        return Response(status=HTTP_404_NOT_FOUND)
+
+    user_has_permission_or_403(product, Permissions.Product_Scan_OSV)
+
+    if vulnerablecode:
         if not product.vulnerablecode_enabled:
             raise ValidationError(f"VulnerableCode scan is not enabled for product {product.name}")
-
-        settings = Settings.load()
-        if not settings.vulnerablecode_base_url:
+        if not Settings.load().vulnerablecode_base_url:
             raise ValidationError("VulnerableCode base url is not set")
+    elif not product.osv_enabled:
+        raise ValidationError(f"OSV scan is not enabled for product {product.name}")
 
+    branch = None
+    if branch_id is not None:
         branch = get_branch_by_id(product, branch_id)
         if not branch:
             return Response(status=HTTP_404_NOT_FOUND)
 
-        vulnerablecode_scanner = VulnerableCodeScanner()
-        observations_new, observations_updated, observations_resolved = vulnerablecode_scanner.scan_branch(branch)
-        response_data = {
+    scanner = VulnerableCodeScanner() if vulnerablecode else OSVScanner()
+    observations_new, observations_updated, observations_resolved = (
+        scanner.scan_branch(branch) if branch else scanner.scan_product(product)
+    )
+    return Response(
+        {
             "observations_new": observations_new,
             "observations_updated": observations_updated,
             "observations_resolved": observations_resolved,
         }
-        return Response(response_data)
+    )
