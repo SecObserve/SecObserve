@@ -433,3 +433,39 @@ b:1.0.0 --> a:1.0.0"""
             self.assertEqual("CVE-2026-00003", observation.vulnerability_id)
             self.assertEqual(5.0, observation.cvss3_score)
             self.assertEqual("", observation.cvss3_vector)
+
+    def test_spec_1_7_observations(self):
+        with open(path.dirname(__file__) + "/files/spec_1_7.json") as testfile:
+            parser, parser_instance, data = detect_parser(testfile)
+            self.assertEqual("CycloneDX", parser.name)
+
+            observations, _ = parser_instance.get_observations(data, Product(name="product"), None)
+
+            self.assertEqual(2, len(observations))
+
+            observation = observations[0]
+            self.assertEqual("CVE-2026-00010", observation.vulnerability_id)
+            self.assertEqual("CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N", observation.cvss3_vector)
+            self.assertEqual(
+                "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N", observation.cvss4_vector
+            )
+
+            observation = observations[1]
+            self.assertEqual("CVE-2026-00011", observation.vulnerability_id)
+            self.assertEqual("lib", observation.origin_component_name)
+            self.assertEqual(Severity.SEVERITY_NONE, observation.parser_severity)
+
+    def test_spec_1_7_license_components(self):
+        with open(path.dirname(__file__) + "/files/spec_1_7.json") as testfile:
+            _, parser_instance, data = detect_parser(testfile)
+
+            license_components, _ = parser_instance.get_license_components(data)
+
+            self.assertEqual(2, len(license_components))
+            self.assertEqual(["MIT", "Apache-2.0 OR MIT"], license_components[0].unsaved_declared_licenses)
+            self.assertEqual(["Apache-2.0"], license_components[0].unsaved_concluded_licenses)
+
+            self.assertEqual("no-ref", license_components[1].component_name)
+            self.assertEqual("", license_components[1].component_cyclonedx_bom_link)
+            self.assertEqual("", license_components[1].component_dependencies)
+            self.assertEqual(["BSD-3-Clause"], license_components[1].unsaved_declared_licenses)
