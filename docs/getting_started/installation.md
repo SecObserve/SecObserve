@@ -47,13 +47,16 @@ SecObserve provides a Helm chart as a template for productive use. Resource and 
 
 #### Database
 
-The PostgreSQL database is provided by Bitnami's Helm chart. Bitnami doesn't provide updates for their free tier anymore, see [Upcoming changes to the Bitnami Catalog](https://github.com/bitnami/charts?tab=readme-ov-file#%EF%B8%8F-important-notice-upcoming-changes-to-the-bitnami-catalog) and the Docker image is pulled from the `bitnamilegacy` repository. 
+With `postgresql.enabled: true` (the default), the chart deploys a single PostgreSQL instance with the official [`postgres`](https://hub.docker.com/_/postgres) Docker image. It has no replication and no backups, so it is fine to test the Kubernetes installation, but not suitable for production use. A productive environment should use a database installed with an operator like [CloudNativePG](https://cloudnative-pg.io/) or a managed service of a cloud provider.
 
-This is ok to test the Kubernetes installation, but not suitable for production use. A productive environment has to use an update-to-date database, e.g. installed as an operator like [CloudNativePG](https://cloudnative-pg.io/) or a managed service of a cloud provider.
+The password of the database user is generated on the first installation and kept in the Secret `<release>-postgresql`, unless `postgresql.auth.password` or `postgresql.auth.existingSecret` with `postgresql.auth.secretKeys.userPasswordKey` is configured. The backend uses the same Secret. `helm uninstall` keeps the Secret, like the PersistentVolumeClaim `pgdata-<release>-postgresql-0` of the database, so a reinstallation with the same release name still has the matching password. Delete both to start with an empty database.
 
-The chart automatically selects the PostgreSQL primary Service for standalone and replication architectures. When using `postgresql.auth.existingSecret`, the backend also uses the configured Secret and `postgresql.auth.secretKeys.userPasswordKey`.
+Tools that render the chart with `helm template`, like Argo CD, can't read the existing Secret and would generate a new password with every sync. Configure `postgresql.auth.password` or `postgresql.auth.existingSecret` for them.
 
-For an external database, disable the subchart and provide the connection and password Secret explicitly:
+!!! warning "Upgrading from chart version 1.x"
+    Chart versions before 2.0.0 used Bitnami's PostgreSQL chart. Its data volume can't be used by the new database, because the data path and the user ID differ. Dump the database with `pg_dump` before the upgrade, delete the old StatefulSet `<release>-postgresql`, upgrade with `helm upgrade --no-hooks` and restore the dump into the new database afterwards. Then run `helm upgrade` again without `--no-hooks` and restart the SecObserve Pods, so the database migrations are applied to the restored data. Without `--no-hooks`, the first upgrade of the `ha` architecture would hang, because its `init` Job runs before the upgrade and waits for the database, which is only created by the upgrade. The new database gets a new PersistentVolumeClaim, the old one `data-<release>-postgresql-0` is kept. Delete it only after checking that the restored data is complete. The generated password of the Bitnami Secret is reused.
+
+For an external database, disable the bundled database and provide the connection and password Secret explicitly:
 
 ```yaml
 postgresql:
@@ -66,6 +69,21 @@ database:
   username: secobserve
   passwordSecret:
     name: secobserve-database
+    key: password
+```
+
+For a [CloudNativePG](https://cloudnative-pg.io/) cluster named `secobserve-db`, use its read-write Service and the Secret it generates for the application user:
+
+```yaml
+postgresql:
+  enabled: false
+
+database:
+  host: secobserve-db-rw
+  name: app
+  username: app
+  passwordSecret:
+    name: secobserve-db-app
     key: password
 ```
 
@@ -109,6 +127,6 @@ For SQLite installations the queue is persisted in a dedicated PersistentVolumeC
 
 Two limits are shared by all API replicas and should be checked before raising `backend.api.replicaCount`.
 
-**Database connections.** `CONN_MAX_AGE` is not configured, so connections are opened per request rather than held open. At peak an API replica can still use up to `GUNICORN_WORKERS * GUNICORN_THREADS` connections, which is 30 with the defaults of 3 and 10, see [Configuration](configuration.md#backend). The bundled PostgreSQL allows 100 connections by default, so raise `max_connections` through `postgresql.primary.extendedConfiguration`, or lower `GUNICORN_THREADS`, before running more than three API replicas. The Huey consumer needs about `2 * HUEY_WORKERS` connections on top of that, 6 with the default of 3: each worker keeps its connection to the queue open and opens another one for the task it runs. The scheduler and the statistics of the background tasks add one connection each. With `HUEY_WORKER_TYPE` set to `process`, every worker process and the scheduler process write the statistics through a connection of their own, so the consumer needs about `3 * HUEY_WORKERS + 3` connections, 12 with the default of 3.
+**Database connections.** `CONN_MAX_AGE` is not configured, so connections are opened per request rather than held open. At peak an API replica can still use up to `GUNICORN_WORKERS * GUNICORN_THREADS` connections, which is 30 with the defaults of 3 and 10, see [Configuration](configuration.md#backend). The bundled PostgreSQL allows 100 connections by default, so raise `max_connections` through `postgresql.extraArgs` (e.g. `["-c", "max_connections=200"]`), or lower `GUNICORN_THREADS`, before running more than three API replicas. The Huey consumer needs about `2 * HUEY_WORKERS` connections on top of that, 6 with the default of 3: each worker keeps its connection to the queue open and opens another one for the task it runs. The scheduler and the statistics of the background tasks add one connection each. With `HUEY_WORKER_TYPE` set to `process`, every worker process and the scheduler process write the statistics through a connection of their own, so the consumer needs about `3 * HUEY_WORKERS + 3` connections, 12 with the default of 3.
 
 **Rate limiting.** SecObserve uses the Django in-memory cache, which is local to each Gunicorn worker process. The rate limits of the REST API are therefore counted per process, not per installation: the effective limit is `replicas * GUNICORN_WORKERS` times the configured rate. This already applies to a single Pod and is not specific to `architecture: ha`.
