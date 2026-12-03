@@ -39,7 +39,6 @@ jobs:
       - name: downcase repo owner for image
         run: echo "REPO_OWNER=$(echo ${{ github.repository_owner }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
       - name: Run chart-releaser
-        id: release
         uses: bitdeps/helm-oci-charts-releaser@caedceea2a5ab997c7e5469a999811dbb3d5b070 # v0.1.5
         with:
           oci_registry: ghcr.io/${{ env.REPO_OWNER }}/charts
@@ -59,17 +58,14 @@ jobs:
         uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
 
       - name: Install cosign
-        if: steps.release.outputs.changed_charts != ''
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: 'v3.1.6'
 
-      # Signed right after the release: a re-run does not release the chart again, so it could not be signed later
+      # The version comes from Chart.yaml: the outputs of the releaser are unreliable (changed_charts is never set)
       - name: Sign chart
-        if: steps.release.outputs.changed_charts != ''
-        env:
-          CHART_VERSION: ${{ steps.release.outputs.chart_version }}
         run: |
+          CHART_VERSION=$(yq '.version' charts/secobserve/Chart.yaml)
           DIGEST=$(oras resolve "ghcr.io/$REPO_OWNER/charts/secobserve:$CHART_VERSION")
           cosign sign --yes "ghcr.io/$REPO_OWNER/charts/secobserve@$DIGEST"
 

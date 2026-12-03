@@ -8,7 +8,7 @@ The chart is signed with [cosign](https://docs.sigstore.dev/cosign/). The signat
 
 ```bash
 cosign verify ghcr.io/secobserve/charts/secobserve:2.0.0 \
-  --certificate-identity-regexp '^https://github.com/SecObserve/SecObserve/.github/workflows/release_helm_chart.yaml@' \
+  --certificate-identity-regexp '^https://github.com/SecObserve/SecObserve/\.github/workflows/release_helm_chart\.yaml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
