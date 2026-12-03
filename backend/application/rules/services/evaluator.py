@@ -49,9 +49,18 @@ def apply_all_rules_for_product(product: Product) -> None:
     rule_engine = Rule_Engine(product)
     if product.is_product_group:
         query = Observation.objects.filter(product__product_group=product)
+        member_products = product.products.order_by("pk")
     else:
         query = Observation.objects.filter(product=product)
+        member_products = Product.objects.filter(pk=product.pk)
     observation_pks = list(query.order_by("pk").values_list("pk", flat=True))
+
+    # The request runs in a transaction (ATOMIC_REQUESTS), so every observation lock
+    # of the pass below is held until the request ends and the locks above are only
+    # savepoints. Imports lock the product before its observations (see _process_data),
+    # so the products have to be locked up front, in pk order, to avoid an AB-BA deadlock.
+    if not transaction.get_autocommit():
+        list(member_products.select_for_update().only("pk"))
 
     _apply_rule_pass(observation_pks, lambda observation: rule_engine)
 
@@ -135,11 +144,14 @@ def _load_observation_for_update(pk: int) -> Optional[Observation]:
 def _apply_rule_pass(
     observation_pks: Iterable[int], engine_for: Callable[[Observation], Rule_Engine]
 ) -> tuple[EvaluationResult, dict[int, Product]]:
-    """Apply the rules to each observation; each observation is reloaded in a short transaction,
-    the last_observation_change timestamp is deferred to the end of the chunk like an import."""
+    """Apply the rules to each observation; each observation is reloaded in a short transaction.
+    Like an import (see _process_data), the last_observation_change timestamp is deferred to the
+    end of the chunk while each observation's change commits right away, but only inside an outer
+    transaction - without one, a crash must not leave committed changes without a new timestamp."""
     processed = 0
     changed = 0
     products_with_changes: dict[int, Product] = {}
+    defer_observation_change = not transaction.get_autocommit()
 
     for chunk in batched(observation_pks, CHUNK_SIZE):
         products: dict[int, Product] = {}  # one shared Product instance per chunk
@@ -148,9 +160,13 @@ def _apply_rule_pass(
                 observation = _load_observation_for_update(pk)
                 if observation is None:
                     continue  # the observation was deleted after its pk was collected
-                # The shared product instance collects the timestamp, no per-observation save
-                product = products.setdefault(observation.product.pk, observation.product)
-                product.defer_observation_change = True
+                # The shared product instance collects the timestamp, no per-observation save.
+                # product_id avoids loading the product of every observation.
+                product = products.get(observation.product_id)
+                if product is None:
+                    product = observation.product
+                    products[observation.product_id] = product
+                product.defer_observation_change = defer_observation_change
                 observation.product = product
 
                 rule_engine = engine_for(observation)
@@ -162,13 +178,17 @@ def _apply_rule_pass(
                     changed += 1
                     products_with_changes[product.pk] = product
 
-        _flush_deferred_observation_changes(products)
+        if defer_observation_change:
+            _flush_deferred_observation_changes(products)
+        else:
+            for product in products.values():
+                product.defer_observation_change = False
 
     return EvaluationResult(observations_processed=processed, observations_changed=changed), products_with_changes
 
 
 def _flush_deferred_observation_changes(products: dict[int, Product]) -> None:
-    # Mirror of import_observations.py:410-412
+    # Mirror of the flush at the end of _process_data in import_observations.py
     for product in products.values():
         product.defer_observation_change = False
         # Products never loaded from the database have no persisted timestamp to flush,

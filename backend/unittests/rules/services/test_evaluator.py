@@ -2,7 +2,7 @@ import unittest
 from decimal import Decimal
 from unittest.mock import MagicMock, call, patch
 
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import Q
 from django.test.utils import CaptureQueriesContext
 
@@ -265,7 +265,7 @@ class TestApplyRulesToEnrichedObservations(ObservationFixtureMixin, BaseTestCase
 
 
 class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTestCase):
-    """Issue #5189: không ghi đè thay đổi mà request khác commit trong lúc lượt chạy rule diễn ra."""
+    """Issue #5189: changes another request commits while the rule pass runs must not be overwritten."""
 
     # staticmethod: a plain class attribute would bind the test case instance on self.APPLY(...)
     APPLY = staticmethod(Rule_Engine.apply_rules_for_observation)
@@ -274,7 +274,7 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         super().setUp()
         self.product_1.apply_general_rules = True
         self.product_1.save()
-        # Observation log không thuộc request nào thuộc về superuser đầu tiên
+        # Observation logs written without a request belong to the first superuser
         self.user_admin.save()
         self.rule = Rule.objects.create(
             name="epss",
@@ -292,9 +292,10 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         return observation
 
     def _change_then_apply(self, target: Observation, **changes):
-        # Cơ chế reproduction của issue #5189: commit thay đổi concurrent rồi áp rule thật.
-        # Nhắm vào observation ĐỨNG SAU trong cùng chunk: thay đổi nạp sau khi chunk được
-        # tải (đỏ trước fix) nhưng trước khi từng observation được reload (xanh sau fix).
+        # Reproduction mechanism of issue #5189: commit a concurrent change, then apply the
+        # real rules. Targets the observation LATER in the same chunk: the change lands after
+        # the chunk is loaded (red before the fix) but before each observation is reloaded
+        # (green after the fix).
         def change_then_apply(rule_engine, observation):
             Observation.objects.filter(pk=target.pk).update(**changes)
             self.APPLY(rule_engine, observation)
@@ -349,7 +350,8 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         self._hot_observation("second")
         product = Product.objects.get(pk=self.product_1.pk)
 
-        with CaptureQueriesContext(connection) as context:
+        # The timestamp is deferred only inside an outer transaction, like an import
+        with transaction.atomic(), CaptureQueriesContext(connection) as context:
             evaluate_general_rule(self.rule)
 
         product_updates = [
@@ -361,6 +363,23 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         product.refresh_from_db()
         latest_log = Observation_Log.objects.filter(observation__product=self.product_1).latest("created")
         self.assertEqual(latest_log.created, product.last_observation_change)
+
+    @patch("application.rules.services.evaluator.transaction.get_autocommit", return_value=False)
+    def test_evaluate_writes_product_observation_change_per_chunk_when_deferred(self, _mock):
+        self._hot_observation("first")
+        self._hot_observation("second")
+
+        # With get_autocommit patched to False the pass defers the timestamp, so the
+        # flush at the end of the chunk is the only product update
+        with CaptureQueriesContext(connection) as context:
+            evaluate_general_rule(self.rule)
+
+        product_updates = [
+            query["sql"]
+            for query in context.captured_queries
+            if query["sql"].startswith('UPDATE "core_product" SET "last_observation_change" = ')
+        ]
+        self.assertEqual(1, len(product_updates))
 
     def test_apply_all_rules_does_not_overwrite_import_result(self):
         first = self._hot_observation("first")
@@ -387,7 +406,7 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         product_group = Product.objects.create(name="product_group", is_product_group=True)
         self.product_1.product_group = product_group
         self.product_1.save()
-        self.rule.product = product_group  # rule của group được áp cho product thành viên
+        self.rule.product = product_group  # the rule of the group applies to the member product
         self.rule.save()
         observation = self._hot_observation("member")
 
@@ -395,6 +414,24 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
 
         observation.refresh_from_db()
         self.assertEqual(Status.STATUS_NOT_AFFECTED, observation.current_status)
+
+    @patch("application.rules.services.evaluator.check_security_gate")
+    @patch("application.rules.services.evaluator.Product.objects")
+    def test_apply_all_rules_locks_the_products_first_when_not_autocommit(
+        self, mock_product_objects, mock_check_security_gate
+    ):
+        """Inside the request transaction the products have to be locked before any observation,
+        in pk order, to avoid an AB-BA deadlock with imports (which lock the product first)."""
+        lock_query = mock_product_objects.filter.return_value
+        lock_query.order_by.return_value.select_for_update.return_value.only.return_value = [self.product_1]
+        self._hot_observation("hot")
+
+        with patch("application.rules.services.evaluator.transaction.get_autocommit", return_value=False):
+            apply_all_rules_for_product(self.product_1)
+
+        mock_product_objects.filter.assert_called_once_with(pk=self.product_1.pk)
+        lock_query.select_for_update.assert_called_once()
+        lock_query.select_for_update.return_value.only.assert_called_once_with("pk")
 
 
 class TestRequestGeneralRuleEvaluation(unittest.TestCase):
