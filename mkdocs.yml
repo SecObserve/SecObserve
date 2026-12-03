@@ -111,5 +111,6 @@ nav:
     - REST API: integrations/rest_api.md
   - Development:
     - Docker Compose: development/docker_compose.md
+    - Helm chart: development/helm_chart.md
     - ScanCode.io: development/scancodeio.md
     - VulnerableCode: development/vulnerablecode.md
