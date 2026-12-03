@@ -43,6 +43,7 @@ from application.import_observations.services.import_observations import (
     _process_current_observation,
     _process_new_observation,
     _resolve_unimported_observations,
+    _set_branch_last_import,
     api_import_observations,
     file_upload_observations,
 )
@@ -2458,6 +2459,7 @@ class APIImportObservation(BaseTestCase):
                 "scanner": "test_scanner",
             },
         )
+        mock_set_branch_last_import.assert_called_once_with(self.branch_1)
 
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.get_observations")
@@ -2491,6 +2493,17 @@ class APIImportObservation(BaseTestCase):
         branch = Branch.objects.get(id=1)
         branch.refresh_from_db()
         self.assertIsNotNone(branch.last_import)
+
+    def test_set_branch_last_import_keeps_concurrent_changes(self):
+        branch = Branch.objects.get(id=1)
+        Branch.objects.filter(pk=1).update(last_import=None, housekeeping_protect=True)
+
+        _set_branch_last_import(branch)
+
+        branch_in_db = Branch.objects.get(id=1)
+        self.assertTrue(branch_in_db.housekeeping_protect)
+        self.assertIsNotNone(branch.last_import)
+        self.assertEqual(branch.last_import, branch_in_db.last_import)
 
 
 class TestDeduplicateCrossScanner(BaseTestCase):

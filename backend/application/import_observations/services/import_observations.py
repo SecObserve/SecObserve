@@ -298,7 +298,8 @@ def api_check_connection(
 def _set_branch_last_import(branch: Optional[Branch]) -> None:
     if branch:
         branch.last_import = timezone.now()
-        branch.save()
+        # The instance was loaded before the long import, saving it would overwrite concurrent changes
+        Branch.objects.filter(pk=branch.pk).update(last_import=branch.last_import)
 
 
 def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
