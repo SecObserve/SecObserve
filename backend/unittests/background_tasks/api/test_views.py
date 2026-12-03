@@ -79,6 +79,7 @@ class TestPeriodicTaskRun(BaseTestCase):
         self.assertEqual(HTTP_200_OK, response.status_code)
         expected_tasks = [
             "Calculate product metrics",
+            "Expire product invitations",
             "Expire risk acceptances",
             "Housekeeping",
             "Import EPSS and cvss-bt",

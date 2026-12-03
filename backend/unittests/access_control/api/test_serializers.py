@@ -4,6 +4,7 @@ from rest_framework.serializers import ValidationError
 
 from application.access_control.api.serializers import (
     AuthorizationGroupMemberSerializer,
+    UserUpdateSerializer,
     _get_user_permissions,
 )
 from application.access_control.models import Authorization_Group
@@ -94,3 +95,11 @@ class TestUserListSerializer(BaseTestCase):
 
         permissions = _get_user_permissions()
         self.assertEqual([], permissions)
+
+
+class TestUserUpdateSerializer(BaseTestCase):
+    @patch("application.access_control.api.serializers.product_invitation_accept")
+    def test_create_accepts_open_invitations(self, mock_product_invitation_accept):
+        user = UserUpdateSerializer().create({"username": "new_local_user", "email": "new_local_user@example.com"})
+
+        mock_product_invitation_accept.assert_called_once_with(user)

@@ -15,6 +15,7 @@ from application.core.models import (
     Observation_Log,
     Product,
     Product_Authorization_Group_Member,
+    Product_Invitation,
     Product_Member,
     Service,
 )
@@ -69,6 +70,9 @@ def user_has_permission(  # pylint: disable=too-many-return-statements,too-many-
         return bool(role and role_has_permission(role, permission))
 
     if isinstance(obj, Product_Member) and permission in Permissions.get_product_member_permissions():
+        return user_has_permission(obj.product, permission, user)
+
+    if isinstance(obj, Product_Invitation) and permission in Permissions.get_product_member_permissions():
         return user_has_permission(obj.product, permission, user)
 
     if (

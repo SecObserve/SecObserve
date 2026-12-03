@@ -189,6 +189,16 @@ class Settings(Model, DirtyFieldsMixin):
         validators=[MinValueValidator(0), MaxValueValidator(23)],
         help_text="Hour crontab expression for checking risk acceptance expiry (UTC)",
     )
+    invitation_expiry_crontab_minute = IntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(59)],
+        help_text="Minute crontab expression for expiring product invitations",
+    )
+    invitation_expiry_crontab_hour = IntegerField(
+        default=3,
+        validators=[MinValueValidator(0), MaxValueValidator(23)],
+        help_text="Hour crontab expression for expiring product invitations (UTC)",
+    )
 
     feature_automatic_api_import = BooleanField(default=True, help_text="Enable automatic API imports")
     api_import_crontab_minute = IntegerField(
