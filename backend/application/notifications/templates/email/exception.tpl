@@ -1,15 +1,14 @@
-{% autoescape off %} 
+{% autoescape off %}
 Hello{{ first_name }},
 
-Exception {{ exception_class }} has occured.
-    
-Message: {{ exception_message }}
+Exception "{{ exception_class }}" has occurred.
 
-Timestamp: {{ date_time|date:"Y-m-d H:i:s.u" }}
+Message:   {{ exception_message }}
+Timestamp: {{ date_time|date:"Y-m-d H:i:s T" }}
 
-Trace: {{ exception_trace }}
+Trace:
+{{ exception_trace }}
 
 Regards,
-
 SecObserve
 {% endautoescape %}

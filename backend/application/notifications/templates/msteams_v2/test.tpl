@@ -11,7 +11,7 @@
                 "body": [
                     {
                         "type": "TextBlock",
-                        "text": "SecObserve Test Notification",
+                        "text": "SecObserve test notification",
                         "weight": "bolder",
                         "size": "medium",
                         "wrap": true

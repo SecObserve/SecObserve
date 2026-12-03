@@ -44,7 +44,7 @@ def send_product_security_gate_notification(product: Product) -> None:
                 first_name = _get_first_name(email_to_address)
                 send_email_notification(
                     email_to_address,
-                    f"Security gate for product {product.name} has changed to {security_gate_status}",
+                    f"The security gate of product {product.name} changed to {security_gate_status}",
                     "email/product_security_gate.tpl",
                     product=product,
                     security_gate_status=security_gate_status,
@@ -83,7 +83,7 @@ def send_product_security_gate_notification(product: Product) -> None:
             send_user_notification(
                 user,
                 settings,
-                f"Security gate for product {product.name} has changed to {security_gate_status}",
+                f"The security gate of product {product.name} changed to {security_gate_status}",
                 "product_security_gate",
                 notified_email_addresses=notified_email_addresses,
                 notified_webhooks=notified_webhooks,

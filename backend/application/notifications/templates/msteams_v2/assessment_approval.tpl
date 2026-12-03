@@ -37,7 +37,7 @@
                             }{% if observation_log.severity %},
                             {
                                 "title": "Severity:",
-                                "value": "{{ observation_log.severity|escapejs }}"
+                                "value": "**{{ observation_log.severity|escapejs }}**"
                             }{% endif %}{% if observation_log.status %},
                             {
                                 "title": "Status:",
@@ -54,14 +54,22 @@
                             {
                                 "title": "Comment:",
                                 "value": "{{ observation_log.comment|escapejs }}"
-                            }{% endif %}
+                            }{% endif %},
+                            {
+                                "title": "Requested by:",
+                                "value": "{{ observation_log.user.full_name|escapejs }}"
+                            },
+                            {
+                                "title": "Requested at:",
+                                "value": "{{ observation_log.created|date:"Y-m-d H:i T"|escapejs }}"
+                            }
                         ]
                     }
                 ],
                 "actions": [
                     {
                         "type": "Action.OpenUrl",
-                        "title": "View assessment for observation {{ observation.title|escapejs }}",
+                        "title": "Open assessment",
                         "url": "{{ observation_log_url|escapejs }}"
                     }
                 ]

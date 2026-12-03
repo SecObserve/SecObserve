@@ -1,12 +1,13 @@
 {
     "@type": "MessageCard",
     "@context": "https://schema.org/extensions",
-    "title": "Security gate for product {{ product.name|escapejs }} has changed to {{ security_gate_status|escapejs }}",
-    "summary": "Security gate for product {{ product.name|escapejs }} has changed to {{ security_gate_status|escapejs }}",
+    "themeColor": "{% if security_gate_status == "Failed" %}D13438{% elif security_gate_status == "Passed" %}107C10{% else %}8A8886{% endif %}",
+    "title": "The security gate of product {{ product.name|escapejs }} changed to {{ security_gate_status|escapejs }}",
+    "summary": "The security gate of product {{ product.name|escapejs }} changed to {{ security_gate_status|escapejs }}",
     "potentialAction": [
         {
             "@type": "OpenUri",
-            "name": "View Product {{ product.name|escapejs }}",
+            "name": "Open product",
             "targets": [
                 {
                     "os": "default",
