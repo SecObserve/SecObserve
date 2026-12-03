@@ -7,6 +7,7 @@ from django.core.management import call_command
 from rest_framework.test import APIClient
 
 from application.access_control.models import User
+from application.commons.models import Settings
 from application.core.models import Branch, Product, Service
 from application.import_observations.services.import_observations import (
     FileUploadParameters,
@@ -573,3 +574,35 @@ class TestImport(BaseTestCase):
             },
         )
         self._test_api(data)
+
+    @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
+    @patch("application.import_observations.api.views.VulnerableCodeScanner.scan_branch")
+    @patch("application.import_observations.api.views.VulnerableCodeScanner.scan_product")
+    @patch("application.import_observations.api.views.OSVScanner.scan_branch")
+    @patch("application.import_observations.api.views.OSVScanner.scan_product")
+    def test_manual_scans_set_branch_last_import(
+        self, mock_osv_product, mock_osv_branch, mock_vc_product, mock_vc_branch, mock_authenticate
+    ):
+        mock_authenticate.return_value = User.objects.get(username="db_internal_write"), None
+        Product.objects.filter(pk=1).update(osv_enabled=True, vulnerablecode_enabled=True)
+        settings = Settings.load()
+        settings.vulnerablecode_base_url = "https://vulnerablecode.example.com"
+        settings.save()
+        for mock in (mock_osv_product, mock_osv_branch, mock_vc_product, mock_vc_branch):
+            mock.return_value = 1, 2, 3
+
+        api_client = APIClient()
+        for url in (
+            "/api/products/1/scan_osv/",
+            "/api/products/1/1/scan_osv/",
+            "/api/products/1/scan_vulnerablecode/",
+            "/api/products/1/1/scan_vulnerablecode/",
+        ):
+            self.assertEqual(200, api_client.post(url).status_code)
+
+        product = Product.objects.get(pk=1)
+        branch = Branch.objects.get(pk=1)
+        mock_osv_product.assert_called_once_with(product, set_branch_last_import=True)
+        mock_osv_branch.assert_called_once_with(branch, set_branch_last_import=True)
+        mock_vc_product.assert_called_once_with(product, set_branch_last_import=True)
+        mock_vc_branch.assert_called_once_with(branch, set_branch_last_import=True)

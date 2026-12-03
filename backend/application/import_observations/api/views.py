@@ -433,7 +433,9 @@ class ScanOSVProductView(APIView):
             raise ValidationError(f"OSV scan is not enabled for product {product.name}")
 
         osv_scanner = OSVScanner()
-        observations_new, observations_updated, observations_resolved = osv_scanner.scan_product(product)
+        observations_new, observations_updated, observations_resolved = osv_scanner.scan_product(
+            product, set_branch_last_import=True
+        )
         response_data = {
             "observations_new": observations_new,
             "observations_updated": observations_updated,
@@ -464,7 +466,9 @@ class ScanOSVBranchView(APIView):
             return Response(status=HTTP_404_NOT_FOUND)
 
         osv_scanner = OSVScanner()
-        observations_new, observations_updated, observations_resolved = osv_scanner.scan_branch(branch)
+        observations_new, observations_updated, observations_resolved = osv_scanner.scan_branch(
+            branch, set_branch_last_import=True
+        )
         response_data = {
             "observations_new": observations_new,
             "observations_updated": observations_updated,
@@ -491,7 +495,9 @@ class ScanVulnerableCodeProductView(APIView):
             raise ValidationError(f"VulnerableCode scan is not enabled for product {product.name}")
 
         vulnerablecode_scanner = VulnerableCodeScanner()
-        observations_new, observations_updated, observations_resolved = vulnerablecode_scanner.scan_product(product)
+        observations_new, observations_updated, observations_resolved = vulnerablecode_scanner.scan_product(
+            product, set_branch_last_import=True
+        )
         response_data = {
             "observations_new": observations_new,
             "observations_updated": observations_updated,
@@ -526,7 +532,9 @@ class ScanVulnerableCodeBranchView(APIView):
             return Response(status=HTTP_404_NOT_FOUND)
 
         vulnerablecode_scanner = VulnerableCodeScanner()
-        observations_new, observations_updated, observations_resolved = vulnerablecode_scanner.scan_branch(branch)
+        observations_new, observations_updated, observations_resolved = vulnerablecode_scanner.scan_branch(
+            branch, set_branch_last_import=True
+        )
         response_data = {
             "observations_new": observations_new,
             "observations_updated": observations_updated,
