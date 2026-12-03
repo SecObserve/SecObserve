@@ -13,6 +13,7 @@ from application.rules.models import Rule
 from application.rules.services.evaluator import (
     EvaluationResult,
     _get_affected_observation_pks,
+    _load_observation_for_update,
     apply_all_rules_for_product,
     apply_rules_to_enriched_observations,
     evaluate_general_rule,
@@ -354,10 +355,12 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         with transaction.atomic(), CaptureQueriesContext(connection) as context:
             evaluate_general_rule(self.rule)
 
+        # Observations left by other test modules may belong to other products, only this product counts
         product_updates = [
             query["sql"]
             for query in context.captured_queries
             if query["sql"].startswith('UPDATE "core_product" SET "last_observation_change" = ')
+            and query["sql"].endswith(f'WHERE "core_product"."id" = {self.product_1.pk}')
         ]
         self.assertEqual(1, len(product_updates))
         product.refresh_from_db()
@@ -374,12 +377,24 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         with CaptureQueriesContext(connection) as context:
             evaluate_general_rule(self.rule)
 
+        # Observations left by other test modules may belong to other products, only this product counts
         product_updates = [
             query["sql"]
             for query in context.captured_queries
             if query["sql"].startswith('UPDATE "core_product" SET "last_observation_change" = ')
+            and query["sql"].endswith(f'WHERE "core_product"."id" = {self.product_1.pk}')
         ]
         self.assertEqual(1, len(product_updates))
+
+    def test_load_observation_for_update_reads_related_objects_in_one_query(self):
+        observation = self._hot_observation("first")
+
+        with transaction.atomic(), CaptureQueriesContext(connection) as context:
+            loaded = _load_observation_for_update(observation.pk)
+            _ = (loaded.product.product_group, loaded.branch, loaded.parser, loaded.origin_service)
+
+        # One query takes the row lock, one reads the observation with its related objects
+        self.assertEqual(2, len(context.captured_queries))
 
     def test_apply_all_rules_does_not_overwrite_import_result(self):
         first = self._hot_observation("first")

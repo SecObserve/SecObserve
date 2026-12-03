@@ -55,10 +55,7 @@ def apply_all_rules_for_product(product: Product) -> None:
         member_products = Product.objects.filter(pk=product.pk)
     observation_pks = list(query.order_by("pk").values_list("pk", flat=True))
 
-    # The request runs in a transaction (ATOMIC_REQUESTS), so every observation lock
-    # of the pass below is held until the request ends and the locks above are only
-    # savepoints. Imports lock the product before its observations (see _process_data),
-    # so the products have to be locked up front, in pk order, to avoid an AB-BA deadlock.
+    # Inside a request the observation locks last until its end, imports lock the product first
     if not transaction.get_autocommit():
         list(member_products.select_for_update().only("pk"))
 
@@ -128,17 +125,29 @@ def _get_affected_observation_pks(rule: Rule) -> list[int]:
     # even after the rule's matchers, its type or a product's flag have been changed.
     linked = Q(general_rule=rule) | Q(general_rule_rego=rule)
 
-    # Ordered, so that two concurrent evaluation runs lock the rows in the same order.
+    # Ordered, so that runs inside a transaction lock the rows in the same order
     return list(Observation.objects.filter(scope | linked).order_by("pk").values_list("pk", flat=True))
+
+
+_OBSERVATION_RELATED = (
+    "product",
+    "product__product_group",
+    "branch",
+    "origin_service",
+    "parser",
+    "general_rule",
+    "product_rule",
+    "general_rule_rego",
+    "product_rule_rego",
+)
 
 
 def _load_observation_for_update(pk: int) -> Optional[Observation]:
     """Load a single observation with a row lock, must be called inside a transaction."""
-    # Join-free locked query: select_for_update() over select_related with
-    # nullable FKs raises NotSupportedError on PostgreSQL and takes row locks
-    # on joined rows on MySQL (deadlock window with imports). Related objects
-    # lazy-load as plain SELECTs inside the transaction, without locking them.
-    return Observation.objects.select_for_update().filter(pk=pk).first()
+    # Locking with joins fails on nullable FKs in PostgreSQL and locks the joined rows in MySQL
+    if not list(Observation.objects.select_for_update().filter(pk=pk).values_list("pk", flat=True)):
+        return None
+    return Observation.objects.select_related(*_OBSERVATION_RELATED).filter(pk=pk).first()
 
 
 def _apply_rule_pass(
@@ -160,8 +169,7 @@ def _apply_rule_pass(
                 observation = _load_observation_for_update(pk)
                 if observation is None:
                     continue  # the observation was deleted after its pk was collected
-                # The shared product instance collects the timestamp, no per-observation save.
-                # product_id avoids loading the product of every observation.
+                # One shared product instance per chunk collects the deferred timestamp
                 product = products.get(observation.product_id)
                 if product is None:
                     product = observation.product
@@ -191,8 +199,7 @@ def _flush_deferred_observation_changes(products: dict[int, Product]) -> None:
     # Mirror of the flush at the end of _process_data in import_observations.py
     for product in products.values():
         product.defer_observation_change = False
-        # Products never loaded from the database have no persisted timestamp to flush,
-        # django-dirty-fields would consider such instances dirty in every field.
+        # An unsaved product looks dirty in every field to django-dirty-fields, it has nothing to flush
         # pylint: disable-next=protected-access
         if not product._state.adding and "last_observation_change" in product.get_dirty_fields():
             product.save(update_fields=["last_observation_change"])
