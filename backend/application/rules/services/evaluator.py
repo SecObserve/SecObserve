@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from itertools import batched
 
 from django.db.models import Q
+from django.db.models.functions import Mod
 from django.dispatch import Signal
 from django.utils import timezone
 
@@ -64,23 +65,23 @@ def apply_rules_to_enriched_observations(
         products, get_default_branch_filter(), current_status__in=Status.STATUS_ACTIVE
     )
 
+    changed_data_pks: set[int] = set()
+    for chunk in batched(observation_pks, CHUNK_SIZE):
+        changed_data_pks.update(observations.filter(pk__in=chunk).values_list("pk", flat=True))
+
     cycle_pks: set[int] = set()
     if refresh_cycle_days > 0:
-        remainder = timezone.now().day % refresh_cycle_days
-        cycle_pks = {
-            pk
-            for pk in observations.values_list("pk", flat=True).iterator()
-            if pk % refresh_cycle_days == remainder
-        }
+        # A continuous day number: the day of the month would skip or repeat remainders at every month end
+        remainder = timezone.localdate().toordinal() % refresh_cycle_days
+        cycle_pks = set(
+            observations.alias(pk_mod=Mod("pk", refresh_cycle_days))
+            .filter(pk_mod=remainder)
+            .values_list("pk", flat=True)
+        )
 
-    all_pks: set[int] = set(observation_pks) | cycle_pks
-    pks: list[int] = []
-    for chunk in batched(all_pks, CHUNK_SIZE):
-        pks += observations.filter(pk__in=chunk).values_list("pk", flat=True)
-    result = _apply_rules(pks)
-    changed_data_pks = set(observation_pks)
-    result.observations_changed_data = sum(1 for pk in pks if pk in changed_data_pks)
-    result.observations_refresh_cycle = result.observations_processed - result.observations_changed_data
+    result = _apply_rules(sorted(changed_data_pks | cycle_pks))
+    result.observations_changed_data = len(changed_data_pks)
+    result.observations_refresh_cycle = len(cycle_pks - changed_data_pks)
     return result
 
 

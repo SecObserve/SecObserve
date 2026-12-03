@@ -1,9 +1,9 @@
 import unittest
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import MagicMock, call, patch
 
 from django.db.models import Q
-from django.utils import timezone as django_timezone
 
 from application.core.models import Branch, Observation, Product
 from application.core.types import Status
@@ -257,13 +257,12 @@ class TestApplyRulesToEnrichedObservations(ObservationFixtureMixin, BaseTestCase
         mock_rule_engine.assert_not_called()
 
     def test_apply_rules_to_enriched_observations_selects_one_nth_of_pks(self):
-        self.product_1.apply_general_rules = True
-        self.product_1.save()
         observations = [self._hot_observation(f"hot {i}") for i in range(9)]
-        remainder = django_timezone.now().day % 7  # day % N, đúng như issue
-        expected = sum(1 for observation in observations if observation.pk % 7 == remainder)
+        now = datetime(2026, 3, 10, 12, tzinfo=UTC)
+        expected = sum(1 for observation in observations if observation.pk % 7 == now.date().toordinal() % 7)
 
-        result = apply_rules_to_enriched_observations([], refresh_cycle_days=7)
+        with patch("application.rules.services.evaluator.timezone.now", return_value=now):
+            result = apply_rules_to_enriched_observations([], refresh_cycle_days=7)
 
         self.assertEqual(result.observations_processed, expected)
         self.assertEqual(result.observations_refresh_cycle, expected)
@@ -277,8 +276,7 @@ class TestApplyRulesToEnrichedObservations(ObservationFixtureMixin, BaseTestCase
 
         result = apply_rules_to_enriched_observations([], refresh_cycle_days=1)
 
-        # N=1: mọi pk đều thoả pk % 1 == 0 == day % 1;
-        # chỉ observation active trên default branch được chọn
+        # With N=1 every pk is in the cycle, only the active observation on the default branch is in scope
         self.assertEqual(result.observations_processed, 1)
         self.assertEqual(result.observations_refresh_cycle, 1)
         self.assertEqual(result.observations_changed, 1)
@@ -290,10 +288,31 @@ class TestApplyRulesToEnrichedObservations(ObservationFixtureMixin, BaseTestCase
 
         result = apply_rules_to_enriched_observations([observation.pk], refresh_cycle_days=1)
 
-        # nằm ở cả hai tập: chỉ xử lý một lần, tính vào changed data
+        # In both sets: processed once and counted as changed data
         self.assertEqual(result.observations_processed, 1)
         self.assertEqual(result.observations_changed_data, 1)
         self.assertEqual(result.observations_refresh_cycle, 0)
+
+    def _assert_each_observation_refreshed_once(self, refresh_cycle_days: int, start: datetime) -> None:
+        pks = [self._observation(f"observation {i}").pk for i in range(refresh_cycle_days)]
+        selected: list[int] = []
+        for day in range(refresh_cycle_days):
+            with (
+                patch("application.rules.services.evaluator.timezone.now", return_value=start + timedelta(days=day)),
+                patch(
+                    "application.rules.services.evaluator._apply_rules", return_value=EvaluationResult(0, 0)
+                ) as mock_apply_rules,
+            ):
+                apply_rules_to_enriched_observations([], refresh_cycle_days)
+            selected += mock_apply_rules.call_args.args[0]
+
+        self.assertEqual(sorted(selected), pks)
+
+    def test_refresh_cycle_selects_every_observation_once_across_a_month_end(self):
+        self._assert_each_observation_refreshed_once(7, datetime(2026, 1, 28, 12, tzinfo=UTC))
+
+    def test_refresh_cycle_longer_than_a_month_selects_every_observation_once(self):
+        self._assert_each_observation_refreshed_once(40, datetime(2026, 2, 10, 12, tzinfo=UTC))
 
     def test_apply_rules_to_enriched_observations_without_rego_rules(self):
         observation = self._hot_observation("hot")
