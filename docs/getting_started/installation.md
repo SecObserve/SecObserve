@@ -49,10 +49,12 @@ SecObserve provides a Helm chart as a template for productive use. Resource and 
 
 With `postgresql.enabled: true` (the default), the chart deploys a single PostgreSQL instance with the official [`postgres`](https://hub.docker.com/_/postgres) Docker image. It has no replication and no backups, so it is fine to test the Kubernetes installation, but not suitable for production use. A productive environment should use a database installed with an operator like [CloudNativePG](https://cloudnative-pg.io/) or a managed service of a cloud provider.
 
-The password of the database user is generated on the first installation and kept in the Secret `<release>-postgresql`, unless `postgresql.auth.password` or `postgresql.auth.existingSecret` with `postgresql.auth.secretKeys.userPasswordKey` is configured. The backend uses the same Secret.
+The password of the database user is generated on the first installation and kept in the Secret `<release>-postgresql`, unless `postgresql.auth.password` or `postgresql.auth.existingSecret` with `postgresql.auth.secretKeys.userPasswordKey` is configured. The backend uses the same Secret. `helm uninstall` keeps the Secret, like the PersistentVolumeClaim `pgdata-<release>-postgresql-0` of the database, so a reinstallation with the same release name still has the matching password. Delete both to start with an empty database.
+
+Tools that render the chart with `helm template`, like Argo CD, can't read the existing Secret and would generate a new password with every sync. Configure `postgresql.auth.password` or `postgresql.auth.existingSecret` for them.
 
 !!! warning "Upgrading from chart version 1.x"
-    Chart versions before 2.0.0 used Bitnami's PostgreSQL chart. Its data volume can't be used by the new database, because the data path and the user ID differ. Dump the database with `pg_dump` before the upgrade, delete the old StatefulSet `<release>-postgresql` and its PersistentVolumeClaim `data-<release>-postgresql-0`, and restore the dump into the new database afterwards. The generated password of the Bitnami Secret is reused.
+    Chart versions before 2.0.0 used Bitnami's PostgreSQL chart. Its data volume can't be used by the new database, because the data path and the user ID differ. Dump the database with `pg_dump` before the upgrade, delete the old StatefulSet `<release>-postgresql`, and restore the dump into the new database afterwards. The new database gets a new PersistentVolumeClaim, the old one `data-<release>-postgresql-0` is kept. Delete it only after checking that the restored data is complete. The generated password of the Bitnami Secret is reused.
 
 For an external database, disable the bundled database and provide the connection and password Secret explicitly:
 

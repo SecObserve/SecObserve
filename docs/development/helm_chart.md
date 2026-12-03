@@ -135,10 +135,11 @@ Create some data, e.g. a product in the frontend. Then dump the database, remove
 ```bash
 kubectl -n so exec so-postgresql-0 -- sh -c 'PGPASSWORD="$(cat "$POSTGRES_PASSWORD_FILE")" pg_dump --clean --if-exists -U "$POSTGRES_USER" "$POSTGRES_DATABASE"' > secobserve.sql
 kubectl -n so delete statefulset so-postgresql
-kubectl -n so delete pvc data-so-postgresql-0
 helm upgrade so charts/secobserve -n so -f local.yaml
 kubectl -n so rollout status sts/so-postgresql
 ```
+
+The new database uses the new PersistentVolumeClaim `pgdata-so-postgresql-0`. The old one `data-so-postgresql-0` is kept, so the data is still there if the dump is incomplete.
 
 Restore the dump and restart SecObserve, so it works with the restored data:
 
@@ -148,7 +149,11 @@ kubectl -n so delete pod so-secobserve-sts-0
 kubectl -n so rollout status sts/so-secobserve-sts
 ```
 
-The data created with version 1.x is shown in the frontend again.
+The data created with version 1.x is shown in the frontend again. Only then delete the PersistentVolumeClaim of the Bitnami database:
+
+```bash
+kubectl -n so delete pvc data-so-postgresql-0
+```
 
 ## Clean up
 

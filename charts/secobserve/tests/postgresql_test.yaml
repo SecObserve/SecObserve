@@ -20,6 +20,10 @@ tests:
           pattern: ^.+$
         documentIndex: 0
       - equal:
+          path: metadata.annotations["helm.sh/resource-policy"]
+          value: keep
+        documentIndex: 0
+      - equal:
           path: spec.template.spec.containers[0].env[2].valueFrom.secretKeyRef
           value:
             name: test-release-postgresql

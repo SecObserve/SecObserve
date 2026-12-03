@@ -1,0 +1,42 @@
+suite: Test bundled PostgreSQL upgrade
+
+templates:
+  - templates/postgresql.yaml
+
+release:
+  name: test-release
+  namespace: test-namespace
+
+# the Secret of the previous release, as found by lookup
+kubernetesProvider:
+  scheme:
+    "v1/Secret":
+      gvr:
+        version: v1
+        resource: secrets
+      namespaced: true
+  objects:
+    - kind: Secret
+      apiVersion: v1
+      metadata:
+        name: test-release-postgresql
+        namespace: test-namespace
+      data:
+        password: b2xk
+
+tests:
+  - it: keeps the generated password of an existing Secret
+    asserts:
+      - equal:
+          path: data.password
+          value: b2xk
+        documentIndex: 0
+
+  - it: prefers a configured password over the existing Secret
+    set:
+      postgresql.auth.password: secret
+    asserts:
+      - equal:
+          path: data.password
+          value: c2VjcmV0
+        documentIndex: 0

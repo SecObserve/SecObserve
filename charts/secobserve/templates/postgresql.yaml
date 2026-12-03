@@ -16,6 +16,9 @@ metadata:
   namespace: {{ .Release.Namespace | quote }}
   labels:
     {{- include "secobserve.postgresql.selectorLabels" . | nindent 4 }}
+  annotations:
+    # the PersistentVolumeClaim survives helm uninstall, so its password must survive as well
+    helm.sh/resource-policy: keep
 type: Opaque
 data:
   password: {{ default (randAlphaNum 32) $password | b64enc | quote }}
@@ -100,11 +103,12 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
           volumeMounts:
-            - name: data
+            - name: pgdata
               mountPath: /var/lib/postgresql/data
   volumeClaimTemplates:
+    # not "data" like the Bitnami chart, so its PersistentVolumeClaim is kept untouched after an upgrade from 1.x
     - metadata:
-        name: data
+        name: pgdata
       spec:
         accessModes: ["ReadWriteOnce"]
         {{- if .Values.postgresql.persistence.storageClass }}
