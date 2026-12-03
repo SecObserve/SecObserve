@@ -74,6 +74,13 @@ class Settings(Model, DirtyFieldsMixin):
         blank=True,
         help_text="Comma separated list of email regular expressions to identify internal users",
     )
+    oidc_login_restriction_groups = CharField(
+        max_length=1024,
+        blank=True,
+        default="",
+        help_text="Comma separated list of OIDC group names allowed to log in, "
+        "empty means no restriction; overridden by the environment variable of the same name",
+    )
 
     base_url_frontend = CharField(
         max_length=255,

@@ -135,3 +135,13 @@ The `auth_time` claim is only required by [OpenID Connect Core, section 3.1.3.6]
 * **Microsoft Entra ID** does not send `auth_time` by default. It has to be added as an **optional claim** for id tokens in the token configuration of the app registration.
 
 If the provider never sends `auth_time`, SecObserve answers requests to create or revoke a user API token with HTTP 403 and the code `oidc_auth_time_missing`. The frontend then offers to sign in again once and shows an error afterwards, to avoid an endless loop of redirects. For such a provider the parameter `OIDC API token max authentication age` has to be set to `0`.
+
+## Restricting the login to groups
+
+By default, every user who authenticates with the identity provider gets an account in SecObserve. To allow only the members of some groups, enter the group names, separated by commas, in *Settings → Authentication → OIDC login restriction groups*, or set the environment variable `OIDC_LOGIN_RESTRICTION_GROUPS` of the backend. The environment variable takes precedence; while it is set, the field in the settings is read-only.
+
+A user may log in when one of the values of the `OIDC_GROUPS` claim matches one of the configured groups, without regard to upper and lower case. Other users get the error `You are not allowed to log in to this instance`. Their accounts are not changed, they can log in again once they are member of one of the groups. API tokens, local users and service accounts are not affected.
+
+!!! note
+
+    Microsoft Entra ID sends the object IDs of the groups in the `groups` claim, unless the app registration is configured to send the group names. The configured groups have to match the values the identity provider sends.
