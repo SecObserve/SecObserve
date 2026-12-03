@@ -64,7 +64,7 @@ By default, any user with the permission to approve (role `Writer`, `Maintainer`
 
 ![Designated approvers](../assets/images/screenshot_assessment_approval_designated_approvers.png){ width="60%" style="display: block; margin: 0 auto" }
 
-Only `Maintainer` and `Owner` may configure these fields. Designated approvers must hold a role with the approval permission (`Writer`, `Maintainer` or `Owner`); the picker only offers such members. The same rule applies to designated approver groups: an authorization group must be assigned to the product (or its product group) with at least the `Writer` role. Groups with only the `Reader` role cannot be selected as designated approver groups.
+Only `Maintainer` and `Owner` may configure these fields. The pickers offer all users and authorization groups. A designated user or group that is not a member of the product yet is added as a member with the `Writer` role when the product is saved. A user or group that is already a member with a role below `Writer` cannot be designated, its role has to be raised first. Removing a designation keeps the membership.
 
 If a user has access through multiple paths, for example directly on the product and through an authorization group, the highest role is used. Product group membership and product group authorization groups are inherited by products in that group.
 
