@@ -119,6 +119,17 @@ def _task_exception_context() -> dict:
     return context
 
 
+def _product_member_context() -> dict:
+    return dict(
+        first_name=" Jane",
+        role_name="Writer",
+        product_kind="product",
+        product_name="Test product",
+        added_by="John Doe",
+        url="https://secobserve.example.com/#/products/1/show",
+    )
+
+
 # Templates are stored per channel (email/, slack/, msteams/, msteams_v2/), the file name is the notification type
 CONTEXTS = {
     "observation": _observation_context,
@@ -128,6 +139,7 @@ CONTEXTS = {
     "product_security_gate": _product_security_gate_context,
     "exception": _exception_context,
     "task_exception": _task_exception_context,
+    "product_member": _product_member_context,
 }
 
 

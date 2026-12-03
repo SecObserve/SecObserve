@@ -95,6 +95,8 @@ For users that log in via [OIDC](../integrations/oidc_authentication.md) the ema
 | **Product rule to be reviewed** | A product [rule](rule_engine.md) has been created or changed and needs approval | The user needs the permission to approve product rules and is not the author of the rule |
 | **Product rule approval receipt** | A product rule has been approved or rejected | Only the author of the rule is notified |
 
+Independent of these settings, users get an email when someone adds them as member to a product or product group, if their email channel is active.
+
 All settings are switched off by default, so a user who never changes them is never notified.
 
 ### Where the settings are made
