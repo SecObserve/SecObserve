@@ -4,6 +4,14 @@
 
 The chart can be installed from the OCI repository using `helm install {{ template "chart.name" . }} --version {{ template "chart.version" . }} oci://ghcr.io/SecObserve/charts/{{ template "chart.name" . }}`.
 
+The chart is signed with [cosign](https://docs.sigstore.dev/cosign/). The signature can be verified with:
+
+```bash
+cosign verify ghcr.io/secobserve/charts/{{ template "chart.name" . }}:{{ template "chart.version" . }} \
+  --certificate-identity-regexp '^https://github.com/SecObserve/SecObserve/.github/workflows/release_helm_chart.yaml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
 {{ template "chart.deprecationWarning" . }}
 
 {{ template "chart.badgesSection" . }}
