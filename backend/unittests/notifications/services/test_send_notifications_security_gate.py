@@ -108,7 +108,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
         expected_calls_email = [
             call(
                 "test1@example.com",
-                "The security gate of product product_1 changed to None",
+                "Security gate for product product_1 has changed to None",
                 "email/product_security_gate.tpl",
                 product=self.product_1,
                 security_gate_status="None",
@@ -117,7 +117,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
             ),
             call(
                 "test2@example.com",
-                "The security gate of product product_1 changed to None",
+                "Security gate for product product_1 has changed to None",
                 "email/product_security_gate.tpl",
                 product=self.product_1,
                 security_gate_status="None",
@@ -201,7 +201,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
         expected_calls_email = [
             call(
                 "test1@example.com",
-                "The security gate of product product_1 changed to Passed",
+                "Security gate for product product_1 has changed to Passed",
                 "email/product_security_gate.tpl",
                 product=self.product_1,
                 security_gate_status="Passed",
@@ -210,7 +210,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
             ),
             call(
                 "test2@example.com",
-                "The security gate of product product_1 changed to Passed",
+                "Security gate for product product_1 has changed to Passed",
                 "email/product_security_gate.tpl",
                 product=self.product_1,
                 security_gate_status="Passed",
@@ -294,7 +294,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
         expected_calls_email = [
             call(
                 "test1@example.com",
-                "The security gate of product product_1 changed to Failed",
+                "Security gate for product product_1 has changed to Failed",
                 "email/product_security_gate.tpl",
                 product=self.product_1,
                 security_gate_status="Failed",
@@ -303,7 +303,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
             ),
             call(
                 "test2@example.com",
-                "The security gate of product product_1 changed to Failed",
+                "Security gate for product product_1 has changed to Failed",
                 "email/product_security_gate.tpl",
                 product=self.product_1,
                 security_gate_status="Failed",
@@ -473,7 +473,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
         mocks["get_users"].assert_called_once_with(self.product_1, Product_Notification_Type.SECURITY_GATE_CHANGED)
         mocks["send_email"].assert_called_once_with(
             "jane@example.com",
-            "The security gate of product product_1 changed to Passed",
+            "Security gate for product product_1 has changed to Passed",
             "email/product_security_gate.tpl",
             product=self.product_1,
             security_gate_status="Passed",
@@ -491,7 +491,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
 
         mocks["send_email"].assert_called_once_with(
             "jane@example.com",
-            "The security gate of product product_1 changed to Passed",
+            "Security gate for product product_1 has changed to Passed",
             "email/product_security_gate.tpl",
             product=self.product_1,
             security_gate_status="Passed",
@@ -515,7 +515,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
         expected_calls = [
             call(
                 "jane@example.com",
-                "The security gate of product product_1 changed to Passed",
+                "Security gate for product product_1 has changed to Passed",
                 "email/product_security_gate.tpl",
                 product=self.product_1,
                 security_gate_status="Passed",
@@ -524,7 +524,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
             ),
             call(
                 "john@example.com",
-                "The security gate of product product_1 changed to Passed",
+                "Security gate for product product_1 has changed to Passed",
                 "email/product_security_gate.tpl",
                 product=self.product_1,
                 security_gate_status="Passed",
@@ -582,7 +582,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
 
         mocks["send_email_product"].assert_called_once_with(
             "jane@example.com",
-            "The security gate of product product_1 changed to Passed",
+            "Security gate for product product_1 has changed to Passed",
             "email/product_security_gate.tpl",
             product=self.product_1,
             security_gate_status="Passed",
@@ -627,7 +627,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
 
         mocks["send_email_product"].assert_called_once_with(
             "team@example.com",
-            "The security gate of product product_1 changed to Passed",
+            "Security gate for product product_1 has changed to Passed",
             "email/product_security_gate.tpl",
             product=self.product_1,
             security_gate_status="Passed",
@@ -636,7 +636,7 @@ class TestPushNotificationsSecurityGate(BaseTestCase):
         )
         mocks["send_email"].assert_called_once_with(
             "jane@example.com",
-            "The security gate of product product_1 changed to Passed",
+            "Security gate for product product_1 has changed to Passed",
             "email/product_security_gate.tpl",
             product=self.product_1,
             security_gate_status="Passed",
