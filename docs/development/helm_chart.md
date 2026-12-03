@@ -48,7 +48,7 @@ kubectl -n so create secret generic so-secobserve-secrets \
 
 ## Step 2: Values for localhost
 
-With the default values, the frontend calls the API at `https://secobserve.dev/api` and the backend only accepts requests from that origin. To use the application on `localhost`, create a file `local.yaml` outside of the repository:
+With the default values, the frontend calls the API at `https://secobserve.dev/api` and the backend only accepts requests from that origin. To use the application on `localhost`, create a file `local.yaml` in the root of the repository (it is ignored by git):
 
 ```yaml
 frontend:
@@ -135,16 +135,17 @@ Create some data, e.g. a product in the frontend. Then dump the database, remove
 ```bash
 kubectl -n so exec so-postgresql-0 -- sh -c 'PGPASSWORD="$(cat "$POSTGRES_PASSWORD_FILE")" pg_dump --clean --if-exists -U "$POSTGRES_USER" "$POSTGRES_DATABASE"' > secobserve.sql
 kubectl -n so delete statefulset so-postgresql
-helm upgrade so charts/secobserve -n so -f local.yaml
+helm upgrade so charts/secobserve -n so -f local.yaml --no-hooks
 kubectl -n so rollout status sts/so-postgresql
 ```
 
-The new database uses the new PersistentVolumeClaim `pgdata-so-postgresql-0`. The old one `data-so-postgresql-0` is kept, so the data is still there if the dump is incomplete.
+`--no-hooks` skips the `init` Job of the `ha` architecture, which would otherwise wait for the database before the upgrade creates it. The new database uses the new PersistentVolumeClaim `pgdata-so-postgresql-0`. The old one `data-so-postgresql-0` is kept, so the data is still there if the dump is incomplete.
 
-Restore the dump and restart SecObserve, so it works with the restored data:
+Restore the dump, upgrade again with the hooks to apply the migrations with `ha`, and restart SecObserve, so it works with the restored data:
 
 ```bash
 kubectl -n so exec -i so-postgresql-0 -- sh -c 'psql -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < secobserve.sql
+helm upgrade so charts/secobserve -n so -f local.yaml
 kubectl -n so delete pod so-secobserve-sts-0
 kubectl -n so rollout status sts/so-secobserve-sts
 ```

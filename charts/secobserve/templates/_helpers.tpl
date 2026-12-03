@@ -34,7 +34,7 @@ app.kubernetes.io/name: postgresql
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
-{{/* Return the configured database host or the bundled PostgreSQL primary Service. */}}
+{{/* Return the configured database host or the bundled PostgreSQL Service. */}}
 {{- define "secobserve.databaseHost" -}}
 {{- if .Values.database.host -}}
 {{- .Values.database.host -}}
