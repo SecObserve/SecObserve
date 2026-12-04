@@ -30,6 +30,7 @@ def send_email_notification(notification_email_to: str, subject: str, template: 
         send_mail(
             subject=subject,
             message=notification_message,
+            html_message=_create_html_notification_message(template, **kwargs),
             from_email=settings.email_from,
             recipient_list=[notification_email_to],
             fail_silently=False,
@@ -267,6 +268,13 @@ def _post_webhook(
                 if i == len(addresses) - 1 or not isinstance(reason, ConnectTimeoutError):
                     raise
     raise ValueError(f"No address to send the webhook to: {webhook}")
+
+
+def _create_html_notification_message(template: str, **kwargs: Any) -> Optional[str]:
+    # Each plain text template under email/ has an HTML version with the same name under email_html/
+    if not template.startswith("email/"):
+        return None
+    return _create_notification_message("email_html/" + template.removeprefix("email/"), **kwargs)
 
 
 def _create_notification_message(template: str, **kwargs: Any) -> Optional[str]:

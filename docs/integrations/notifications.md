@@ -13,6 +13,8 @@ The configuration of email is split into two layers:
 
 The field `Email from` needs to be set in the [Settings](../getting_started/configuration.md#administration-in-secobserve), otherwise no email is sent at all.
 
+Emails are sent as HTML together with a plain text version, mail clients that do not show HTML display the plain text.
+
 ### Notifications for a product
 
 When creating or editing a product or a product group, the field `Email` can be set in the *Notifications* section with a comma separated list of email addresses. Notifications for [observations](../usage/notifications.md#notifications-for-observations) and for the [security gate](../usage/notifications.md#notifications-for-security-gates) of the product are sent to each of these addresses.

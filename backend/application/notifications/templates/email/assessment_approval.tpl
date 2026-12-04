@@ -1,7 +1,7 @@
 {% autoescape off %}
 Hello{{ first_name }},
 
-{{ first_line }}
+{{ first_line }}.
 
 Product:       {{ observation.product.name }}
 {% if observation.branch %}Branch:        {{ observation.branch.name }}
@@ -12,9 +12,10 @@ Product:       {{ observation.product.name }}
 {% endif %}{% if observation_log.priority_changed %}Priority:      {{ observation_log.priority }}
 {% endif %}{% if observation_log.vex_justification %}Justification: {{ observation_log.vex_justification }}
 {% endif %}{% if observation_log.comment %}Comment:       {{ observation_log.comment }}
-{% endif %}URL:           {{ observation_log_url }}
+{% endif %}Requested by:  {{ observation_log.user.full_name }}
+Requested at:  {{ observation_log.created|date:"Y-m-d H:i T" }}
+URL:           {{ observation_log_url }}
 
 Regards,
-
 SecObserve
 {% endautoescape %}

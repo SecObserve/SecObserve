@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
@@ -84,6 +84,28 @@ class TestPushNotifications(BaseTestCase):
         mock_send_email.assert_called_with(
             subject="subject",
             message="test_message",
+            html_message=None,
+            from_email="secobserve@example.com",
+            recipient_list=["test@example.com"],
+            fail_silently=False,
+        )
+
+    @patch("application.commons.models.Settings.load")
+    @patch("application.notifications.services.send_notifications_base._create_notification_message")
+    @patch("application.notifications.services.send_notifications_base.send_mail")
+    @patch.dict(os.environ, {"EMAIL_HOST": "email.example.org"})
+    def test_send_email_notification_with_html(self, mock_send_email, mock_create_message, mock_settings_load):
+        settings = Settings()
+        settings.email_from = "secobserve@example.com"
+        mock_settings_load.return_value = settings
+        mock_create_message.side_effect = lambda template, **kwargs: f"rendered {template}"
+
+        send_email_notification("test@example.com", "subject", "email/observation.tpl")
+
+        mock_send_email.assert_called_with(
+            subject="subject",
+            message="rendered email/observation.tpl",
+            html_message="rendered email_html/observation.tpl",
             from_email="secobserve@example.com",
             recipient_list=["test@example.com"],
             fail_silently=False,
@@ -110,6 +132,7 @@ class TestPushNotifications(BaseTestCase):
         mock_send_email.assert_called_with(
             subject="subject",
             message="test_message",
+            html_message=None,
             from_email="secobserve@example.com",
             recipient_list=["test@example.com"],
             fail_silently=False,
@@ -505,19 +528,20 @@ class TestPushNotifications(BaseTestCase):
         message = _create_notification_message(
             "msteams/product_security_gate.tpl",
             product=self.product_1,
-            security_gate_status="security_gate_passed",
+            security_gate_status="Failed",
             product_url="product_url",
         )
 
         expected_message = """{
     "@type": "MessageCard",
     "@context": "https://schema.org/extensions",
-    "title": "Security gate for product product_1 has changed to security_gate_passed",
-    "summary": "Security gate for product product_1 has changed to security_gate_passed",
+    "themeColor": "D13438",
+    "title": "The security gate of product product_1 changed to Failed",
+    "summary": "The security gate of product product_1 changed to Failed",
     "potentialAction": [
         {
             "@type": "OpenUri",
-            "name": "View Product product_1",
+            "name": "Open product",
             "targets": [
                 {
                     "os": "default",
@@ -536,24 +560,21 @@ class TestPushNotifications(BaseTestCase):
             "msteams/exception.tpl",
             exception_class=get_classname(exception),
             exception_message=str(exception),
-            date_time=datetime(2022, 12, 31, 23, 59, 59),
+            date_time=datetime(2022, 12, 31, 22, 59, 59, tzinfo=UTC),
         )
 
         expected_message = """{
     "@type": "MessageCard",
     "@context": "https://schema.org/extensions",
-    "title": "Exception builtins.Exception has occured",
-    "summary": "Exception builtins.Exception has occured",
+    "title": "Exception \\"builtins.Exception\\" has occurred",
+    "summary": "Exception \\"builtins.Exception\\" has occurred",
     "sections": [{
         "facts": [{
-            "name": "Exception class:",
-            "value": "builtins.Exception"
-        }, {
-            "name": "Exception message:",
+            "name": "Message:",
             "value": "test_exception"
         }, {
             "name": "Timestamp:",
-            "value": "2022\\u002D12\\u002D31 23:59:59.000000"
+            "value": "2022\\u002D12\\u002D31 23:59:59 CET"
         }, {
             "name": "Trace:",
             "value": ""
@@ -568,7 +589,7 @@ class TestPushNotifications(BaseTestCase):
         message = _create_notification_message(
             "msteams_v2/product_security_gate.tpl",
             product=self.product_1,
-            security_gate_status="security_gate_passed",
+            security_gate_status="Passed",
             product_url="product_url",
         )
 
@@ -585,16 +606,17 @@ class TestPushNotifications(BaseTestCase):
                 "body": [
                     {
                         "type": "TextBlock",
-                        "text": "Security gate for product product_1 has changed to security_gate_passed",
+                        "text": "The security gate of product product_1 changed to Passed",
                         "weight": "bolder",
                         "size": "medium",
+                        "color": "good",
                         "wrap": true
                     }
                 ],
                 "actions": [
                     {
                         "type": "Action.OpenUrl",
-                        "title": "View Product product_1",
+                        "title": "Open product",
                         "url": "product_url"
                     }
                 ]
@@ -611,7 +633,7 @@ class TestPushNotifications(BaseTestCase):
             "msteams_v2/exception.tpl",
             exception_class=get_classname(exception),
             exception_message=str(exception),
-            date_time=datetime(2022, 12, 31, 23, 59, 59),
+            date_time=datetime(2022, 12, 31, 22, 59, 59, tzinfo=UTC),
         )
 
         expected_message = """{
@@ -627,7 +649,7 @@ class TestPushNotifications(BaseTestCase):
                 "body": [
                     {
                         "type": "TextBlock",
-                        "text": "Exception builtins.Exception has occured",
+                        "text": "Exception \\"builtins.Exception\\" has occurred",
                         "weight": "bolder",
                         "size": "medium",
                         "wrap": true
@@ -636,16 +658,12 @@ class TestPushNotifications(BaseTestCase):
                         "type": "FactSet",
                         "facts": [
                             {
-                                "title": "Exception class:",
-                                "value": "builtins.Exception"
-                            },
-                            {
-                                "title": "Exception message:",
+                                "title": "Message:",
                                 "value": "test_exception"
                             },
                             {
                                 "title": "Timestamp:",
-                                "value": "2022\\u002D12\\u002D31 23:59:59.000000"
+                                "value": "2022\\u002D12\\u002D31 23:59:59 CET"
                             },
                             {
                                 "title": "Trace:",
@@ -666,6 +684,9 @@ class TestPushNotifications(BaseTestCase):
         self.observation_1.current_severity = Severity.SEVERITY_HIGH
         self.observation_1.current_status = Status.STATUS_OPEN
 
+        self.observation_1.created = datetime(2022, 12, 30, 8, 0, tzinfo=UTC)
+        self.observation_1.last_observation_log = datetime(2022, 12, 31, 22, 59, tzinfo=UTC)
+
         message = _create_notification_message(
             "email/observation.tpl",
             observation=self.observation_1,
@@ -677,17 +698,18 @@ class TestPushNotifications(BaseTestCase):
         expected_message = """
 Hello Jane,
 
-first_line
+first_line.
 
 Product:           product_1
 Branch:            branch_1
 Title:             observation_1
 Severity:          High
 Status:            Open
+Created:           2022-12-30 09:00 CET
+Last changed:      2022-12-31 23:59 CET
 URL:               observation_url
 
 Regards,
-
 SecObserve
 
 """
@@ -705,6 +727,9 @@ SecObserve
         self.observation_1.epss_score = Decimal("12.345")
         self.observation_1.scanner = "scanner_1 / 1.0.0"
 
+        self.observation_1.created = datetime(2022, 12, 30, 8, 0, tzinfo=UTC)
+        self.observation_1.last_observation_log = datetime(2022, 12, 31, 22, 59, tzinfo=UTC)
+
         message = _create_notification_message(
             "email/observation.tpl",
             observation=self.observation_1,
@@ -716,7 +741,7 @@ SecObserve
         expected_message = """
 Hello Jane,
 
-first_line
+first_line.
 
 Product:           product_1
 Branch:            branch_1
@@ -731,10 +756,11 @@ EPSS score (%):    12.345
 Status:            Open
 Priority:          3
 Scanner:           scanner_1 / 1.0.0
+Created:           2022-12-30 09:00 CET
+Last changed:      2022-12-31 23:59 CET
 URL:               observation_url
 
 Regards,
-
 SecObserve
 
 """
@@ -753,10 +779,9 @@ SecObserve
         # Before the fix the rendered payload is not valid JSON because the
         # trailing backslash escapes the closing quote; after the fix it parses.
         parsed = json.loads(message)
-        self.assertNotIn(
-            "extra",
-            [action["name"] for action in parsed["potentialAction"]][0].split("View observation ")[-1][:4],
-        )
+        facts = {fact["name"]: fact["value"] for fact in parsed["sections"][0]["facts"]}
+        self.assertEqual(self.observation_1.title, facts["Title:"])
+        self.assertNotIn("extra", parsed)
 
     def test_create_notification_message_backslash_breakout_msteams_v2(self):
         # The adaptive cards for Power Automate are hand-built JSON as well, so they need
@@ -771,7 +796,9 @@ SecObserve
 
         parsed = json.loads(message)
         card = parsed["attachments"][0]["content"]
-        self.assertEqual(f"View observation {self.observation_1.title}", card["actions"][0]["title"])
+        facts = {fact["title"]: fact["value"] for fact in card["body"][1]["facts"]}
+        self.assertEqual(self.observation_1.title, facts["Title:"])
+        self.assertNotIn("extra", card)
 
     # --- is_msteams_v2 ---
 

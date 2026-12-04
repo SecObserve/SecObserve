@@ -77,12 +77,12 @@ def send_exception_notification(exception: Exception) -> None:
                 first_name = _get_first_name(notification_email_to)
                 send_email_notification_background(
                     notification_email_to,
-                    f'Exception "{get_classname(exception)}" has occured',
+                    f'Exception "{get_classname(exception)}" has occurred',
                     "email/exception.tpl",
                     exception_class=get_classname(exception),
                     exception_message=str(exception),
                     exception_trace=_get_stack_trace(exception, False),
-                    date_time=datetime.now(),
+                    date_time=timezone.now(),
                     first_name=first_name,
                 )
 
@@ -94,7 +94,7 @@ def send_exception_notification(exception: Exception) -> None:
                 exception_class=get_classname(exception),
                 exception_message=str(exception),
                 exception_trace=_get_stack_trace(exception, True),
-                date_time=datetime.now(),
+                date_time=timezone.now(),
             )
 
         if settings.exception_slack_webhook:
@@ -104,7 +104,7 @@ def send_exception_notification(exception: Exception) -> None:
                 exception_class=get_classname(exception),
                 exception_message=str(exception),
                 exception_trace=_get_stack_trace(exception, True),
-                date_time=datetime.now(),
+                date_time=timezone.now(),
             )
 
         Notification.objects.create(
@@ -130,7 +130,7 @@ def send_task_exception_notification(
                 first_name = _get_first_name(notification_email_to)
                 send_email_notification_background(
                     notification_email_to,
-                    f'Exception "{get_classname(exception)}" has occured in background task',
+                    f'Exception "{get_classname(exception)}" has occurred in background task',
                     "email/task_exception.tpl",
                     function=function,
                     arguments=str(arguments),
@@ -138,7 +138,7 @@ def send_task_exception_notification(
                     exception_class=get_classname(exception),
                     exception_message=str(exception),
                     exception_trace=_get_stack_trace(exception, False),
-                    date_time=datetime.now(),
+                    date_time=timezone.now(),
                     first_name=first_name,
                 )
 
@@ -153,7 +153,7 @@ def send_task_exception_notification(
                 exception_class=get_classname(exception),
                 exception_message=str(exception),
                 exception_trace=_get_stack_trace(exception, True),
-                date_time=datetime.now(),
+                date_time=timezone.now(),
             )
 
         if settings.exception_slack_webhook:
@@ -166,7 +166,7 @@ def send_task_exception_notification(
                 exception_class=get_classname(exception),
                 exception_message=str(exception),
                 exception_trace=_get_stack_trace(exception, True),
-                date_time=datetime.now(),
+                date_time=timezone.now(),
             )
 
         observation = None
@@ -192,7 +192,7 @@ def _get_notification_values(
     exception: Exception, is_task: bool, function: Optional[str] = None, arguments: Optional[dict] = None
 ) -> dict:
     values = {
-        "name": f'Exception "{get_classname(exception)}" has occured',
+        "name": f'Exception "{get_classname(exception)}" has occurred',
         "message": str(exception),
     }
     if is_task:
