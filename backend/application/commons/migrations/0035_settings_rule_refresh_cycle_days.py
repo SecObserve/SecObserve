@@ -6,7 +6,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("commons", "0033_settings_feature_audit_trail"),
+        ("commons", "0034_settings_branch_housekeeping_automatic_scans_keep_active"),
     ]
 
     operations = [
