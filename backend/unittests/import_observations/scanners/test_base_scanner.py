@@ -85,7 +85,7 @@ class TestBaseScanner(BaseTestCase):
         self.license_component.save()
 
         mock_scan_license_components.return_value = (0, 0, 0)
-        ScannerStub().scan_product(self.product)
+        ScannerStub().scan_product(self.product, set_branch_last_import=False)
 
         expected_calls = [
             call([self.license_component], self.product, None, None),
@@ -110,7 +110,7 @@ class TestBaseScanner(BaseTestCase):
         self.license_component.save()
 
         mock_scan_license_components.return_value = (0, 0, 0)
-        ScannerStub().scan_product(self.product)
+        ScannerStub().scan_product(self.product, set_branch_last_import=False)
 
         expected_calls = [
             call([], self.product, None, None),
@@ -135,7 +135,7 @@ class TestBaseScanner(BaseTestCase):
         self.license_component.save()
 
         mock_scan_license_components.return_value = (0, 0, 0)
-        ScannerStub().scan_product(self.product)
+        ScannerStub().scan_product(self.product, set_branch_last_import=False)
 
         expected_calls = [
             call([], self.product, None, None),
@@ -179,7 +179,7 @@ class TestBaseScanner(BaseTestCase):
     def test_scan_product_sums_numbers(self, mock_scan_license_components):
         mock_scan_license_components.return_value = (1, 2, 3)
 
-        numbers = ScannerStub().scan_product(self.product)
+        numbers = ScannerStub().scan_product(self.product, set_branch_last_import=False)
 
         # 1 product + 2 branches + 2 services + 2 services * 2 branches = 9 calls
         self.assertEqual(9, mock_scan_license_components.call_count)
@@ -212,7 +212,7 @@ class TestBaseScanner(BaseTestCase):
     def test_scan_branch_sums_numbers(self, mock_scan_license_components):
         mock_scan_license_components.return_value = (1, 2, 3)
 
-        numbers = ScannerStub().scan_branch(self.branch_main)
+        numbers = ScannerStub().scan_branch(self.branch_main, set_branch_last_import=False)
 
         # 1 branch without service + 2 services = 3 calls
         self.assertEqual(3, mock_scan_license_components.call_count)

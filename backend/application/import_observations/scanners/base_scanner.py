@@ -25,7 +25,7 @@ class BaseScanner:
     def __init__(self) -> None:
         self.parser: Optional[BaseParser] = None
 
-    def scan_product(self, product: Product, set_branch_last_import: bool = False) -> Tuple[int, int, int]:
+    def scan_product(self, product: Product, set_branch_last_import: bool) -> Tuple[int, int, int]:
         numbers: Tuple[int, int, int] = (0, 0, 0)
 
         new, updated, resolved = self._scan_no_branch_no_service(product)
@@ -63,7 +63,7 @@ class BaseScanner:
 
         return numbers
 
-    def scan_branch(self, branch: Branch, set_branch_last_import: bool = False) -> Tuple[int, int, int]:
+    def scan_branch(self, branch: Branch, set_branch_last_import: bool) -> Tuple[int, int, int]:
         numbers: Tuple[int, int, int] = (0, 0, 0)
 
         new, updated, resolved = self._scan_branch_no_service(branch, set_branch_last_import)
