@@ -163,6 +163,9 @@ class Settings(Model, DirtyFieldsMixin):
         blank=True,
         help_text="Regular expression which branches to exempt from deletion",
     )
+    branch_housekeeping_automatic_scans_keep_active = BooleanField(
+        default=True, help_text="Automatic OSV and VulnerableCode scans keep branches active"
+    )
 
     feature_vex = BooleanField(default=False, help_text="Export and import VEX documents in various formats")
     vex_justification_style = CharField(
@@ -283,6 +286,12 @@ class Settings(Model, DirtyFieldsMixin):
         default=Decimal(1),
         validators=[MinValueValidator(Decimal("0.001")), MaxValueValidator(Decimal(100))],
         help_text="Steps of the EPSS score and percentile in percentage points; crossing one applies the rules again",
+    )
+    rule_refresh_cycle_days = IntegerField(
+        default=7,
+        validators=[MinValueValidator(0), MaxValueValidator(999999)],
+        help_text="Days of the rule refresh cycle after the EPSS import; every observation is refreshed at least "
+        "once every N days, 0 switches the refresh cycle off",
     )
     periodic_task_max_entries = IntegerField(
         default=10,

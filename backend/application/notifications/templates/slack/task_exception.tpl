@@ -8,5 +8,5 @@
 *Message:* {{ exception_message|slack_escape }}
 *Timestamp:* {{ date_time|date:"Y-m-d H:i:s T" }}
 *Trace:*
-```{{ exception_trace|slack_escape }}```{% endfilter %}"
+{{ exception_trace|slack_escape }}{% endfilter %}"
 }{% endautoescape %}

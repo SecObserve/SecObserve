@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -205,3 +206,13 @@ class TemplateAuditTestCase(BaseTestCase):
         self.assertNotIn("<script>", rendered)
         self.assertNotIn("<img", rendered)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", rendered)
+
+    def test_slack_exception_trace_is_fenced_once(self):
+        # The Slack senders pass the trace already wrapped in a code block, see _get_stack_trace
+        for template in ("slack/exception.tpl", "slack/task_exception.tpl"):
+            context = _task_exception_context()
+            context["exception_trace"] = "```\nTraceback ...\n```"
+            self.assertEqual(2, json.loads(render_to_string(template, context))["text"].count("```"), template)
+
+            context["exception_trace"] = ""
+            self.assertNotIn("```", json.loads(render_to_string(template, context))["text"], template)

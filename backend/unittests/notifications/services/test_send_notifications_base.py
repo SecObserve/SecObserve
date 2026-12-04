@@ -82,7 +82,7 @@ class TestPushNotifications(BaseTestCase):
 
         mock_create_message.assert_called_with("test_template")
         mock_send_email.assert_called_with(
-            subject="[SecObserve] subject",
+            subject="subject",
             message="test_message",
             html_message=None,
             from_email="secobserve@example.com",
@@ -103,7 +103,7 @@ class TestPushNotifications(BaseTestCase):
         send_email_notification("test@example.com", "subject", "email/observation.tpl")
 
         mock_send_email.assert_called_with(
-            subject="[SecObserve] subject",
+            subject="subject",
             message="rendered email/observation.tpl",
             html_message="rendered email_html/observation.tpl",
             from_email="secobserve@example.com",
@@ -130,7 +130,7 @@ class TestPushNotifications(BaseTestCase):
 
         mock_create_message.assert_called_with("test_template")
         mock_send_email.assert_called_with(
-            subject="[SecObserve] subject",
+            subject="subject",
             message="test_message",
             html_message=None,
             from_email="secobserve@example.com",
