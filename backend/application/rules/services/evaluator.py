@@ -1,4 +1,4 @@
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from itertools import batched
 
@@ -43,11 +43,10 @@ def evaluate_general_rule(rule: Rule) -> EvaluationResult:
 
 def apply_all_rules_for_product(product: Product) -> None:
     """
-    Applies the rules of the product (or of the product group to the member products)
-    to all observations. Runs in the foreground in the request of the
+    Applies the rules of the product (or of each member product of the product group, which
+    include the group's rules) to all observations. Runs in the foreground in the request of the
     /api/products/{id}/apply_rules/ endpoint.
     """
-    rule_engine = Rule_Engine(product)
     if product.is_product_group:
         query = Observation.objects.filter(product__product_group=product)
         member_products = product.products.order_by("pk")
@@ -60,7 +59,7 @@ def apply_all_rules_for_product(product: Product) -> None:
     if not transaction.get_autocommit():
         list(member_products.select_for_update().only("pk"))
 
-    _apply_rule_pass(observation_pks, lambda observation: rule_engine)
+    _apply_rule_pass(observation_pks)
 
     if product.is_product_group:
         for member_product in product.products.all():
@@ -97,16 +96,7 @@ def apply_rules_to_enriched_observations(observation_pks: Iterable[int]) -> Eval
 
 
 def _apply_rules(observation_pks: Sequence[int]) -> EvaluationResult:
-    rule_engines: dict[int, Rule_Engine] = {}
-
-    def engine_for(observation: Observation) -> Rule_Engine:
-        rule_engine = rule_engines.get(observation.product.pk)
-        if not rule_engine:
-            rule_engine = Rule_Engine(observation.product)
-            rule_engines[observation.product.pk] = rule_engine
-        return rule_engine
-
-    result, products_with_changes = _apply_rule_pass(observation_pks, engine_for)
+    result, products_with_changes = _apply_rule_pass(observation_pks)
 
     for product in products_with_changes.values():
         check_security_gate(product)
@@ -154,15 +144,14 @@ def _load_observations_for_update(pks: Sequence[int]) -> list[Observation]:
     )
 
 
-def _apply_rule_pass(
-    observation_pks: Iterable[int], engine_for: Callable[[Observation], Rule_Engine]
-) -> tuple[EvaluationResult, dict[int, Product]]:
+def _apply_rule_pass(observation_pks: Iterable[int]) -> tuple[EvaluationResult, dict[int, Product]]:
     """Apply the rules to the observations, reloaded with row locks in chunks of LOCK_CHUNK_SIZE.
     The last_observation_change timestamp is written after each chunk's transaction, because an
     import locks the product before the observations."""
     processed = 0
     changed = 0
     products_with_changes: dict[int, Product] = {}
+    rule_engines: dict[int, Rule_Engine] = {}
     in_transaction = not transaction.get_autocommit()
 
     for chunk in batched(observation_pks, LOCK_CHUNK_SIZE):
@@ -175,7 +164,10 @@ def _apply_rule_pass(
                 product.defer_observation_change = True
                 observation.product = product
 
-                rule_engine = engine_for(observation)
+                # The engine of a member product includes the rules of its product group
+                rule_engine = rule_engines.get(product.pk)
+                if not rule_engine:
+                    rule_engine = rule_engines[product.pk] = Rule_Engine(product)
                 snapshot_before = _snapshot(observation)
                 rule_engine.apply_rules_for_observation(observation)
 
