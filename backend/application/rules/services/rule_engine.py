@@ -23,7 +23,6 @@ from application.core.services.observation_log import create_observation_log
 from application.core.services.risk_acceptance_expiry import (
     calculate_risk_acceptance_expiry_date,
 )
-from application.core.services.security_gate import check_security_gate
 from application.core.types import Assessment_Status, Observation_Log_Comment, Status
 from application.issue_tracker.services.issue_tracker import (
     push_observation_to_issue_tracker,
@@ -152,30 +151,6 @@ class Rule_Engine:
                 observation_before.product_rule_rego,
                 observation_before.general_rule_rego,
             )
-
-    def apply_all_rules_for_product(self) -> None:
-        if self.product.is_product_group:
-            products = Product.objects.filter(product_group=self.product)
-            observations = Observation.objects.filter(product__in=products)
-        else:
-            observations = Observation.objects.filter(product=self.product)
-
-        observations = (
-            observations.select_related("parser")
-            .select_related("general_rule")
-            .select_related("product_rule")
-            .select_related("branch")
-            .select_related("origin_service")
-        )
-
-        for observation in observations:
-            self.apply_rules_for_observation(observation)
-
-        if self.product.is_product_group:
-            for product in self.product.products.all():
-                check_security_gate(product)
-        else:
-            check_security_gate(self.product)
 
     def check_rule_for_observation(
         self,
