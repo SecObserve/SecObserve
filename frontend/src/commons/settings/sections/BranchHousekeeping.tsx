@@ -54,6 +54,12 @@ export const BranchHousekeepingInputs = () => (
                 )
             }
         </FormDataConsumer>
+        <BooleanInput
+            source="branch_housekeeping_automatic_scans_keep_active"
+            label="Automatic scans keep branches active"
+            helperText="Automatic OSV and VulnerableCode scans count as activity of a branch"
+            sx={{ marginBottom: 2 }}
+        />
     </>
 );
 
@@ -84,6 +90,9 @@ export const BranchHousekeepingFields = () => {
                     </Grid>
                 </Grid>
             )}
+            <Labeled label="Automatic scans keep branches active">
+                <BooleanField source="branch_housekeeping_automatic_scans_keep_active" sx={{ marginBottom: 1 }} />
+            </Labeled>
         </>
     );
 };

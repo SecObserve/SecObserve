@@ -1,0 +1,56 @@
+{
+  "$schema": "http://cyclonedx.org",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:00000000-0000-0000-0000-000000000000",
+  "version": 1,
+  "components": [
+    {
+      "bom-ref": "pkg:pypi/example-pkg@1.0.0",
+      "type": "library",
+      "name": "example-pkg",
+      "version": "1.0.0",
+      "purl": "pkg:pypi/example-pkg@1.0.0"
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "id": "CVE-2026-00001",
+      "ratings": [
+        {
+          "source": { "name": "NVD" },
+          "score": 9.8,
+          "severity": "critical",
+          "method": "CVSSv31",
+          "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ],
+      "cwes": null,
+      "affects": [{ "ref": "pkg:pypi/example-pkg@1.0.0" }]
+    },
+    {
+      "id": "CVE-2026-00002",
+      "ratings": [
+        {
+          "score": 7.5,
+          "severity": "high",
+          "method": "CVSSv30",
+          "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+        }
+      ],
+      "affects": [{ "ref": "pkg:pypi/example-pkg@1.0.0" }]
+    },
+    {
+      "id": "CVE-2026-00003",
+      "ratings": [
+        {
+          "score": 5.0,
+          "severity": "medium",
+          "method": "CVSSv3",
+          "vector": null
+        }
+      ],
+      "affects": [{ "ref": "pkg:pypi/example-pkg@1.0.0" }]
+    }
+  ]
+}

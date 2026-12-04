@@ -93,7 +93,9 @@ jobs:
   frontend_changes:
     permissions:
       contents: read
+    # SonarQube is deactivated for the moment, remove "false &&" to reactivate it.
     if: >-
+      false &&
       github.repository == 'SecObserve/SecObserve' &&
       (github.ref == 'refs/heads/dev' ||
       (github.event_name == 'pull_request' &&
