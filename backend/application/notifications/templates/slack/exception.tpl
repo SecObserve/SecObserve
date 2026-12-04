@@ -1,16 +1,9 @@
-{% autoescape off %}{
+{% load notification_filters %}{% autoescape off %}{
 	"type": "mrkdwn",
-	"text": "{% filter escapejs %}*Exception {{ exception_class }} has occured*
+	"text": "{% filter escapejs %}*Exception "{{ exception_class|slack_escape }}" has occurred*
 
-*Exception class:*
-{{ exception_class }}
-
-*Exception message:*
-{{ exception_message }}
-
-*Timestamp:*
-{{ date_time|date:"Y-m-d H:i:s.u" }}
-
+*Message:* {{ exception_message|slack_escape }}
+*Timestamp:* {{ date_time|date:"Y-m-d H:i:s T" }}
 *Trace:*
-{{ exception_trace }}{% endfilter %}"
+{{ exception_trace|slack_escape }}{% endfilter %}"
 }{% endautoescape %}

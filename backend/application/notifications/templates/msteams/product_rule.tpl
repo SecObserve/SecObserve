@@ -10,22 +10,28 @@
         }, {
             "name": "Rule:",
             "value": "{{ rule.name|escapejs }}"
-        }, {
+        }{% if rule.description %}, {
+            "name": "Description:",
+            "value": "{{ rule.description|truncatechars:300|escapejs }}"
+        }{% endif %}, {
             "name": "Type:",
             "value": "{{ rule.type|escapejs }}"
-        }, {
+        }{% if rule.new_severity %}, {
             "name": "New severity:",
-            "value": "{{ rule.new_severity|escapejs }}"
-        }, {
+            "value": "**{{ rule.new_severity|escapejs }}**"
+        }{% endif %}{% if rule.new_status %}, {
             "name": "New status:",
             "value": "{{ rule.new_status|escapejs }}"
-        }],
+        }{% endif %}{% if rule.user %}, {
+            "name": "Requested by:",
+            "value": "{{ rule.user.full_name|escapejs }}"
+        }{% endif %}],
         "markdown": true
     }],
     "potentialAction": [
         {
             "@type": "OpenUri",
-            "name": "View product rule {{ rule.name|escapejs }}",
+            "name": "Open rule",
             "targets": [
                 {
                     "os": "default",

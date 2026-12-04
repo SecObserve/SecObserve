@@ -1,8 +1,8 @@
 {
     "@type": "MessageCard",
     "@context": "https://schema.org/extensions",
-    "title": "SecObserve Test Notification",
-    "summary": "SecObserve Test Notification",
+    "title": "SecObserve test notification",
+    "summary": "SecObserve test notification",
     "sections": [{
         "facts": [{
             "name": "Message:",

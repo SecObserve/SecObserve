@@ -9,20 +9,26 @@
             "value": "{{ observation.title|escapejs }}"
         }, {
             "name": "Severity:",
-            "value": "{{ observation.current_severity|escapejs }}"
+            "value": "**{{ observation.current_severity|escapejs }}**"
         }, {
             "name": "Status:",
             "value": "{{ observation.current_status|escapejs }}"
         }{% if observation.current_priority %}, {
             "name": "Priority:",
             "value": "{{ observation.current_priority|escapejs }}"
-        }{% endif %}],
+        }{% endif %}, {
+            "name": "Created:",
+            "value": "{{ observation.created|date:"Y-m-d H:i T"|escapejs }}"
+        }, {
+            "name": "Last changed:",
+            "value": "{{ observation.last_observation_log|date:"Y-m-d H:i T"|escapejs }}"
+        }],
         "markdown": true
     }],
     "potentialAction": [
         {
             "@type": "OpenUri",
-            "name": "View observation title {{ observation.title|escapejs }}",
+            "name": "Open observation",
             "targets": [
                 {
                     "os": "default",

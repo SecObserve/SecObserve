@@ -25,7 +25,7 @@
                             },
                             {
                                 "title": "Severity:",
-                                "value": "{{ observation.current_severity|escapejs }}"
+                                "value": "**{{ observation.current_severity|escapejs }}**"
                             },
                             {
                                 "title": "Status:",
@@ -34,14 +34,22 @@
                             {
                                 "title": "Priority:",
                                 "value": "{{ observation.current_priority|escapejs }}"
-                            }{% endif %}
+                            }{% endif %},
+                            {
+                                "title": "Created:",
+                                "value": "{{ observation.created|date:"Y-m-d H:i T"|escapejs }}"
+                            },
+                            {
+                                "title": "Last changed:",
+                                "value": "{{ observation.last_observation_log|date:"Y-m-d H:i T"|escapejs }}"
+                            }
                         ]
                     }
                 ],
                 "actions": [
                     {
                         "type": "Action.OpenUrl",
-                        "title": "View observation title {{ observation.title|escapejs }}",
+                        "title": "Open observation",
                         "url": "{{ url|escapejs }}"
                     }
                 ]

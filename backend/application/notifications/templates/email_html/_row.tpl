@@ -1,0 +1,1 @@
+<tr><th scope="row" align="left" valign="top" style="padding:3px 16px 3px 0;font-weight:bold;white-space:nowrap;">{{ label }}</th><td style="padding:3px 0;">{% if link %}<a href="{{ link }}" style="color:#1f5fa8;">{{ value }}</a>{% elif strong %}<strong>{{ value }}</strong>{% else %}{{ value|linebreaksbr }}{% endif %}</td></tr>

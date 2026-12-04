@@ -1,3 +1,6 @@
+import json
+from urllib.parse import quote
+
 from django.db import transaction
 from huey.contrib.djhuey import on_commit_task
 
@@ -81,12 +84,12 @@ def send_observation_title_notification(observation: Observation) -> None:
                         else f'Change in observation title "{observation.title}"'
                     )
 
-                    url = (
-                        get_base_url_frontend()
-                        + '#/observations?filter={"current_status":["Open","Affected","In+review"],"title":"'
-                        + observation.title
-                        + '"}'
+                    # Encoded, a title with ", > or | must not break the JSON filter or a Slack link
+                    observation_filter = json.dumps(
+                        {"current_status": ["Open", "Affected", "In review"], "title": observation.title},
+                        separators=(",", ":"),
                     )
+                    url = get_base_url_frontend() + "#/observations?filter=" + quote(observation_filter, safe="")
 
                     _send_observation_title_notifications(settings, observation, first_line, url)
 

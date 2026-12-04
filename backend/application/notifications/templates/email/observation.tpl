@@ -1,13 +1,14 @@
 {% autoescape off %}
 Hello{{ first_name }},
 
-{{ first_line }}
+{{ first_line }}.
 
 Product:           {{ observation.product.name }}
 {% if observation.branch %}Branch:            {{ observation.branch.name }}
 {% endif %}{% if observation.origin_service %}Service:           {{ observation.origin_service.name }}
 {% endif %}Title:             {{ observation.title }}
-{% if observation.vulnerability_id %}Vulnerability ID:  {{ observation.vulnerability_id }}
+{% if observation.description %}Description:       {{ observation.description|truncatechars:300 }}
+{% endif %}{% if observation.vulnerability_id %}Vulnerability ID:  {{ observation.vulnerability_id }}
 {% endif %}{% if observation.origin_component_name_version %}Component:         {{ observation.origin_component_name_version }}
 {% endif %}Severity:          {{ observation.current_severity }}
 {% if observation.cvss4_score %}CVSS 4 score:      {{ observation.cvss4_score }}
@@ -16,9 +17,10 @@ Product:           {{ observation.product.name }}
 {% endif %}Status:            {{ observation.current_status }}
 {% if observation.current_priority %}Priority:          {{ observation.current_priority }}
 {% endif %}{% if observation.scanner %}Scanner:           {{ observation.scanner }}
-{% endif %}URL:               {{ observation_url }}
+{% endif %}Created:           {{ observation.created|date:"Y-m-d H:i T" }}
+Last changed:      {{ observation.last_observation_log|date:"Y-m-d H:i T" }}
+URL:               {{ observation_url }}
 
 Regards,
-
 SecObserve
 {% endautoescape %}

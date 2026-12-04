@@ -16,7 +16,10 @@
         }{% endif %}, {
             "name": "Title:",
             "value": "{{ observation.title|escapejs }}"
-        }{% if observation.vulnerability_id %}, {
+        }{% if observation.description %}, {
+            "name": "Description:",
+            "value": "{{ observation.description|truncatechars:300|escapejs }}"
+        }{% endif %}{% if observation.vulnerability_id %}, {
             "name": "Vulnerability ID:",
             "value": "{{ observation.vulnerability_id|escapejs }}"
         }{% endif %}{% if observation.origin_component_name_version %}, {
@@ -24,7 +27,7 @@
             "value": "{{ observation.origin_component_name_version|escapejs }}"
         }{% endif %}, {
             "name": "Severity:",
-            "value": "{{ observation.current_severity|escapejs }}"
+            "value": "**{{ observation.current_severity|escapejs }}**"
         }{% if observation.cvss4_score %}, {
             "name": "CVSS 4 score:",
             "value": "{{ observation.cvss4_score|escapejs }}"
@@ -43,13 +46,19 @@
         }{% endif %}{% if observation.scanner %}, {
             "name": "Scanner:",
             "value": "{{ observation.scanner|escapejs }}"
-        }{% endif %}],
+        }{% endif %}, {
+            "name": "Created:",
+            "value": "{{ observation.created|date:"Y-m-d H:i T"|escapejs }}"
+        }, {
+            "name": "Last changed:",
+            "value": "{{ observation.last_observation_log|date:"Y-m-d H:i T"|escapejs }}"
+        }],
         "markdown": true
     }],
     "potentialAction": [
         {
             "@type": "OpenUri",
-            "name": "View observation {{ observation.title|escapejs }}",
+            "name": "Open observation",
             "targets": [
                 {
                     "os": "default",
