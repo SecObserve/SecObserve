@@ -437,12 +437,23 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         self.product_1.save()
         self.rule.product = product_group  # the rule of the group applies to the member product
         self.rule.save()
+        member_rule = Rule.objects.create(  # the member's own rule must survive
+            name="member_rule",
+            product=self.product_1,
+            type=Rule_Type.RULE_TYPE_FIELDS,
+            title="member",
+            new_severity=Severity.SEVERITY_LOW,
+            enabled=True,
+            approval_status=Rule_Status.RULE_STATUS_AUTO_APPROVED,
+        )
         observation = self._hot_observation("member")
 
         apply_all_rules_for_product(product_group)
 
         observation.refresh_from_db()
         self.assertEqual(Status.STATUS_NOT_AFFECTED, observation.current_status)
+        self.assertEqual(member_rule, observation.product_rule)
+        self.assertEqual(Severity.SEVERITY_LOW, observation.current_severity)
 
     @patch("application.rules.services.evaluator.check_security_gate")
     @patch("application.rules.services.evaluator.Product.objects")
