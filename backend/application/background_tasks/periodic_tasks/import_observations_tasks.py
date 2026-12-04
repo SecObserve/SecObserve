@@ -179,6 +179,15 @@ def _report_unfinished_osv_scan_run(run: OSVScanRun) -> None:
     HUEY.delete(OSV_SCAN_RUN_KEY)
 
 
+def flush_lost_osv_scan_run() -> bool:
+    """Called when the container starts: a run whose summary has never been executed is lost."""
+    run: Optional[OSVScanRun] = HUEY.get(OSV_SCAN_RUN_KEY, peek=True)
+    if run is None:
+        return False
+    _report_unfinished_osv_scan_run(run)
+    return True
+
+
 @db_task(
     priority=OSV_SCAN_PRIORITY,
     retries=django_settings.OSV_SCAN_RETRIES,

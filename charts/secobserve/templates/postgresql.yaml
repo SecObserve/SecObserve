@@ -1,0 +1,120 @@
+{{- if .Values.postgresql.enabled -}}
+{{- $fullname := include "secobserve.postgresql.fullname" . -}}
+{{- $secretName := include "secobserve.databaseSecretName" . -}}
+{{- $secretKey := include "secobserve.databaseSecretKey" . -}}
+{{- if not .Values.postgresql.auth.existingSecret }}
+{{- /* POSTGRES_PASSWORD is only applied when the data directory is initialized, so a generated password must survive upgrades */ -}}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace $fullname -}}
+{{- $password := .Values.postgresql.auth.password -}}
+{{- if and (not $password) $existing -}}
+{{- $password = index $existing.data "password" | b64dec -}}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $fullname }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "secobserve.postgresql.selectorLabels" . | nindent 4 }}
+  annotations:
+    # the PersistentVolumeClaim survives helm uninstall, so its password must survive as well
+    helm.sh/resource-policy: keep
+type: Opaque
+data:
+  password: {{ default (randAlphaNum 32) $password | b64enc | quote }}
+---
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "secobserve.postgresql.selectorLabels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: postgresql
+      port: 5432
+      targetPort: postgresql
+  selector:
+    {{- include "secobserve.postgresql.selectorLabels" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $fullname }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "secobserve.postgresql.selectorLabels" . | nindent 4 }}
+spec:
+  serviceName: {{ $fullname }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "secobserve.postgresql.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "secobserve.postgresql.selectorLabels" . | nindent 8 }}
+    spec:
+      # 70 is the postgres user of the Alpine image, the Debian image uses 999
+      securityContext:
+        runAsUser: 70
+        runAsGroup: 70
+        runAsNonRoot: true
+        fsGroup: 70
+      containers:
+        - name: postgresql
+          image: "{{ include "secobserve.image" (dict "image" .Values.postgresql.image "context" $) }}"
+          imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
+          {{- with .Values.postgresql.extraArgs }}
+          args:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            - name: POSTGRES_USER
+              value: {{ .Values.postgresql.auth.username | quote }}
+            - name: POSTGRES_DB
+              value: {{ .Values.postgresql.auth.database | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ $secretKey }}
+            # a subdirectory, because the root of a volume can contain lost+found
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - name: postgresql
+              containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.postgresql.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    # not "data" like the Bitnami chart, so its PersistentVolumeClaim is kept untouched after an upgrade from 1.x
+    - metadata:
+        name: pgdata
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.postgresql.persistence.storageClass }}
+        storageClassName: {{ if eq "-" .Values.postgresql.persistence.storageClass }}""{{ else }}{{ .Values.postgresql.persistence.storageClass | quote }}{{ end }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.postgresql.persistence.size | quote }}
+{{- end }}

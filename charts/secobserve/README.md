@@ -2,9 +2,17 @@
 
 ## Installing the chart
 
-The chart can be installed from the OCI repository using `helm install secobserve --version 1.3.9 oci://ghcr.io/SecObserve/charts/secobserve`.
+The chart can be installed from the OCI repository using `helm install secobserve --version 2.0.0 oci://ghcr.io/SecObserve/charts/secobserve`.
 
-![Version: 1.3.9](https://img.shields.io/badge/Version-1.3.9-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.67.0](https://img.shields.io/badge/AppVersion-1.67.0-informational?style=flat-square)
+The chart is signed with [cosign](https://docs.sigstore.dev/cosign/). The signature can be verified with:
+
+```bash
+cosign verify ghcr.io/secobserve/charts/secobserve:2.0.0 \
+  --certificate-identity-regexp '^https://github.com/SecObserve/SecObserve/\.github/workflows/release_helm_chart\.yaml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+![Version: 2.0.0](https://img.shields.io/badge/Version-2.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.67.0](https://img.shields.io/badge/AppVersion-1.67.0-informational?style=flat-square)
 
 A Helm chart to deploy SecObserve, an open-source vulnerability and license management system
 designed for software development teams and cloud-native environments.
@@ -24,19 +32,13 @@ across their software projects, enhancing visibility and improving DevSecOps wor
 
 * <https://github.com/SecObserve/SecObserve>
 
-## Requirements
-
-| Repository | Name | Version |
-|------------|------|---------|
-| oci://registry-1.docker.io/bitnamicharts | postgresql | 16.x.x |
-
 ## Operational notes
 
 With the default `architecture: single`, all roles run in one Pod and the chart supports exactly one application replica. The Huey queue of a SQLite installation is persisted in a dedicated PersistentVolumeClaim.
 
 Set `architecture: ha` to split the backend into separate workloads: an `init` Job, a scalable `api` Deployment, a `background` Deployment running the Huey consumer, and a separate `frontend` Deployment. `backend.background.replicaCount` is limited to 1, because the Huey scheduler is enabled on every consumer and the flushes on consumer startup clear the locks and in-flight entries of the whole queue. The PersistentVolumeClaim is not created for this architecture.
 
-With an external database (`postgresql.enabled=false`) that already exists before `helm install`, the `init` Job runs before the other resources, so `helm install --wait` works. With the bundled PostgreSQL chart it runs after them, because the database is created by the install itself, so install the `ha` architecture without `--wait`.
+With an external database (`postgresql.enabled=false`) that already exists before `helm install`, the `init` Job runs before the other resources, so `helm install --wait` works. With the bundled PostgreSQL database it runs after them, because the database is created by the install itself, so install the `ha` architecture without `--wait`.
 
 The `background` container has a liveness probe that restarts it when a task has been running for longer than `HUEY_TASK_MAX_RUNTIME_HOURS` (default 12), for example because its worker thread is blocked on a dead database connection. Set `HUEY_TASK_MAX_RUNTIME_HOURS` in `backend.env` above the longest regular runtime of a task, or disable the probe with `backend.background.livenessProbe.enabled=false`. The `single` architecture has no such probe, because the consumer shares its container with the API.
 
@@ -652,7 +654,7 @@ null
 ""
 </pre>
 </td>
-			<td>database hostname; inferred from the bundled PostgreSQL chart when empty</td>
+			<td>database hostname; inferred from the bundled PostgreSQL database when empty</td>
 		</tr>
 		<tr>
 			<td>database.name</td>
@@ -1154,15 +1156,6 @@ true
 	</thead>
 	<tbody>
 		<tr>
-			<td>postgresql.architecture</td>
-			<td>string</td>
-			<td><pre lang="json">
-"standalone"
-</pre>
-</td>
-			<td>PostgreSQL architecture (`standalone` or `replication`)</td>
-		</tr>
-		<tr>
 			<td>postgresql.auth</td>
 			<td>object</td>
 			<td><pre lang="json">
@@ -1170,7 +1163,6 @@ true
   "database": "secobserve",
   "existingSecret": "",
   "password": "",
-  "postgresPassword": "",
   "secretKeys": {
     "userPasswordKey": "password"
   },
@@ -1187,7 +1179,7 @@ true
 "secobserve"
 </pre>
 </td>
-			<td>Name for a custom database to create</td>
+			<td>Name of the database to create</td>
 		</tr>
 		<tr>
 			<td>postgresql.auth.existingSecret</td>
@@ -1196,7 +1188,7 @@ true
 ""
 </pre>
 </td>
-			<td>Name of existing secret to use for PostgreSQL credentials</td>
+			<td>Name of an existing Secret with the database password</td>
 		</tr>
 		<tr>
 			<td>postgresql.auth.password</td>
@@ -1205,16 +1197,7 @@ true
 ""
 </pre>
 </td>
-			<td>Password for the custom user to create</td>
-		</tr>
-		<tr>
-			<td>postgresql.auth.postgresPassword</td>
-			<td>string</td>
-			<td><pre lang="json">
-""
-</pre>
-</td>
-			<td>Password for the "postgres" admin user. Ignored if `auth.existingSecret` with key `postgres-password` is provided</td>
+			<td>Password of the database user; generated when empty and no existing Secret is configured</td>
 		</tr>
 		<tr>
 			<td>postgresql.auth.secretKeys.userPasswordKey</td>
@@ -1223,7 +1206,7 @@ true
 "password"
 </pre>
 </td>
-			<td>Name of key in existing secret to use for PostgreSQL credentials. Only used when `auth.existingSecret` is set.</td>
+			<td>Key of the password in the existing Secret. Only used when `auth.existingSecret` is set.</td>
 		</tr>
 		<tr>
 			<td>postgresql.auth.username</td>
@@ -1232,7 +1215,7 @@ true
 "secobserve"
 </pre>
 </td>
-			<td>Name for a custom user to create</td>
+			<td>Name of the database user to create</td>
 		</tr>
 		<tr>
 			<td>postgresql.enabled</td>
@@ -1241,44 +1224,67 @@ true
 true
 </pre>
 </td>
-			<td>Switch to enable or disable the PostgreSQL helm chart</td>
+			<td>Deploy a single-instance PostgreSQL database with the official `postgres` image. Intended for testing, use an operator like CloudNativePG or a managed database for production.</td>
+		</tr>
+		<tr>
+			<td>postgresql.extraArgs</td>
+			<td>list</td>
+			<td><pre lang="json">
+[]
+</pre>
+</td>
+			<td>Additional arguments for the `postgres` server, e.g. `["-c", "max_connections=200"]`</td>
+		</tr>
+		<tr>
+			<td>postgresql.fullnameOverride</td>
+			<td>string</td>
+			<td><pre lang="json">
+""
+</pre>
+</td>
+			<td>Override the name of the PostgreSQL Service, StatefulSet and Secret; defaults to `<release>-postgresql`</td>
 		</tr>
 		<tr>
 			<td>postgresql.image</td>
 			<td>object</td>
 			<td><pre lang="json">
 {
-  "repository": "bitnamilegacy/postgresql"
+  "digest": "",
+  "pullPolicy": "IfNotPresent",
+  "registry": "docker.io",
+  "repository": "postgres",
+  "tag": "18-alpine"
 }
 </pre>
 </td>
-			<td>image repository override for the bundled PostgreSQL database</td>
+			<td>PostgreSQL image; the major version must stay the same across upgrades of an existing database</td>
 		</tr>
 		<tr>
-			<td>postgresql.metrics</td>
-			<td>object</td>
+			<td>postgresql.persistence.size</td>
+			<td>string</td>
 			<td><pre lang="json">
-{
-  "image": {
-    "repository": "bitnamilegacy/postgres-exporter"
-  }
-}
+"8Gi"
 </pre>
 </td>
-			<td>image repository overrides for PostgreSQL metrics</td>
+			<td>Size of the PersistentVolumeClaim for the database</td>
 		</tr>
 		<tr>
-			<td>postgresql.volumePermissions</td>
-			<td>object</td>
+			<td>postgresql.persistence.storageClass</td>
+			<td>string</td>
 			<td><pre lang="json">
-{
-  "image": {
-    "repository": "bitnamilegacy/os-shell"
-  }
-}
+""
 </pre>
 </td>
-			<td>image repository overrides for the volume-permissions init container</td>
+			<td>Storage class of the PersistentVolumeClaim; `-` disables dynamic provisioning, empty uses the default class</td>
+		</tr>
+		<tr>
+			<td>postgresql.resources</td>
+			<td>object</td>
+			<td><pre lang="json">
+{}
+</pre>
+</td>
+			<td>Resource requests and limits for the PostgreSQL container</td>
 		</tr>
 	</tbody>
 </table>

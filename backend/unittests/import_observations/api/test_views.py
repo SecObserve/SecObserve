@@ -4,11 +4,13 @@ from unittest.mock import ANY, patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
+from drf_spectacular.generators import SchemaGenerator
+from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 
 from application.access_control.models import User
-from application.commons.models import Settings
 from application.core.models import Branch, Product, Service
+from application.import_observations.api.views import _get_or_create_branch, _scan
 from application.import_observations.services.import_observations import (
     FileUploadParameters,
 )
@@ -575,34 +577,108 @@ class TestImport(BaseTestCase):
         )
         self._test_api(data)
 
+
+class TestGetOrCreateBranch(BaseTestCase):
+    def test_no_name(self):
+        product = Product.objects.create(name="product_get_or_create_branch_none")
+
+        self.assertIsNone(_get_or_create_branch(product, ""))
+
+    def test_second_call_returns_same_branch(self):
+        product = Product.objects.create(name="product_get_or_create_branch")
+
+        branch = _get_or_create_branch(product, "feature/x")
+
+        self.assertTrue(branch.is_default_branch)
+        self.assertEqual(branch, _get_or_create_branch(product, "feature/x"))
+        self.assertEqual(1, Branch.objects.filter(product=product).count())
+
+    def test_existing_default_branch_keeps_new_branch_non_default(self):
+        product = Product.objects.create(name="product_get_or_create_branch_default")
+        Branch.objects.create(product=product, name="main", is_default_branch=True)
+        product.refresh_from_db()
+
+        branch = _get_or_create_branch(product, "feature/y")
+
+        self.assertFalse(branch.is_default_branch)
+
+
+class TestApiImportObservationsById(BaseTestCase):
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
-    @patch("application.import_observations.api.views.VulnerableCodeScanner.scan_branch")
-    @patch("application.import_observations.api.views.VulnerableCodeScanner.scan_product")
-    @patch("application.import_observations.api.views.OSVScanner.scan_branch")
-    @patch("application.import_observations.api.views.OSVScanner.scan_product")
-    def test_manual_scans_set_branch_last_import(
-        self, mock_osv_product, mock_osv_branch, mock_vc_product, mock_vc_branch, mock_authenticate
-    ):
-        mock_authenticate.return_value = User.objects.get(username="db_internal_write"), None
-        Product.objects.filter(pk=1).update(osv_enabled=True, vulnerablecode_enabled=True)
-        settings = Settings.load()
-        settings.vulnerablecode_base_url = "https://vulnerablecode.example.com"
-        settings.save()
-        for mock in (mock_osv_product, mock_osv_branch, mock_vc_product, mock_vc_branch):
-            mock.return_value = 1, 2, 3
+    def test_unknown_api_configuration(self, mock_authenticate):
+        mock_authenticate.return_value = User(username="user", is_superuser=True), None
 
-        api_client = APIClient()
-        for url in (
-            "/api/products/1/scan_osv/",
-            "/api/products/1/1/scan_osv/",
-            "/api/products/1/scan_vulnerablecode/",
-            "/api/products/1/1/scan_vulnerablecode/",
-        ):
-            self.assertEqual(200, api_client.post(url).status_code)
+        response = APIClient().post(
+            "/api/import/api_import_observations_by_id/", {"api_configuration": 99999}, format="json"
+        )
 
-        product = Product.objects.get(pk=1)
-        branch = Branch.objects.get(pk=1)
-        mock_osv_product.assert_called_once_with(product, set_branch_last_import=True)
-        mock_osv_branch.assert_called_once_with(branch, set_branch_last_import=True)
-        mock_vc_product.assert_called_once_with(product, set_branch_last_import=True)
-        mock_vc_branch.assert_called_once_with(branch, set_branch_last_import=True)
+        self.assertEqual(400, response.status_code)
+        self.assertEqual("API Configuration 99999 does not exist", response.data["message"])
+
+
+class TestScan(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self._patch("user_has_permission_or_403")
+        self.mock_settings = self._patch("Settings")
+        self.mock_osv = self._patch("OSVScanner")
+        self.mock_vulnerablecode = self._patch("VulnerableCodeScanner")
+        self.product = Product.objects.create(name="product_scan", osv_enabled=True, vulnerablecode_enabled=True)
+        self.branch = Branch.objects.create(product=self.product, name="main")
+
+    def _patch(self, name):
+        # Not as class decorators, other test modules change patch.TEST_PREFIX globally
+        patcher = patch(f"application.import_observations.api.views.{name}")
+        self.addCleanup(patcher.stop)
+        return patcher.start()
+
+    def test_osv_product(self):
+        self.mock_osv.return_value.scan_product.return_value = (1, 2, 3)
+
+        response = _scan(self.product.pk, None, vulnerablecode=False)
+
+        self.mock_osv.return_value.scan_product.assert_called_once_with(self.product, set_branch_last_import=True)
+        self.mock_vulnerablecode.assert_not_called()
+        self.assertEqual({"observations_new": 1, "observations_updated": 2, "observations_resolved": 3}, response.data)
+
+    def test_vulnerablecode_branch(self):
+        self.mock_settings.load.return_value.vulnerablecode_base_url = "http://vulnerablecode"
+        self.mock_vulnerablecode.return_value.scan_branch.return_value = (4, 5, 6)
+
+        response = _scan(self.product.pk, self.branch.pk, vulnerablecode=True)
+
+        self.mock_vulnerablecode.return_value.scan_branch.assert_called_once_with(
+            self.branch, set_branch_last_import=True
+        )
+        self.mock_osv.assert_not_called()
+        self.assertEqual(4, response.data["observations_new"])
+
+    def test_vulnerablecode_product_without_base_url(self):
+        self.mock_settings.load.return_value.vulnerablecode_base_url = ""
+
+        with self.assertRaisesMessage(ValidationError, "VulnerableCode base url is not set"):
+            _scan(self.product.pk, None, vulnerablecode=True)
+        self.mock_vulnerablecode.assert_not_called()
+
+    def test_osv_not_enabled(self):
+        Product.objects.filter(pk=self.product.pk).update(osv_enabled=False)
+
+        with self.assertRaisesMessage(ValidationError, "OSV scan is not enabled for product product_scan"):
+            _scan(self.product.pk, None, vulnerablecode=False)
+        self.mock_osv.assert_not_called()
+
+    def test_unknown_branch(self):
+        response = _scan(self.product.pk, 99999, vulnerablecode=False)
+
+        self.assertEqual(404, response.status_code)
+        self.mock_osv.assert_not_called()
+
+
+class TestScanOperationIds(BaseTestCase):
+    def test_operation_ids_are_unique(self):
+        schema = SchemaGenerator().get_schema(request=None, public=True)
+
+        operation_ids = [
+            operation["operationId"] for path_item in schema["paths"].values() for operation in path_item.values()
+        ]
+        self.assertEqual(len(operation_ids), len(set(operation_ids)))

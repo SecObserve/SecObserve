@@ -6,6 +6,9 @@ from huey.contrib.djhuey import HUEY as huey
 from huey.contrib.stats import HueyInflight
 
 from application.background_tasks.models import Periodic_Task
+from application.background_tasks.periodic_tasks.import_observations_tasks import (
+    flush_lost_osv_scan_run,
+)
 from application.background_tasks.types import Status
 
 logger = logging.getLogger("secobserve.background_tasks")
@@ -22,6 +25,9 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         self._flush_periodic_tasks()
         self._flush_inflight()
+
+        if flush_lost_osv_scan_run():
+            logger.info("Reported a lost OSV scan run that was still marked as running when the container started")
 
     def _flush_periodic_tasks(self) -> None:
         # so_periodic_task() writes the entry before the task runs and updates it afterwards, so a

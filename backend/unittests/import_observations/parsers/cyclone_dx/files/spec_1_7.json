@@ -1,0 +1,84 @@
+{
+    "bomFormat": "CycloneDX",
+    "specVersion": "1.7",
+    "serialNumber": "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79",
+    "version": 1,
+    "components": [
+        {
+            "bom-ref": "lib",
+            "type": "library",
+            "name": "lib",
+            "version": "1.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                },
+                {
+                    "expression": "Apache-2.0 OR MIT",
+                    "acknowledgement": "declared"
+                },
+                {
+                    "expression": "Apache-2.0",
+                    "acknowledgement": "concluded"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "name": "no-ref",
+            "version": "2.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-3-Clause"
+                    }
+                }
+            ]
+        }
+    ],
+    "vulnerabilities": [
+        {
+            "id": "CVE-2026-00010",
+            "ratings": [
+                {
+                    "score": 7.5,
+                    "method": "CVSSv3",
+                    "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+                },
+                {
+                    "score": 8.7,
+                    "method": "CVSSv4",
+                    "vector": "AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
+                }
+            ],
+            "affects": [
+                {
+                    "ref": "lib"
+                }
+            ]
+        },
+        {
+            "id": "CVE-2026-00011",
+            "ratings": [
+                {
+                    "severity": "info"
+                }
+            ],
+            "affects": [
+                {
+                    "ref": "urn:cdx:3e671687-395b-41f5-a30f-a58921a69b79/1#lib"
+                }
+            ]
+        },
+        {
+            "description": "vulnerability without id",
+            "affects": [
+                {
+                    "ref": "lib"
+                }
+            ]
+        }
+    ]
+}

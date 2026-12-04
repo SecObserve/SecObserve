@@ -24,13 +24,6 @@ def get_branch_by_id(product: Product, branch_id: int) -> Optional[Branch]:
         return None
 
 
-def get_branch_by_name(product: Product, name: str) -> Optional[Branch]:
-    try:
-        return Branch.objects.get(name=name, product=product)
-    except Branch.DoesNotExist:
-        return None
-
-
 def get_branches(with_annotations: bool = False) -> QuerySet[Branch]:
     user = get_current_user()
 

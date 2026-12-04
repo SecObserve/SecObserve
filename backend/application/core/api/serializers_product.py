@@ -1,5 +1,4 @@
 import copy
-import re
 from datetime import date
 from typing import Any, Optional
 
@@ -31,6 +30,7 @@ from application.authorization.services.roles_permissions import (
     Roles,
     get_permissions_for_role,
 )
+from application.commons.api.serializers import validate_regex
 from application.commons.models import Settings
 from application.commons.services.security_gate_priority_thresholds import (
     normalize_security_gate_priority_thresholds,
@@ -247,6 +247,9 @@ class ProductCoreSerializer(ModelSerializer):
                 f"Assessment approval cannot be disabled while {pending_approvals} assessment(s) "
                 "are pending approval. Approve, reject or delete the pending assessments first."
             )
+
+    def validate_repository_branch_housekeeping_exempt_branches(self, value: str) -> str:
+        return validate_regex(value, "Exempt branches")
 
     def validate_observation_notification_status_list(self, value: list[str]) -> list[str]:
         if not isinstance(value, list):
@@ -691,11 +694,7 @@ def _validate_propagate_branches(value: Any) -> Optional[list[dict]]:
         if not isinstance(propagate_to, str):
             raise ValidationError("The 'propagate_to' field must be a string.")
 
-        try:
-            re.compile(propagate_to)
-        except re.error as e:
-            raise ValidationError(f"propagate_to is not a valid regular expression: {e.msg}") from e
-
+        validate_regex(propagate_to, "propagate_to")
         items.append({"propagate_to": propagate_to})
 
     if items:
