@@ -46,6 +46,7 @@ services:
       OIDC_FULL_NAME: ${SO_OIDC_FULL_NAME:-}
       OIDC_EMAIL: ${SO_OIDC_EMAIL:-email}
       OIDC_GROUPS: ${SO_OIDC_GROUPS:-groups}
+      OIDC_LOGIN_ALLOWED_GROUPS: keycloak-group
       # --- Email ---
       EMAIL_HOST: mailpit
       EMAIL_PORT: 1025

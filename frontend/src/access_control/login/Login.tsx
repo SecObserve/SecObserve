@@ -8,7 +8,7 @@ import { useAuth } from "react-oidc-context";
 import { Navigate, useLocation } from "react-router-dom";
 
 import { jwt_signed_in } from "../../access_control/auth_provider/authProvider";
-import { oidc_signed_in } from "../../access_control/auth_provider/oidc";
+import { OIDC_LOGIN_ERROR, oidc_signed_in } from "../../access_control/auth_provider/oidc";
 import { feature_disable_user_login } from "../../commons/functions";
 import { OIDCSignInButton } from "../auth_provider/OIDCSignInButton";
 import { getTheme } from "../users/functions";
@@ -30,6 +30,14 @@ const Login = () => {
             get_disable_login_feature();
         }
     }, []);
+
+    useEffect(() => {
+        const oidc_login_error = sessionStorage.getItem(OIDC_LOGIN_ERROR);
+        if (oidc_login_error) {
+            sessionStorage.removeItem(OIDC_LOGIN_ERROR);
+            notify(oidc_login_error, { type: "error" });
+        }
+    }, [notify]);
 
     function get_disable_login_feature() {
         const request = new Request(window.__RUNTIME_CONFIG__.API_BASE_URL + "/status/settings/", {
