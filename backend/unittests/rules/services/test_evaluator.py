@@ -13,7 +13,7 @@ from application.rules.models import Rule
 from application.rules.services.evaluator import (
     EvaluationResult,
     _get_affected_observation_pks,
-    _load_observation_for_update,
+    _load_observations_for_update,
     apply_all_rules_for_product,
     apply_rules_to_enriched_observations,
     evaluate_general_rule,
@@ -66,7 +66,7 @@ class TestEvaluateGeneralRule(unittest.TestCase):
         self.rule = Rule(id=1, name="rule", type=Rule_Type.RULE_TYPE_FIELDS)
 
         self.mock_get_pks = self._patch("application.rules.services.evaluator._get_affected_observation_pks")
-        self.mock_load = self._patch("application.rules.services.evaluator._load_observation_for_update")
+        self.mock_load = self._patch("application.rules.services.evaluator._load_observations_for_update")
         self.mock_rule_engine = self._patch("application.rules.services.evaluator.Rule_Engine")
         self.mock_apply_rules = self.mock_rule_engine.return_value.apply_rules_for_observation
         self.mock_check_security_gate = self._patch("application.rules.services.evaluator.check_security_gate")
@@ -84,7 +84,7 @@ class TestEvaluateGeneralRule(unittest.TestCase):
         ]
 
     def _mock_observations(self, *observations: Observation) -> None:
-        self.mock_load.side_effect = list(observations)
+        self.mock_load.side_effect = lambda pks: [observations[pk] for pk in pks]
         self.mock_get_pks.return_value = list(range(len(observations)))
 
     # --- results and rule engine calls ---
@@ -160,18 +160,18 @@ class TestEvaluateGeneralRule(unittest.TestCase):
 
     # --- loading and chunking ---
 
-    @patch("application.rules.services.evaluator.CHUNK_SIZE", 2)
-    def test_observation_is_loaded_individually_right_before_its_rules_are_applied(self):
+    @patch("application.rules.services.evaluator.LOCK_CHUNK_SIZE", 2)
+    def test_observations_are_loaded_in_chunks_right_before_their_rules_are_applied(self):
         self._mock_observations(*self._observations(3))
 
         result = evaluate_general_rule(self.rule)
 
         self.assertEqual(result.observations_processed, 3)
-        self.mock_load.assert_has_calls([call(0), call(1), call(2)])
+        self.mock_load.assert_has_calls([call((0, 1)), call((2,))])
 
     def test_deleted_observation_is_skipped(self):
         observation_1 = self._observations(1)[0]
-        self.mock_load.side_effect = [observation_1, None]
+        self.mock_load.side_effect = lambda pks: [observation_1]
         self.mock_get_pks.return_value = [0, 1]
 
         result = evaluate_general_rule(self.rule)
@@ -294,15 +294,17 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
 
     def _change_then_apply(self, target: Observation, **changes):
         # Reproduction mechanism of issue #5189: commit a concurrent change, then apply the
-        # real rules. Targets the observation LATER in the same chunk: the change lands after
-        # the chunk is loaded (red before the fix) but before each observation is reloaded
-        # (green after the fix).
+        # real rules. Targets the LATER observation, with one observation per lock chunk: the
+        # change lands after the pks are collected (red before the fix) but before the chunk of
+        # the target is locked and loaded (green after the fix). Inside a chunk the row locks keep
+        # concurrent writers out, which SQLite cannot show.
         def change_then_apply(rule_engine, observation):
             Observation.objects.filter(pk=target.pk).update(**changes)
             self.APPLY(rule_engine, observation)
 
         return change_then_apply
 
+    @patch("application.rules.services.evaluator.LOCK_CHUNK_SIZE", 1)
     def test_evaluate_does_not_overwrite_import_result(self):
         first = self._hot_observation("first")
         second = self._hot_observation("second")
@@ -325,8 +327,9 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         self.assertEqual(Status.STATUS_RESOLVED, second.parser_status)
         self.assertEqual(Status.STATUS_RESOLVED, second.current_status)
 
+    @patch("application.rules.services.evaluator.LOCK_CHUNK_SIZE", 1)
     def test_evaluate_does_not_overwrite_assessment_severity(self):
-        self._hot_observation("first")  # loads before the target observation in the same chunk
+        self._hot_observation("first")  # processed before the target observation
         second = self._hot_observation("second")
         self.rule.rego_module = 'package rule\n\nseverity := "Low" if input.epss_score >= 10\n'
         self.rule.save()
@@ -351,9 +354,11 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         self._hot_observation("second")
         product = Product.objects.get(pk=self.product_1.pk)
 
-        # The timestamp is deferred only inside an outer transaction, like an import
+        # Inside an outer transaction, as in a request, the locks last until its end and the chunks add no savepoints
         with transaction.atomic(), CaptureQueriesContext(connection) as context:
             evaluate_general_rule(self.rule)
+
+        self.assertFalse([query for query in context.captured_queries if query["sql"].startswith("SAVEPOINT")])
 
         # Observations left by other test modules may belong to other products, only this product counts
         product_updates = [
@@ -368,11 +373,11 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         self.assertEqual(latest_log.created, product.last_observation_change)
 
     @patch("application.rules.services.evaluator.transaction.get_autocommit", return_value=True)
-    def test_evaluate_writes_product_observation_change_after_each_observation_transaction(self, _mock):
+    def test_evaluate_writes_product_observation_change_after_each_chunk_transaction(self, _mock):
         self._hot_observation("first")
         self._hot_observation("second")
 
-        # Without an outer transaction, as in a background task, the observations' atomic blocks are savepoints here
+        # Without an outer transaction, as in a background task, the chunks' atomic blocks are savepoints here
         with CaptureQueriesContext(connection) as context:
             evaluate_general_rule(self.rule)
 
@@ -389,19 +394,22 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
                 f'WHERE "core_product"."id" = {self.product_1.pk}'
             ):
                 depths_of_product_updates.append(depth)
-        # One write per changed observation, none while its row is locked
-        self.assertEqual([0, 0], depths_of_product_updates)
+        # One write for the chunk, none while its rows are locked
+        self.assertEqual([0], depths_of_product_updates)
 
-    def test_load_observation_for_update_reads_related_objects_in_one_query(self):
-        observation = self._hot_observation("first")
+    def test_load_observations_for_update_reads_related_objects_in_one_query(self):
+        second = self._hot_observation("second")
+        first = self._hot_observation("first")
 
         with transaction.atomic(), CaptureQueriesContext(connection) as context:
-            loaded = _load_observation_for_update(observation.pk)
-            _ = (loaded.product.product_group, loaded.branch, loaded.parser, loaded.origin_service)
+            loaded = _load_observations_for_update([first.pk, second.pk])
+            _ = [(o.product.product_group, o.branch, o.parser, o.origin_service) for o in loaded]
 
-        # One query takes the row lock and reads the related objects
+        # One query takes the row locks in pk order and reads the related objects
         self.assertEqual(1, len(context.captured_queries))
+        self.assertEqual([second.pk, first.pk], [o.pk for o in loaded])
 
+    @patch("application.rules.services.evaluator.LOCK_CHUNK_SIZE", 1)
     def test_apply_all_rules_does_not_overwrite_import_result(self):
         first = self._hot_observation("first")
         second = self._hot_observation("second")
@@ -444,7 +452,6 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         """Inside the request transaction the products have to be locked before any observation,
         in pk order, to avoid an AB-BA deadlock with imports (which lock the product first)."""
         lock_query = mock_product_objects.filter.return_value
-        lock_query.order_by.return_value.select_for_update.return_value.only.return_value = [self.product_1]
         self._hot_observation("hot")
 
         with patch("application.rules.services.evaluator.transaction.get_autocommit", return_value=False):

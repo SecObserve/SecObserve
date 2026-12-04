@@ -1,7 +1,6 @@
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from itertools import batched
-from typing import Optional
 
 from django.db import transaction
 from django.db.models import Q
@@ -16,6 +15,8 @@ from application.rules.services.rule_engine import Rule_Engine
 from application.rules.types import Rule_Status, Rule_Type
 
 CHUNK_SIZE = 1000
+# Observations locked per transaction: an import waits for at most one chunk of rule work
+LOCK_CHUNK_SIZE = 100
 
 # Requests a background evaluation of a general rule. The receiver lives in
 # application.background_tasks, which is a higher layer and must not be imported from here.
@@ -142,38 +143,35 @@ _OBSERVATION_RELATED = (
 )
 
 
-def _load_observation_for_update(pk: int) -> Optional[Observation]:
-    """Load a single observation with a row lock, must be called inside a transaction."""
-    # of=self locks only the observation, PostgreSQL rejects locking the nullable side of an outer join
-    return (
-        Observation.objects.select_for_update(of=("self",)).select_related(*_OBSERVATION_RELATED).filter(pk=pk).first()
+def _load_observations_for_update(pks: Sequence[int]) -> list[Observation]:
+    """Load observations with row locks in pk order, must be called inside a transaction."""
+    # of=self locks only the observations, PostgreSQL rejects locking the nullable side of an outer join
+    return list(
+        Observation.objects.select_for_update(of=("self",))
+        .select_related(*_OBSERVATION_RELATED)
+        .filter(pk__in=pks)
+        .order_by("pk")
     )
 
 
 def _apply_rule_pass(
     observation_pks: Iterable[int], engine_for: Callable[[Observation], Rule_Engine]
 ) -> tuple[EvaluationResult, dict[int, Product]]:
-    """Apply the rules to each observation; each observation is reloaded in a short transaction.
-    The last_observation_change timestamp is never written while the observation row is locked,
-    an import locks the product first: inside an outer transaction it is written at the end of the
-    chunk like in _process_data, otherwise right after each observation's transaction."""
+    """Apply the rules to the observations, reloaded with row locks in chunks of LOCK_CHUNK_SIZE.
+    The last_observation_change timestamp is written after each chunk's transaction, because an
+    import locks the product before the observations."""
     processed = 0
     changed = 0
     products_with_changes: dict[int, Product] = {}
-    defer_observation_change = not transaction.get_autocommit()
+    in_transaction = not transaction.get_autocommit()
 
-    for chunk in batched(observation_pks, CHUNK_SIZE):
-        products: dict[int, Product] = {}  # one shared Product instance per chunk
-        for pk in chunk:
-            with transaction.atomic():
-                observation = _load_observation_for_update(pk)
-                if observation is None:
-                    continue  # the observation was deleted after its pk was collected
-                # One shared product instance per chunk collects the deferred timestamp
-                product = products.get(observation.product_id)
-                if product is None:
-                    product = observation.product
-                    products[observation.product_id] = product
+    for chunk in batched(observation_pks, LOCK_CHUNK_SIZE):
+        products: dict[int, Product] = {}  # one shared Product instance per chunk collects the deferred timestamp
+        # Inside a request the locks last until its end anyway, a savepoint per chunk would only add round trips
+        with transaction.atomic(savepoint=not in_transaction):
+            # Observations deleted after their pks were collected are missing
+            for observation in _load_observations_for_update(chunk):
+                product = products.setdefault(observation.product_id, observation.product)
                 product.defer_observation_change = True
                 observation.product = product
 
@@ -186,11 +184,7 @@ def _apply_rule_pass(
                     changed += 1
                     products_with_changes[product.pk] = product
 
-            if not defer_observation_change:
-                _flush_deferred_observation_changes({product.pk: product})
-
-        if defer_observation_change:
-            _flush_deferred_observation_changes(products)
+        _flush_deferred_observation_changes(products)
 
     return EvaluationResult(observations_processed=processed, observations_changed=changed), products_with_changes
 
