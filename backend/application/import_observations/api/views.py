@@ -475,7 +475,9 @@ def _scan(product_id: int, branch_id: Optional[int], vulnerablecode: bool) -> Re
 
     scanner = VulnerableCodeScanner() if vulnerablecode else OSVScanner()
     observations_new, observations_updated, observations_resolved = (
-        scanner.scan_branch(branch) if branch else scanner.scan_product(product)
+        scanner.scan_branch(branch, set_branch_last_import=True)
+        if branch
+        else scanner.scan_product(product, set_branch_last_import=True)
     )
     return Response(
         {

@@ -16,6 +16,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
 
     steps:
       - name: Checkout
@@ -44,3 +45,34 @@ jobs:
           oci_username: ${{ github.actor}}
           oci_password: ${{ secrets.GITHUB_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      # cosign and oras read the Docker credentials, not the Helm registry login of the releaser
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install oras
+        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.6'
+
+      # The version comes from Chart.yaml: the outputs of the releaser are unreliable (changed_charts is never set)
+      - name: Sign chart
+        run: |
+          CHART_VERSION=$(yq '.version' charts/secobserve/Chart.yaml)
+          DIGEST=$(oras resolve "ghcr.io/$REPO_OWNER/charts/secobserve:$CHART_VERSION")
+          cosign sign --yes "ghcr.io/$REPO_OWNER/charts/secobserve@$DIGEST"
+
+      # Artifact Hub reads the repository metadata from this tag, see https://artifacthub.io/docs/topics/repositories/helm-charts/
+      - name: Push Artifact Hub repository metadata
+        working-directory: charts
+        run: |
+          oras push "ghcr.io/$REPO_OWNER/charts/secobserve:artifacthub.io" \
+            --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
+            artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml

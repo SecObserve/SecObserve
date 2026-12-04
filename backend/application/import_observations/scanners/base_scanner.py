@@ -10,6 +10,7 @@ from application.import_observations.queries.parser import get_parser_by_name
 from application.import_observations.services.import_observations import (
     ImportParameters,
     _process_data,
+    _set_branch_last_import,
 )
 from application.licenses.models import License_Component
 
@@ -24,7 +25,7 @@ class BaseScanner:
     def __init__(self) -> None:
         self.parser: Optional[BaseParser] = None
 
-    def scan_product(self, product: Product) -> Tuple[int, int, int]:
+    def scan_product(self, product: Product, set_branch_last_import: bool) -> Tuple[int, int, int]:
         numbers: Tuple[int, int, int] = (0, 0, 0)
 
         new, updated, resolved = self._scan_no_branch_no_service(product)
@@ -36,7 +37,7 @@ class BaseScanner:
 
         branches = Branch.objects.filter(product=product)
         for branch in branches:
-            new, updated, resolved = self._scan_branch_no_service(branch)
+            new, updated, resolved = self._scan_branch_no_service(branch, set_branch_last_import)
             numbers = (
                 numbers[0] + new,
                 numbers[1] + updated,
@@ -53,7 +54,7 @@ class BaseScanner:
             )
 
             for branch in branches:
-                new, updated, resolved = self._scan_branch_and_service(branch, service)
+                new, updated, resolved = self._scan_branch_and_service(branch, service, set_branch_last_import)
                 numbers = (
                     numbers[0] + new,
                     numbers[1] + updated,
@@ -62,10 +63,10 @@ class BaseScanner:
 
         return numbers
 
-    def scan_branch(self, branch: Branch) -> Tuple[int, int, int]:
+    def scan_branch(self, branch: Branch, set_branch_last_import: bool) -> Tuple[int, int, int]:
         numbers: Tuple[int, int, int] = (0, 0, 0)
 
-        new, updated, resolved = self._scan_branch_no_service(branch)
+        new, updated, resolved = self._scan_branch_no_service(branch, set_branch_last_import)
         numbers = (
             numbers[0] + new,
             numbers[1] + updated,
@@ -74,7 +75,7 @@ class BaseScanner:
 
         services = Service.objects.filter(product=branch.product)
         for service in services:
-            new, updated, resolved = self._scan_branch_and_service(branch, service)
+            new, updated, resolved = self._scan_branch_and_service(branch, service, set_branch_last_import)
             numbers = (
                 numbers[0] + new,
                 numbers[1] + updated,
@@ -91,11 +92,11 @@ class BaseScanner:
         )
         return self._scan_license_components(license_components, product, None, None)
 
-    def _scan_branch_no_service(self, branch: Branch) -> Tuple[int, int, int]:
+    def _scan_branch_no_service(self, branch: Branch, set_branch_last_import: bool) -> Tuple[int, int, int]:
         license_components = list(
             License_Component.objects.filter(branch=branch, origin_service__isnull=True).exclude(component_purl="")
         )
-        return self._scan_license_components(license_components, branch.product, branch, None)
+        return self._scan_license_components(license_components, branch.product, branch, None, set_branch_last_import)
 
     def _scan_no_branch_but_service(self, product: Product, service: Service) -> Tuple[int, int, int]:
         license_components = list(
@@ -105,11 +106,15 @@ class BaseScanner:
         )
         return self._scan_license_components(license_components, product, None, service)
 
-    def _scan_branch_and_service(self, branch: Branch, service: Service) -> Tuple[int, int, int]:
+    def _scan_branch_and_service(
+        self, branch: Branch, service: Service, set_branch_last_import: bool
+    ) -> Tuple[int, int, int]:
         license_components = list(
             License_Component.objects.filter(branch=branch, origin_service=service).exclude(component_purl="")
         )
-        return self._scan_license_components(license_components, branch.product, branch, service)
+        return self._scan_license_components(
+            license_components, branch.product, branch, service, set_branch_last_import
+        )
 
     def _scan_license_components(
         self,
@@ -117,6 +122,7 @@ class BaseScanner:
         product: Product,
         branch: Optional[Branch],
         service: Optional[Service],
+        set_branch_last_import: bool = False,
     ) -> Tuple[int, int, int]:
         if not self.parser:
             raise ScanException("No parser set in scanner class")
@@ -164,6 +170,9 @@ class BaseScanner:
                 "scanner": scanner,
             },
         )
+
+        if set_branch_last_import:
+            _set_branch_last_import(branch)
 
         return numbers[0], numbers[1], numbers[2]
 

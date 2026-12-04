@@ -1,4 +1,6 @@
+import json
 from unittest.mock import MagicMock, patch
+from urllib.parse import unquote
 
 from application.notifications.services.send_notifications_observation_title import (
     _send_observation_title_notifications,
@@ -279,13 +281,18 @@ class TestSendObservationTitleNotification(BaseTestCase):
         new_record = MagicMock(severity=None, status=None, priority=None)
         mock_otn.objects.select_for_update.return_value.get_or_create.return_value = (new_record, True)
 
-        observation = _make_observation(title="XSS Attack", numerical_severity=1, current_status="Open")
+        title = 'XSS in "search" > results | page'
+        observation = _make_observation(title=title, numerical_severity=1, current_status="Open")
         with self.captureOnCommitCallbacks(execute=True):
             send_observation_title_notification(observation)
 
         url_arg = mock_send.call_args[0][3]
-        assert "XSS Attack" in url_arg
-        assert "https://app.example.com/" in url_arg
+        prefix = "https://app.example.com/#/observations?filter="
+        assert url_arg.startswith(prefix)
+        # Nothing in the URL may end a Slack link or the JSON filter
+        assert not set(url_arg[len(prefix) :]) & set('"<>| ')
+        observation_filter = json.loads(unquote(url_arg[len(prefix) :]))
+        assert observation_filter == {"current_status": ["Open", "Affected", "In review"], "title": title}
 
     # -----------------------------------------------------------------------
     # Exception handling

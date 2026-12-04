@@ -28,7 +28,7 @@ def send_email_notification(notification_email_to: str, subject: str, template: 
     env = environ.Env()
     if (env("EMAIL_HOST", default="") or env("EMAIL_PORT", default="")) and notification_message:
         send_mail(
-            subject=f"[SecObserve] {subject}",
+            subject=subject,
             message=notification_message,
             html_message=_create_html_notification_message(template, **kwargs),
             from_email=settings.email_from,
