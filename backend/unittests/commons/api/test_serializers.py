@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from rest_framework.exceptions import ValidationError
 
 from application.commons.api.serializers import SettingsSerializer
@@ -158,6 +160,14 @@ class TestSettingsSerializer(BaseTestCase):
         serializer = SettingsSerializer(Settings.load(), data={"apply_rules_epss_step": "0.5"}, partial=True)
         self.assertTrue(serializer.is_valid(), serializer.errors)
 
+    def test_validate_rule_refresh_cycle_days(self):
+        serializer = SettingsSerializer(Settings.load(), data={"rule_refresh_cycle_days": -1}, partial=True)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("rule_refresh_cycle_days", serializer.errors)
+
+        serializer = SettingsSerializer(Settings.load(), data={"rule_refresh_cycle_days": 0}, partial=True)
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+
     def test_security_gate_priority_thresholds_invalid(self):
         with self.assertRaisesRegex(ValidationError, "between 1 and 99"):
             SettingsSerializer().validate({"security_gate_priority_thresholds": [{"priority": 0, "threshold": 0}]})
@@ -176,3 +186,19 @@ class TestSettingsSerializer(BaseTestCase):
             [{"priority": 1, "threshold": 0}, {"priority": 2, "threshold": 1}],
             data["security_gate_priority_thresholds"],
         )
+
+    def test_invalid_exempt_branches(self):
+        serializer = SettingsSerializer(
+            Settings(), data={"branch_housekeeping_exempt_branches": "release/("}, partial=True
+        )
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("not a valid regular expression", str(serializer.errors["branch_housekeeping_exempt_branches"]))
+
+    @patch.dict("os.environ", {"OIDC_LOGIN_ALLOWED_GROUPS": "group_1,group_2"})
+    def test_oidc_login_allowed_groups_from_environment(self):
+        serializer = SettingsSerializer(Settings(), data={"oidc_login_allowed_groups": "other"}, partial=True)
+
+        self.assertTrue(serializer.is_valid())
+        self.assertNotIn("oidc_login_allowed_groups", serializer.validated_data)
+        self.assertEqual("group_1,group_2", SettingsSerializer(Settings()).data["oidc_login_allowed_groups"])

@@ -1243,6 +1243,19 @@ class TestValidatePropagateBranches(BaseTestCase):
                 self.assertIn("propagate_to is not a valid regular expression", str(e.exception))
 
 
+class TestValidateExemptBranches(BaseTestCase):
+    def test_invalid_regex_raises(self):
+        for serializer in (ProductSerializer(), ProductGroupSerializer()):
+            with self.subTest(serializer=type(serializer).__name__):
+                with self.assertRaises(ValidationError) as e:
+                    serializer.validate_repository_branch_housekeeping_exempt_branches("release/(")
+                self.assertIn("Exempt branches is not a valid regular expression", str(e.exception))
+
+    def test_valid_regex_is_returned(self):
+        serializer = ProductSerializer()
+        self.assertEqual("release/.*", serializer.validate_repository_branch_housekeeping_exempt_branches("release/.*"))
+
+
 class TestObservationUpdateSerializer(BaseTestCase):
     def test_changed_branch_marks_product_as_changed(self):
         product = Product.objects.create(name="product")

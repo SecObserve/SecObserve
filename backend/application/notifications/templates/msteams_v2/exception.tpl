@@ -11,7 +11,7 @@
                 "body": [
                     {
                         "type": "TextBlock",
-                        "text": "Exception {{ exception_class|escapejs }} has occured",
+                        "text": "Exception \"{{ exception_class|escapejs }}\" has occurred",
                         "weight": "bolder",
                         "size": "medium",
                         "wrap": true
@@ -20,16 +20,12 @@
                         "type": "FactSet",
                         "facts": [
                             {
-                                "title": "Exception class:",
-                                "value": "{{ exception_class|escapejs }}"
-                            },
-                            {
-                                "title": "Exception message:",
+                                "title": "Message:",
                                 "value": "{{ exception_message|escapejs }}"
                             },
                             {
                                 "title": "Timestamp:",
-                                "value": "{{ date_time|date:"Y-m-d H:i:s.u"|escapejs }}"
+                                "value": "{{ date_time|date:"Y-m-d H:i:s T"|escapejs }}"
                             },
                             {
                                 "title": "Trace:",

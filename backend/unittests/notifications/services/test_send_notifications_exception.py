@@ -49,7 +49,7 @@ class TestPushNotifications(BaseTestCase):
         mock_send_slack.assert_not_called()
         mock_send_email.assert_not_called()
         mock_notification_create.assert_called_with(
-            name='Exception "builtins.Exception" has occured',
+            name='Exception "builtins.Exception" has occurred',
             message="test_exception",
             user=self.user_internal,
             type=Notification.TYPE_EXCEPTION,
@@ -118,7 +118,7 @@ class TestPushNotifications(BaseTestCase):
         expected_calls_email = [
             call(
                 "test1@example.com",
-                'Exception "builtins.Exception" has occured',
+                'Exception "builtins.Exception" has occurred',
                 "email/exception.tpl",
                 exception_class="builtins.Exception",
                 exception_message="test_exception",
@@ -128,7 +128,7 @@ class TestPushNotifications(BaseTestCase):
             ),
             call(
                 "test2@example.com",
-                'Exception "builtins.Exception" has occured',
+                'Exception "builtins.Exception" has occurred',
                 "email/exception.tpl",
                 exception_class="builtins.Exception",
                 exception_message="test_exception",
@@ -160,7 +160,7 @@ class TestPushNotifications(BaseTestCase):
         ]
         mock_get_first_name.assert_has_calls(expected_calls_get_first_name)
         mock_notification_create.assert_called_with(
-            name='Exception "builtins.Exception" has occured',
+            name='Exception "builtins.Exception" has occurred',
             message="test_exception",
             user=self.user_internal,
             type=Notification.TYPE_EXCEPTION,
@@ -196,7 +196,7 @@ class TestPushNotifications(BaseTestCase):
         mock_send_slack.assert_not_called()
         mock_send_email.assert_not_called()
         mock_notification_create.assert_called_with(
-            name='Exception "builtins.Exception" has occured',
+            name='Exception "builtins.Exception" has occurred',
             message="test_exception",
             function="test_function",
             arguments="{'argument': 'test_argument'}",
@@ -277,7 +277,7 @@ class TestPushNotifications(BaseTestCase):
         expected_calls_email = [
             call(
                 "test1@example.com",
-                'Exception "builtins.Exception" has occured in background task',
+                'Exception "builtins.Exception" has occurred in background task',
                 "email/task_exception.tpl",
                 function="test_function",
                 arguments=str(arguments),
@@ -290,7 +290,7 @@ class TestPushNotifications(BaseTestCase):
             ),
             call(
                 "test2@example.com",
-                'Exception "builtins.Exception" has occured in background task',
+                'Exception "builtins.Exception" has occurred in background task',
                 "email/task_exception.tpl",
                 function="test_function",
                 arguments=str(arguments),
@@ -331,7 +331,7 @@ class TestPushNotifications(BaseTestCase):
         ]
         mock_get_first_name.assert_has_calls(expected_calls_get_first_name)
         mock_notification_create.assert_called_with(
-            name='Exception "builtins.Exception" has occured',
+            name='Exception "builtins.Exception" has occurred',
             message="test_exception",
             function="test_function",
             arguments=str(arguments),
@@ -345,7 +345,7 @@ class TestPushNotifications(BaseTestCase):
 
     def _create_notification(self, seconds_ago, type=Notification.TYPE_EXCEPTION, message="test_exception", **kwargs):
         notification = Notification.objects.create(
-            name='Exception "builtins.Exception" has occured',
+            name='Exception "builtins.Exception" has occurred',
             message=message,
             type=type,
             **kwargs,

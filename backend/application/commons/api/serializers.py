@@ -1,3 +1,4 @@
+import os
 import re
 from typing import Any
 from urllib.parse import urlsplit
@@ -63,8 +64,19 @@ def _validate_base_url(value: str) -> str:
     return value
 
 
+def validate_regex(value: str, name: str) -> str:
+    # The patterns are compiled during imports and housekeeping, where an invalid one would fail every run
+    try:
+        re.compile(value)
+    except re.error as e:
+        raise ValidationError(f"{name} is not a valid regular expression: {e.msg}") from e
+    return value
+
+
 class SettingsSerializer(ModelSerializer):
     id = SerializerMethodField()
+    # Read-only, the allowed groups are configured with the environment variable only
+    oidc_login_allowed_groups = SerializerMethodField()
     observation_title_notification_status_list = ListField(
         child=CharField(),
         required=False,
@@ -81,6 +93,10 @@ class SettingsSerializer(ModelSerializer):
         # obj is needed for the signature but we don't need it
         # The id is hardcoded to 1 because there is only one instance of the Settings model
         return 1
+
+    def get_oidc_login_allowed_groups(self, obj: Settings) -> str:  # pylint: disable=unused-argument
+        # obj is needed for the signature but we don't need it
+        return os.environ.get("OIDC_LOGIN_ALLOWED_GROUPS", "")
 
     def validate(self, attrs: dict) -> dict:
         attrs = super().validate(attrs)
@@ -122,6 +138,9 @@ class SettingsSerializer(ModelSerializer):
 
     def validate_scancodeio_webhook_base_url(self, value: str) -> str:
         return _validate_base_url(value)
+
+    def validate_branch_housekeeping_exempt_branches(self, value: str) -> str:
+        return validate_regex(value, "Exempt branches")
 
     def validate_observation_title_notification_status_list(self, value: list[str]) -> list[str]:
         if not isinstance(value, list):

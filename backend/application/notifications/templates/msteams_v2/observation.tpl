@@ -34,7 +34,11 @@
                             {
                                 "title": "Title:",
                                 "value": "{{ observation.title|escapejs }}"
-                            }{% if observation.vulnerability_id %},
+                            }{% if observation.description %},
+                            {
+                                "title": "Description:",
+                                "value": "{{ observation.description|truncatechars:300|escapejs }}"
+                            }{% endif %}{% if observation.vulnerability_id %},
                             {
                                 "title": "Vulnerability ID:",
                                 "value": "{{ observation.vulnerability_id|escapejs }}"
@@ -45,7 +49,7 @@
                             }{% endif %},
                             {
                                 "title": "Severity:",
-                                "value": "{{ observation.current_severity|escapejs }}"
+                                "value": "**{{ observation.current_severity|escapejs }}**"
                             }{% if observation.cvss4_score %},
                             {
                                 "title": "CVSS 4 score:",
@@ -70,14 +74,22 @@
                             {
                                 "title": "Scanner:",
                                 "value": "{{ observation.scanner|escapejs }}"
-                            }{% endif %}
+                            }{% endif %},
+                            {
+                                "title": "Created:",
+                                "value": "{{ observation.created|date:"Y-m-d H:i T"|escapejs }}"
+                            },
+                            {
+                                "title": "Last changed:",
+                                "value": "{{ observation.last_observation_log|date:"Y-m-d H:i T"|escapejs }}"
+                            }
                         ]
                     }
                 ],
                 "actions": [
                     {
                         "type": "Action.OpenUrl",
-                        "title": "View observation {{ observation.title|escapejs }}",
+                        "title": "Open observation",
                         "url": "{{ observation_url|escapejs }}"
                     }
                 ]

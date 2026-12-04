@@ -179,6 +179,15 @@ def _report_unfinished_osv_scan_run(run: OSVScanRun) -> None:
     HUEY.delete(OSV_SCAN_RUN_KEY)
 
 
+def flush_lost_osv_scan_run() -> bool:
+    """Called when the container starts: a run whose summary has never been executed is lost."""
+    run: Optional[OSVScanRun] = HUEY.get(OSV_SCAN_RUN_KEY, peek=True)
+    if run is None:
+        return False
+    _report_unfinished_osv_scan_run(run)
+    return True
+
+
 @db_task(
     priority=OSV_SCAN_PRIORITY,
     retries=django_settings.OSV_SCAN_RETRIES,
@@ -193,11 +202,14 @@ def task_osv_scan_product(product_id: int, run_id: str, task: Optional[Task] = N
     try:
         # The product may have been deleted or its scanning disabled since the task has been enqueued
         product = Product.objects.filter(pk=product_id, osv_enabled=True, automatic_osv_scanning_enabled=True).first()
-        if not product or not Settings.load().feature_automatic_osv_scanning:
+        settings = Settings.load()
+        if not product or not settings.feature_automatic_osv_scanning:
             logger.info("OSV scanning - product %s: not found or not enabled anymore", product_id)
             return None
 
-        observations_new, observations_updated, observations_resolved = OSVScanner(run_id).scan_product(product)
+        observations_new, observations_updated, observations_resolved = OSVScanner(run_id).scan_product(
+            product, set_branch_last_import=settings.branch_housekeeping_automatic_scans_keep_active
+        )
         logger.info(
             "OSV scanning - %s: %s new, %s updated, %s resolved",
             product,
@@ -286,7 +298,9 @@ def _import_vulnerablecode(message: str) -> tuple[str, int]:
                 observations_new,
                 observations_updated,
                 observations_resolved,
-            ) = vulnerablecode_scanner.scan_product(product)
+            ) = vulnerablecode_scanner.scan_product(
+                product, set_branch_last_import=settings.branch_housekeeping_automatic_scans_keep_active
+            )
             logger.info(
                 "VulnerableCode scanning - %s: %s new, %s updated, %s resolved",
                 product,

@@ -1,6 +1,4 @@
-{% autoescape off %}{
+{% load notification_filters %}{% autoescape off %}{
 	"type": "mrkdwn",
-	"text": "{% filter escapejs %}*Security gate for product {{ product.name }} has changed to {{ security_gate_status }}*
-
-View Product <{{ product_url }}|{{ product.name }}>{% endfilter %}"
+	"text": "{% filter escapejs %}The security gate of product <{{ product_url }}|{{ product.name|slack_escape }}> changed to *{{ security_gate_status }}*{% endfilter %}"
 }{% endautoescape %}

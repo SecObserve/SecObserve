@@ -124,7 +124,7 @@ jobs:
         name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
-          cosign-release: 'v3.1.5'
+          cosign-release: 'v3.1.6'
       -
         name: Sign image
         env:
@@ -251,7 +251,7 @@ jobs:
         name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
-          cosign-release: 'v3.1.5'
+          cosign-release: 'v3.1.6'
       -
         name: Sign image
         env:
@@ -293,7 +293,7 @@ jobs:
         name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
-          cosign-release: 'v3.1.5'
+          cosign-release: 'v3.1.6'
       -
         name: Install programs
         env:
@@ -308,7 +308,7 @@ jobs:
           wget --no-verbose https://github.com/CycloneDX/cyclonedx-cli/releases/download/v"$CYCLONE_DX_CLI_VERSION"/cyclonedx-linux-x64
           cp cyclonedx-linux-x64 /usr/local/bin/cyclonedx
           chmod +x /usr/local/bin/cyclonedx
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v"$TRIVY_VERSION"
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/v"$TRIVY_VERSION"/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v"$TRIVY_VERSION"
       - 
         name: Generate SBOM for backend application
         env:

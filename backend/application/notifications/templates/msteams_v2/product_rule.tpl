@@ -26,26 +26,34 @@
                             {
                                 "title": "Rule:",
                                 "value": "{{ rule.name|escapejs }}"
-                            },
+                            }{% if rule.description %},
+                            {
+                                "title": "Description:",
+                                "value": "{{ rule.description|truncatechars:300|escapejs }}"
+                            }{% endif %},
                             {
                                 "title": "Type:",
                                 "value": "{{ rule.type|escapejs }}"
-                            },
+                            }{% if rule.new_severity %},
                             {
                                 "title": "New severity:",
-                                "value": "{{ rule.new_severity|escapejs }}"
-                            },
+                                "value": "**{{ rule.new_severity|escapejs }}**"
+                            }{% endif %}{% if rule.new_status %},
                             {
                                 "title": "New status:",
                                 "value": "{{ rule.new_status|escapejs }}"
-                            }
+                            }{% endif %}{% if rule.user %},
+                            {
+                                "title": "Requested by:",
+                                "value": "{{ rule.user.full_name|escapejs }}"
+                            }{% endif %}
                         ]
                     }
                 ],
                 "actions": [
                     {
                         "type": "Action.OpenUrl",
-                        "title": "View product rule {{ rule.name|escapejs }}",
+                        "title": "Open rule",
                         "url": "{{ rule_url|escapejs }}"
                     }
                 ]

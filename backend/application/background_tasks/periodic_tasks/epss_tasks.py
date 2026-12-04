@@ -27,8 +27,20 @@ def task_import_epss() -> str:
         lines.append(cvss_bt_message)
     finally:
         if settings.feature_apply_rules_after_epss_import:
-            result = apply_rules_to_enriched_observations(set(crossed) | set(changed_exploit))
-            lines.append(
-                f"Rules applied to {result.observations_processed} observations, {result.observations_changed} changed."
+            result = apply_rules_to_enriched_observations(
+                set(crossed) | set(changed_exploit),
+                settings.rule_refresh_cycle_days,
             )
+            if settings.rule_refresh_cycle_days > 0:
+                lines.append(
+                    f"Rules applied to {result.observations_processed} observations "
+                    f"({result.observations_changed_data} with changed data, "
+                    f"{result.observations_refresh_cycle} in the refresh cycle), "
+                    f"{result.observations_changed} changed."
+                )
+            else:
+                lines.append(
+                    f"Rules applied to {result.observations_processed} observations, "
+                    f"{result.observations_changed} changed."
+                )
     return "\n".join(lines)

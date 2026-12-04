@@ -1,0 +1,72 @@
+suite: Test bundled PostgreSQL
+
+templates:
+  - templates/postgresql.yaml
+
+release:
+  name: test-release
+  namespace: test-namespace
+
+tests:
+  - it: generates a password Secret used by the database
+    asserts:
+      - hasDocuments:
+          count: 3
+      - isKind:
+          of: Secret
+        documentIndex: 0
+      - matchRegex:
+          path: data.password
+          pattern: ^.+$
+        documentIndex: 0
+      - equal:
+          path: metadata.annotations["helm.sh/resource-policy"]
+          value: keep
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.containers[0].env[2].valueFrom.secretKeyRef
+          value:
+            name: test-release-postgresql
+            key: password
+        documentIndex: 2
+
+  - it: uses a configured password
+    set:
+      postgresql.auth.password: secret
+    asserts:
+      - equal:
+          path: data.password
+          value: c2VjcmV0
+        documentIndex: 0
+
+  - it: uses an existing Secret and creates none
+    set:
+      postgresql.auth.existingSecret: external-db
+      postgresql.auth.secretKeys.userPasswordKey: db-password
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.template.spec.containers[0].env[2].valueFrom.secretKeyRef
+          value:
+            name: external-db
+            key: db-password
+        documentIndex: 1
+
+  - it: selects only the database Pods
+    asserts:
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: postgresql
+            app.kubernetes.io/instance: test-release
+        documentIndex: 1
+
+  - it: is not rendered with an external database
+    set:
+      postgresql.enabled: false
+      database.host: postgres.example.internal
+      database.passwordSecret.name: external-db
+    asserts:
+      - hasDocuments:
+          count: 0

@@ -12,6 +12,7 @@ from application.background_tasks.periodic_tasks.import_observations_tasks impor
     OSV_SCAN_RUN_KEY,
     OSV_SCAN_TASK_NAME,
     OSVScanRun,
+    flush_lost_osv_scan_run,
     task_api_import,
     task_osv_scan_product,
     task_osv_scan_summary,
@@ -117,8 +118,8 @@ class TestImportObservationsTasks(BaseTestCase):
         self.assertEqual(api_import_params.kubernetes_cluster, mock_api_config.automatic_import_kubernetes_cluster)
 
         # Check VulnerableCode scanning was called, and OSV scanning by the enqueued task
-        mock_scan_product_vc.assert_called_once_with(product)
-        mock_scan_product_osv.assert_called_once_with(product)
+        mock_scan_product_vc.assert_called_once_with(product, set_branch_last_import=True)
+        mock_scan_product_osv.assert_called_once_with(product, set_branch_last_import=True)
         self.assertEqual("Scanned 1 of 1 products.", _get_osv_scan_run().message)
 
         # Check the composed message
@@ -166,8 +167,29 @@ class TestImportObservationsTasks(BaseTestCase):
         mock_api_import_observations.assert_not_called()
 
         # Check OSV and VulnerableCode scanning was called
-        mock_scan_product_osv.assert_called_once_with(product)
-        mock_scan_product_vc.assert_called_once_with(product)
+        mock_scan_product_osv.assert_called_once_with(product, set_branch_last_import=True)
+        mock_scan_product_vc.assert_called_once_with(product, set_branch_last_import=True)
+
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.VulnerableCodeScanner.scan_product")
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.OSVScanner.scan_product")
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.Settings.load")
+    def test_task_api_import_automatic_scans_dont_keep_branches_active(
+        self, mock_settings_load, mock_scan_product_osv, mock_scan_product_vc
+    ):
+        settings = Settings()
+        settings.feature_automatic_api_import = False
+        settings.feature_automatic_vulnerablecode_scanning = True
+        settings.vulnerablecode_base_url = "http://vulnerablecode.example.com"
+        settings.branch_housekeeping_automatic_scans_keep_active = False
+        mock_settings_load.return_value = settings
+        product = _create_product("product_osv_vulnerablecode")
+        mock_scan_product_osv.return_value = (4, 5, 6)
+        mock_scan_product_vc.return_value = (7, 8, 9)
+
+        task_api_import()
+
+        mock_scan_product_osv.assert_called_once_with(product, set_branch_last_import=False)
+        mock_scan_product_vc.assert_called_once_with(product, set_branch_last_import=False)
 
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.VulnerableCodeScanner.scan_product")
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.OSVScanner.scan_product")
@@ -218,7 +240,7 @@ class TestImportObservationsTasks(BaseTestCase):
             vulnerablecode_enabled=True, automatic_vulnerablecode_scanning_enabled=True
         )
         mock_scan_product_osv.assert_not_called()
-        mock_scan_product_vc.assert_called_once_with(mock_product)
+        mock_scan_product_vc.assert_called_once_with(mock_product, set_branch_last_import=True)
 
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.VulnerableCodeScanner.scan_product")
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.OSVScanner.scan_product")
@@ -262,7 +284,7 @@ class TestImportObservationsTasks(BaseTestCase):
 
         # Check VulnerableCode scanning was not called, but OSV scanning was
         mock_scan_product_vc.assert_not_called()
-        mock_scan_product_osv.assert_called_once_with(product)
+        mock_scan_product_osv.assert_called_once_with(product, set_branch_last_import=True)
 
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.VulnerableCodeScanner.scan_product")
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.OSVScanner.scan_product")
@@ -306,7 +328,7 @@ class TestImportObservationsTasks(BaseTestCase):
 
         # Check VulnerableCode scanning was not called, but OSV scanning was
         mock_scan_product_vc.assert_not_called()
-        mock_scan_product_osv.assert_called_once_with(product)
+        mock_scan_product_osv.assert_called_once_with(product, set_branch_last_import=True)
 
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.handle_task_exception")
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.api_import_observations")
@@ -535,7 +557,7 @@ class TestTaskOSVScanProduct(BaseTestCase):
             task_osv_scan_product.call_local(product.pk, "run")
 
         mock_osv_scanner.assert_called_once_with("run")
-        mock_osv_scanner.return_value.scan_product.assert_called_once_with(product)
+        mock_osv_scanner.return_value.scan_product.assert_called_once_with(product, set_branch_last_import=True)
         self.assertIn("OSV scanning - product_osv: 1 new, 2 updated, 3 resolved", logs.output[0])
 
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.OSVScanner.scan_product")
@@ -704,3 +726,56 @@ class TestTaskOSVScanSummary(BaseTestCase):
             "OSV scanning of the previous run is still in progress.",
             Periodic_Task.objects.filter(task=TASK_NAME).latest("start_time").message,
         )
+
+
+class TestFlushLostOSVScanRun(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        HUEY.delete(OSV_SCAN_RUN_KEY)
+
+    def tearDown(self):
+        # A run left in the store would stop the OSV scans of the following tests
+        HUEY.delete(OSV_SCAN_RUN_KEY)
+        super().tearDown()
+
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.send_task_exception_notification")
+    def test_lost_run_is_reported_and_released(self, mock_send_task_exception_notification):
+        start_time = timezone.now() - timedelta(hours=21)
+        HUEY.put(OSV_SCAN_RUN_KEY, OSVScanRun("lost_run", start_time, 5))
+
+        result = flush_lost_osv_scan_run()
+
+        self.assertTrue(result)
+        lost_run = Periodic_Task.objects.get(task=OSV_SCAN_TASK_NAME, start_time=start_time)
+        self.assertEqual(Status.STATUS_FAILURE, lost_run.status)
+        self.assertEqual(
+            "Did not finish, some scans of the 5 products were lost when the background tasks stopped.",
+            lost_run.message,
+        )
+        self.assertIsNone(lost_run.duration)
+        mock_send_task_exception_notification.assert_called_once()
+        exception = mock_send_task_exception_notification.call_args.kwargs["exception"]
+        self.assertEqual(
+            "OSV scanning: Did not finish, some scans of the 5 products were lost when the background tasks stopped.",
+            str(exception),
+        )
+        self.assertIsNone(HUEY.get(OSV_SCAN_RUN_KEY, peek=True))
+
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.send_task_exception_notification")
+    def test_young_run_is_flushed(self, mock_send_task_exception_notification):
+        # A run left in the store is always lost at container startup, its age is not checked
+        start_time = timezone.now()
+        HUEY.put(OSV_SCAN_RUN_KEY, OSVScanRun("young_run", start_time, 5))
+
+        result = flush_lost_osv_scan_run()
+
+        self.assertTrue(result)
+        self.assertIsNone(HUEY.get(OSV_SCAN_RUN_KEY, peek=True))
+
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.send_task_exception_notification")
+    def test_no_run_is_not_an_error(self, mock_send_task_exception_notification):
+        result = flush_lost_osv_scan_run()
+
+        self.assertFalse(result)
+        self.assertFalse(Periodic_Task.objects.filter(task=OSV_SCAN_TASK_NAME).exists())
+        mock_send_task_exception_notification.assert_not_called()

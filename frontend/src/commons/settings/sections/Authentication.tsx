@@ -126,6 +126,15 @@ export const AuthenticationFields = () => {
             </Grid>
             <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
                 <Grid size={4}>
+                    {settings.oidc_login_allowed_groups && (
+                        <Labeled label="OIDC login allowed groups">
+                            <TextField source="oidc_login_allowed_groups" />
+                        </Labeled>
+                    )}
+                </Grid>
+            </Grid>
+            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                <Grid size={4}>
                     <Labeled label="OIDC clock skew (seconds)">
                         <NumberField source="oidc_clock_skew" />
                     </Labeled>

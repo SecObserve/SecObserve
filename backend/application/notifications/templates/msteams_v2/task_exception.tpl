@@ -11,7 +11,7 @@
                 "body": [
                     {
                         "type": "TextBlock",
-                        "text": "Exception {{ exception_class|escapejs }} has occured while processing background task",
+                        "text": "Exception \"{{ exception_class|escapejs }}\" has occurred in a background task",
                         "weight": "bolder",
                         "size": "medium",
                         "wrap": true
@@ -32,16 +32,12 @@
                                 "value": "{{ user.full_name|escapejs }}"
                             },
                             {
-                                "title": "Exception class:",
-                                "value": "{{ exception_class|escapejs }}"
-                            },
-                            {
-                                "title": "Exception message:",
+                                "title": "Message:",
                                 "value": "{{ exception_message|escapejs }}"
                             },
                             {
                                 "title": "Timestamp:",
-                                "value": "{{ date_time|date:"Y-m-d H:i:s.u"|escapejs }}"
+                                "value": "{{ date_time|date:"Y-m-d H:i:s T"|escapejs }}"
                             },
                             {
                                 "title": "Trace:",
