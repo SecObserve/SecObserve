@@ -34,7 +34,7 @@ The Observations tab shows a button to show all open observations for the defaul
 
 ## Housekeeping
 
-The **Housekeeping** background task deletes data that isn't needed anymore. Inactive branches / versions will be deleted automatically after a certain time. Inactivity is defined as the number of days since the last import of observations for a branch / version. Additionally [orphaned components](#orphaned-components) are deleted.
+The **Housekeeping** background task deletes data that isn't needed anymore. Inactive branches / versions will be deleted automatically after a certain time. Inactivity is defined as the number of days since the last import for a branch / version. Imports are file uploads of observations and SBOMs, imports from API configurations and from [ScanCode.io](../integrations/scancodeio.md), manual OSV and VulnerableCode scans, and observations created or edited by hand. Automatic OSV and VulnerableCode scans only count when **BRANCH_HOUSEKEEPING_AUTOMATIC_SCANS_KEEP_ACTIVE** is set. Additionally [orphaned components](#orphaned-components) are deleted.
 
 #### Parameters
 
@@ -47,6 +47,7 @@ The parameters are set globally in the [Settings](../getting_started/configurati
 | **BRANCH_HOUSEKEEPING_ACTIVE** | If this parameter is set, inactive branches / versions will be deleted automatically. |
 | **BRANCH_HOUSEKEEPING_KEEP_INACTIVE_DAYS** | Days before inactive branches / versions and their observations are deleted |
 | **BRANCH_HOUSEKEEPING_EXEMPT_BRANCHES** | Regular expression which branches / versions to exempt from deletion |
+| **BRANCH_HOUSEKEEPING_AUTOMATIC_SCANS_KEEP_ACTIVE** | If this parameter is set, which is the default, automatic OSV and VulnerableCode scans keep branches / versions active. Otherwise a branch / version that only gets automatic scans is deleted after **BRANCH_HOUSEKEEPING_KEEP_INACTIVE_DAYS**. |
 
 Per default the `Housekeeping` task, which deletes inactive branches / versions including their observations, is scheduled to run every night at 02:00 UTC time. This default can be changed by administrators via the **Background tasks** section in the [Settings](../getting_started/configuration.md#administration-in-secobserve). Hours are in UTC, unless [`TIME_ZONE`](../getting_started/configuration.md#time-zone-of-the-background-tasks) is set.
 

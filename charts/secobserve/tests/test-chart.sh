@@ -6,13 +6,10 @@ chart_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 test_dir="$(mktemp -d "${TMPDIR:-/tmp}/secobserve-chart-test.XXXXXX")"
 trap 'find "$test_dir" -depth -delete' EXIT
 
-helm dependency build "$chart_dir"
 helm lint "$chart_dir"
 
 helm template secobserve "$chart_dir" --namespace secobserve >"$test_dir/default.yaml"
 helm template custom "$chart_dir" --namespace secobserve >"$test_dir/custom-release.yaml"
-helm template custom "$chart_dir" --namespace secobserve \
-    --set postgresql.architecture=replication >"$test_dir/replication.yaml"
 helm template custom "$chart_dir" --namespace secobserve \
     --set postgresql.auth.existingSecret=external-db \
     --set postgresql.auth.secretKeys.userPasswordKey=db-password >"$test_dir/existing-secret.yaml"
@@ -27,7 +24,11 @@ helm template custom "$chart_dir" --namespace secobserve \
     --values "$chart_dir/tests/values/ha.yaml" >"$test_dir/ha.yaml"
 
 grep -q 'value: "custom-postgresql"' "$test_dir/custom-release.yaml"
-grep -q 'value: "custom-postgresql-primary"' "$test_dir/replication.yaml"
+grep -q "# Source: secobserve/templates/postgresql.yaml" "$test_dir/default.yaml"
+if grep -q "# Source: secobserve/templates/postgresql.yaml" "$test_dir/external-database.yaml"; then
+    echo "Expected no bundled PostgreSQL with an external database" >&2
+    exit 1
+fi
 grep -q "name: external-db" "$test_dir/existing-secret.yaml"
 grep -q "key: db-password" "$test_dir/existing-secret.yaml"
 grep -q 'value: "postgres.example.internal"' "$test_dir/external-database.yaml"

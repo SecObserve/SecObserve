@@ -158,6 +158,14 @@ class TestSettingsSerializer(BaseTestCase):
         serializer = SettingsSerializer(Settings.load(), data={"apply_rules_epss_step": "0.5"}, partial=True)
         self.assertTrue(serializer.is_valid(), serializer.errors)
 
+    def test_validate_rule_refresh_cycle_days(self):
+        serializer = SettingsSerializer(Settings.load(), data={"rule_refresh_cycle_days": -1}, partial=True)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("rule_refresh_cycle_days", serializer.errors)
+
+        serializer = SettingsSerializer(Settings.load(), data={"rule_refresh_cycle_days": 0}, partial=True)
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+
     def test_security_gate_priority_thresholds_invalid(self):
         with self.assertRaisesRegex(ValidationError, "between 1 and 99"):
             SettingsSerializer().validate({"security_gate_priority_thresholds": [{"priority": 0, "threshold": 0}]})

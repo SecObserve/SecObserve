@@ -118,8 +118,8 @@ class TestImportObservationsTasks(BaseTestCase):
         self.assertEqual(api_import_params.kubernetes_cluster, mock_api_config.automatic_import_kubernetes_cluster)
 
         # Check VulnerableCode scanning was called, and OSV scanning by the enqueued task
-        mock_scan_product_vc.assert_called_once_with(product)
-        mock_scan_product_osv.assert_called_once_with(product)
+        mock_scan_product_vc.assert_called_once_with(product, set_branch_last_import=True)
+        mock_scan_product_osv.assert_called_once_with(product, set_branch_last_import=True)
         self.assertEqual("Scanned 1 of 1 products.", _get_osv_scan_run().message)
 
         # Check the composed message
@@ -167,8 +167,29 @@ class TestImportObservationsTasks(BaseTestCase):
         mock_api_import_observations.assert_not_called()
 
         # Check OSV and VulnerableCode scanning was called
-        mock_scan_product_osv.assert_called_once_with(product)
-        mock_scan_product_vc.assert_called_once_with(product)
+        mock_scan_product_osv.assert_called_once_with(product, set_branch_last_import=True)
+        mock_scan_product_vc.assert_called_once_with(product, set_branch_last_import=True)
+
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.VulnerableCodeScanner.scan_product")
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.OSVScanner.scan_product")
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.Settings.load")
+    def test_task_api_import_automatic_scans_dont_keep_branches_active(
+        self, mock_settings_load, mock_scan_product_osv, mock_scan_product_vc
+    ):
+        settings = Settings()
+        settings.feature_automatic_api_import = False
+        settings.feature_automatic_vulnerablecode_scanning = True
+        settings.vulnerablecode_base_url = "http://vulnerablecode.example.com"
+        settings.branch_housekeeping_automatic_scans_keep_active = False
+        mock_settings_load.return_value = settings
+        product = _create_product("product_osv_vulnerablecode")
+        mock_scan_product_osv.return_value = (4, 5, 6)
+        mock_scan_product_vc.return_value = (7, 8, 9)
+
+        task_api_import()
+
+        mock_scan_product_osv.assert_called_once_with(product, set_branch_last_import=False)
+        mock_scan_product_vc.assert_called_once_with(product, set_branch_last_import=False)
 
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.VulnerableCodeScanner.scan_product")
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.OSVScanner.scan_product")
@@ -219,7 +240,7 @@ class TestImportObservationsTasks(BaseTestCase):
             vulnerablecode_enabled=True, automatic_vulnerablecode_scanning_enabled=True
         )
         mock_scan_product_osv.assert_not_called()
-        mock_scan_product_vc.assert_called_once_with(mock_product)
+        mock_scan_product_vc.assert_called_once_with(mock_product, set_branch_last_import=True)
 
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.VulnerableCodeScanner.scan_product")
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.OSVScanner.scan_product")
@@ -263,7 +284,7 @@ class TestImportObservationsTasks(BaseTestCase):
 
         # Check VulnerableCode scanning was not called, but OSV scanning was
         mock_scan_product_vc.assert_not_called()
-        mock_scan_product_osv.assert_called_once_with(product)
+        mock_scan_product_osv.assert_called_once_with(product, set_branch_last_import=True)
 
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.VulnerableCodeScanner.scan_product")
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.OSVScanner.scan_product")
@@ -307,7 +328,7 @@ class TestImportObservationsTasks(BaseTestCase):
 
         # Check VulnerableCode scanning was not called, but OSV scanning was
         mock_scan_product_vc.assert_not_called()
-        mock_scan_product_osv.assert_called_once_with(product)
+        mock_scan_product_osv.assert_called_once_with(product, set_branch_last_import=True)
 
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.handle_task_exception")
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.api_import_observations")
@@ -536,7 +557,7 @@ class TestTaskOSVScanProduct(BaseTestCase):
             task_osv_scan_product.call_local(product.pk, "run")
 
         mock_osv_scanner.assert_called_once_with("run")
-        mock_osv_scanner.return_value.scan_product.assert_called_once_with(product)
+        mock_osv_scanner.return_value.scan_product.assert_called_once_with(product, set_branch_last_import=True)
         self.assertIn("OSV scanning - product_osv: 1 new, 2 updated, 3 resolved", logs.output[0])
 
     @patch("application.background_tasks.periodic_tasks.import_observations_tasks.OSVScanner.scan_product")

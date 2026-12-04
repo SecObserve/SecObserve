@@ -119,7 +119,7 @@ from application.licenses.services.export_license_components import (
 from application.licenses.services.license_component import (
     license_components_bulk_delete,
 )
-from application.rules.services.rule_engine import Rule_Engine
+from application.rules.services.evaluator import apply_all_rules_for_product
 
 logger = logging.getLogger("secobserve.core")
 
@@ -340,8 +340,7 @@ class ProductViewSet(ProductCountAnnotationsMixin, ProductDeletionActionsMixin, 
         product = self.__get_product(pk)
         user_has_permission_or_403(product, Permissions.Product_Rule_Apply)
 
-        rule_engine = Rule_Engine(product)
-        rule_engine.apply_all_rules_for_product()
+        apply_all_rules_for_product(product)
 
         return Response(status=HTTP_204_NO_CONTENT)
 
