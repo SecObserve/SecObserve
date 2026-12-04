@@ -1,4 +1,5 @@
 import unittest
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import MagicMock, call, patch
 
@@ -263,6 +264,76 @@ class TestApplyRulesToEnrichedObservations(ObservationFixtureMixin, BaseTestCase
 
         self.assertEqual(result, EvaluationResult(observations_processed=0, observations_changed=0))
         mock_rule_engine.assert_not_called()
+
+    def test_apply_rules_to_enriched_observations_selects_one_nth_of_pks(self):
+        observations = [self._hot_observation(f"hot {i}") for i in range(9)]
+        now = datetime(2026, 3, 10, 12, tzinfo=UTC)
+        expected = sum(1 for observation in observations if observation.pk % 7 == now.date().toordinal() % 7)
+
+        with patch("application.rules.services.evaluator.timezone.now", return_value=now):
+            result = apply_rules_to_enriched_observations([], refresh_cycle_days=7)
+
+        self.assertEqual(result.observations_processed, expected)
+        self.assertEqual(result.observations_refresh_cycle, expected)
+        self.assertEqual(result.observations_changed_data, 0)
+
+    def test_apply_rules_to_enriched_observations_refreshes_all_with_cycle_one(self):
+        in_cycle = self._hot_observation("hot in cycle")
+        feature_branch = Branch.objects.create(product=self.product_1, name="feature")
+        out_of_scope = self._hot_observation("hot on feature", branch=feature_branch)
+        resolved = self._hot_observation("resolved", status=Status.STATUS_RESOLVED)
+
+        result = apply_rules_to_enriched_observations([], refresh_cycle_days=1)
+
+        # With N=1 every pk is in the cycle, only the active observation on the default branch is in scope
+        self.assertEqual(result.observations_processed, 1)
+        self.assertEqual(result.observations_refresh_cycle, 1)
+        self.assertEqual(result.observations_changed, 1)
+        in_cycle.refresh_from_db()
+        self.assertEqual(in_cycle.current_priority, 1)
+
+    def test_apply_rules_to_enriched_observations_counts_overlap_as_changed_data(self):
+        observation = self._hot_observation("overlap")
+
+        result = apply_rules_to_enriched_observations([observation.pk], refresh_cycle_days=1)
+
+        # In both sets: processed once and counted as changed data
+        self.assertEqual(result.observations_processed, 1)
+        self.assertEqual(result.observations_changed_data, 1)
+        self.assertEqual(result.observations_refresh_cycle, 0)
+
+    def _assert_each_observation_refreshed_once(self, refresh_cycle_days: int, start: datetime) -> None:
+        pks = [self._observation(f"observation {i}").pk for i in range(refresh_cycle_days)]
+        selected: list[int] = []
+        for day in range(refresh_cycle_days):
+            with (
+                patch("application.rules.services.evaluator.timezone.now", return_value=start + timedelta(days=day)),
+                patch(
+                    "application.rules.services.evaluator._apply_rules", return_value=EvaluationResult(0, 0)
+                ) as mock_apply_rules,
+            ):
+                apply_rules_to_enriched_observations([], refresh_cycle_days)
+            selected += mock_apply_rules.call_args.args[0]
+
+        self.assertEqual(sorted(selected), pks)
+
+    def test_refresh_cycle_selects_every_observation_once_across_a_month_end(self):
+        self._assert_each_observation_refreshed_once(7, datetime(2026, 1, 28, 12, tzinfo=UTC))
+
+    def test_refresh_cycle_longer_than_a_month_selects_every_observation_once(self):
+        self._assert_each_observation_refreshed_once(40, datetime(2026, 2, 10, 12, tzinfo=UTC))
+
+    def test_apply_rules_to_enriched_observations_without_rego_rules(self):
+        observation = self._hot_observation("hot")
+        self.rule.enabled = False
+        self.rule.save()
+
+        result = apply_rules_to_enriched_observations([observation.pk], refresh_cycle_days=1)
+
+        self.assertEqual(
+            result,
+            EvaluationResult(observations_processed=0, observations_changed=0),
+        )
 
 
 class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTestCase):

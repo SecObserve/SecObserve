@@ -4,7 +4,9 @@ from itertools import batched
 
 from django.db import transaction
 from django.db.models import Q
+from django.db.models.functions import Mod
 from django.dispatch import Signal
+from django.utils import timezone
 
 from application.core.models import Observation, Product
 from application.core.queries.product import get_default_branch_filter
@@ -31,6 +33,8 @@ def request_general_rule_evaluation(rule_id: int) -> None:
 class EvaluationResult:
     observations_processed: int
     observations_changed: int
+    observations_changed_data: int = 0
+    observations_refresh_cycle: int = 0
 
 
 def evaluate_general_rule(rule: Rule) -> EvaluationResult:
@@ -69,7 +73,9 @@ def apply_all_rules_for_product(product: Product) -> None:
 
 
 # Default branches only: the product gate reads them, other branches and tags get current data at their next import
-def apply_rules_to_enriched_observations(observation_pks: Iterable[int]) -> EvaluationResult:
+def apply_rules_to_enriched_observations(
+    observation_pks: Iterable[int], refresh_cycle_days: int = 0
+) -> EvaluationResult:
     rego_rules = list(
         Rule.objects.filter(
             type=Rule_Type.RULE_TYPE_REGO,
@@ -89,10 +95,24 @@ def apply_rules_to_enriched_observations(observation_pks: Iterable[int]) -> Eval
         products, get_default_branch_filter(), current_status__in=Status.STATUS_ACTIVE
     )
 
-    pks: list[int] = []
+    changed_data_pks: set[int] = set()
     for chunk in batched(observation_pks, CHUNK_SIZE):
-        pks += observations.filter(pk__in=chunk).values_list("pk", flat=True)
-    return _apply_rules(pks)
+        changed_data_pks.update(observations.filter(pk__in=chunk).values_list("pk", flat=True))
+
+    cycle_pks: set[int] = set()
+    if refresh_cycle_days > 0:
+        # A continuous day number: the day of the month would skip or repeat remainders at every month end
+        remainder = timezone.localdate().toordinal() % refresh_cycle_days
+        cycle_pks = set(
+            observations.alias(pk_mod=Mod("pk", refresh_cycle_days))
+            .filter(pk_mod=remainder)
+            .values_list("pk", flat=True)
+        )
+
+    result = _apply_rules(sorted(changed_data_pks | cycle_pks))
+    result.observations_changed_data = len(changed_data_pks)
+    result.observations_refresh_cycle = len(cycle_pks - changed_data_pks)
+    return result
 
 
 def _apply_rules(observation_pks: Sequence[int]) -> EvaluationResult:

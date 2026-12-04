@@ -196,6 +196,24 @@ export const FeaturesInputs = () => (
                     </FormDataConsumer>
                 </Stack>
             </Grid>
+            <Grid size={3}>
+                <Stack spacing={2}>
+                    <FormDataConsumer>
+                        {({ formData }) =>
+                            formData.feature_apply_rules_after_epss_import && (
+                                <NumberInput
+                                    source="rule_refresh_cycle_days"
+                                    label="Rule refresh cycle (days)"
+                                    min={0}
+                                    step={1}
+                                    validate={validate_0_999999}
+                                    helperText="Every observation is refreshed at least once every N days, 0 switches the refresh cycle off"
+                                />
+                            )
+                        }
+                    </FormDataConsumer>
+                </Stack>
+            </Grid>
         </Grid>
         <Grid container spacing={2} sx={{ width: "100%" }}>
             <Grid size={3}>
@@ -362,6 +380,15 @@ export const FeaturesFields = () => {
                         {settings.feature_apply_rules_after_epss_import && (
                             <Labeled label="EPSS step in percentage points">
                                 <NumberField source="apply_rules_epss_step" />
+                            </Labeled>
+                        )}
+                    </Stack>
+                </Grid>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        {settings.feature_apply_rules_after_epss_import && (
+                            <Labeled label="Rule refresh cycle (days)">
+                                <NumberField source="rule_refresh_cycle_days" />
                             </Labeled>
                         )}
                     </Stack>
