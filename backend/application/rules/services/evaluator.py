@@ -144,19 +144,19 @@ _OBSERVATION_RELATED = (
 
 def _load_observation_for_update(pk: int) -> Optional[Observation]:
     """Load a single observation with a row lock, must be called inside a transaction."""
-    # Locking with joins fails on nullable FKs in PostgreSQL and locks the joined rows in MySQL
-    if not list(Observation.objects.select_for_update().filter(pk=pk).values_list("pk", flat=True)):
-        return None
-    return Observation.objects.select_related(*_OBSERVATION_RELATED).filter(pk=pk).first()
+    # of=self locks only the observation, PostgreSQL rejects locking the nullable side of an outer join
+    return (
+        Observation.objects.select_for_update(of=("self",)).select_related(*_OBSERVATION_RELATED).filter(pk=pk).first()
+    )
 
 
 def _apply_rule_pass(
     observation_pks: Iterable[int], engine_for: Callable[[Observation], Rule_Engine]
 ) -> tuple[EvaluationResult, dict[int, Product]]:
     """Apply the rules to each observation; each observation is reloaded in a short transaction.
-    Like an import (see _process_data), the last_observation_change timestamp is deferred to the
-    end of the chunk while each observation's change commits right away, but only inside an outer
-    transaction - without one, a crash must not leave committed changes without a new timestamp."""
+    The last_observation_change timestamp is never written while the observation row is locked,
+    an import locks the product first: inside an outer transaction it is written at the end of the
+    chunk like in _process_data, otherwise right after each observation's transaction."""
     processed = 0
     changed = 0
     products_with_changes: dict[int, Product] = {}
@@ -174,7 +174,7 @@ def _apply_rule_pass(
                 if product is None:
                     product = observation.product
                     products[observation.product_id] = product
-                product.defer_observation_change = defer_observation_change
+                product.defer_observation_change = True
                 observation.product = product
 
                 rule_engine = engine_for(observation)
@@ -186,11 +186,11 @@ def _apply_rule_pass(
                     changed += 1
                     products_with_changes[product.pk] = product
 
+            if not defer_observation_change:
+                _flush_deferred_observation_changes({product.pk: product})
+
         if defer_observation_change:
             _flush_deferred_observation_changes(products)
-        else:
-            for product in products.values():
-                product.defer_observation_change = False
 
     return EvaluationResult(observations_processed=processed, observations_changed=changed), products_with_changes
 

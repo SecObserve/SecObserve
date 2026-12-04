@@ -367,24 +367,30 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
         latest_log = Observation_Log.objects.filter(observation__product=self.product_1).latest("created")
         self.assertEqual(latest_log.created, product.last_observation_change)
 
-    @patch("application.rules.services.evaluator.transaction.get_autocommit", return_value=False)
-    def test_evaluate_writes_product_observation_change_per_chunk_when_deferred(self, _mock):
+    @patch("application.rules.services.evaluator.transaction.get_autocommit", return_value=True)
+    def test_evaluate_writes_product_observation_change_after_each_observation_transaction(self, _mock):
         self._hot_observation("first")
         self._hot_observation("second")
 
-        # With get_autocommit patched to False the pass defers the timestamp, so the
-        # flush at the end of the chunk is the only product update
+        # Without an outer transaction, as in a background task, the observations' atomic blocks are savepoints here
         with CaptureQueriesContext(connection) as context:
             evaluate_general_rule(self.rule)
 
-        # Observations left by other test modules may belong to other products, only this product counts
-        product_updates = [
-            query["sql"]
-            for query in context.captured_queries
-            if query["sql"].startswith('UPDATE "core_product" SET "last_observation_change" = ')
-            and query["sql"].endswith(f'WHERE "core_product"."id" = {self.product_1.pk}')
-        ]
-        self.assertEqual(1, len(product_updates))
+        depth = 0
+        depths_of_product_updates = []
+        for query in context.captured_queries:
+            sql = query["sql"]
+            if sql.startswith("SAVEPOINT"):
+                depth += 1
+            elif sql.startswith(("RELEASE SAVEPOINT", "ROLLBACK TO SAVEPOINT")):
+                depth -= 1
+            # Observations left by other test modules may belong to other products, only this product counts
+            elif sql.startswith('UPDATE "core_product" SET "last_observation_change" = ') and sql.endswith(
+                f'WHERE "core_product"."id" = {self.product_1.pk}'
+            ):
+                depths_of_product_updates.append(depth)
+        # One write per changed observation, none while its row is locked
+        self.assertEqual([0, 0], depths_of_product_updates)
 
     def test_load_observation_for_update_reads_related_objects_in_one_query(self):
         observation = self._hot_observation("first")
@@ -393,8 +399,8 @@ class TestRuleEvaluationKeepsConcurrentChanges(ObservationFixtureMixin, BaseTest
             loaded = _load_observation_for_update(observation.pk)
             _ = (loaded.product.product_group, loaded.branch, loaded.parser, loaded.origin_service)
 
-        # One query takes the row lock, one reads the observation with its related objects
-        self.assertEqual(2, len(context.captured_queries))
+        # One query takes the row lock and reads the related objects
+        self.assertEqual(1, len(context.captured_queries))
 
     def test_apply_all_rules_does_not_overwrite_import_result(self):
         first = self._hot_observation("first")
