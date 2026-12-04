@@ -184,3 +184,11 @@ class TestSettingsSerializer(BaseTestCase):
             [{"priority": 1, "threshold": 0}, {"priority": 2, "threshold": 1}],
             data["security_gate_priority_thresholds"],
         )
+
+    def test_invalid_exempt_branches(self):
+        serializer = SettingsSerializer(
+            Settings(), data={"branch_housekeeping_exempt_branches": "release/("}, partial=True
+        )
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("not a valid regular expression", str(serializer.errors["branch_housekeeping_exempt_branches"]))

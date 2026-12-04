@@ -43,6 +43,7 @@ from application.import_observations.services.import_observations import (
     _process_current_observation,
     _process_new_observation,
     _resolve_unimported_observations,
+    _set_branch_last_import,
     api_import_observations,
     file_upload_observations,
 )
@@ -1369,6 +1370,113 @@ class TestFileUploadObservations(BaseTestCase):
             sbom=True,
         )
 
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    def test_file_upload_observations_sbom_sets_branch_last_import(
+        self,
+        mock_apply_vex_statements_for_observation,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        settings = Settings.load()
+        settings.feature_license_management = True
+        settings.save()
+
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        self._file_upload_licenses(
+            Branch.objects.get(id=1),
+            "test_service",
+            "test_docker_image_name_tag",
+            "test_endpoint_url",
+            "test_kubernetes_cluster",
+            "test_kubernetes_namespace",
+            "test_kubernetes_resource_type",
+            "test_kubernetes_resource_name",
+            suppress_licenses=False,
+            sbom=True,
+        )
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNotNone(branch.last_import)
+
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.import_observations.services.import_observations._deduplicate_cross_scanner")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    def test_file_upload_observations_sets_branch_last_import(
+        self,
+        mock_apply_vex_statements_for_observation,
+        mock_deduplicate_cross_scanner,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        mock_deduplicate_cross_scanner.return_value = False
+
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        self._file_upload_observations(
+            Branch.objects.get(id=1),
+            "test_service",
+            "test_docker_image_name_tag",
+            "test_endpoint_url",
+            "test_kubernetes_cluster",
+            "test_kubernetes_namespace",
+            "test_kubernetes_resource_type",
+            "test_kubernetes_resource_name",
+            False,
+        )
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNotNone(branch.last_import)
+
+    def test_file_upload_observations_sbom_wrong_parser_no_last_import(self):
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        with self.assertRaises(ValidationError):
+            file_upload_observations(
+                FileUploadParameters(
+                    product=Product.objects.get(id=1),
+                    branch=Branch.objects.get(id=1),
+                    file=File(open("unittests/fixtures/data_1/bandit.sarif", "r")),
+                    service_name="test_service",
+                    docker_image_name_tag="",
+                    endpoint_url="",
+                    kubernetes_cluster="",
+                    kubernetes_namespace="",
+                    kubernetes_resource_type="",
+                    kubernetes_resource_name="",
+                    suppress_licenses=False,
+                    sbom=True,
+                )
+            )
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNone(branch.last_import)
+
     def _file_upload_licenses(
         self,
         branch,
@@ -2273,10 +2381,12 @@ class APIImportObservation(BaseTestCase):
     def test_api_import_no_connection(self, mock_check_connection):
         mock_check_connection.return_value = False, ["error_1", "error_2"], {}
 
+        Branch.objects.filter(pk=1).update(last_import=None)
+
         api_configuration = Api_Configuration(product=self.product_1, parser=Parser.objects.get(id=3))
         parameters = ApiImportParameters(
             api_configuration=api_configuration,
-            branch=None,
+            branch=Branch.objects.get(id=1),
             service_name="",
             docker_image_name_tag="",
             endpoint_url="",
@@ -2293,14 +2403,21 @@ class APIImportObservation(BaseTestCase):
             "[ErrorDetail(string=\"Connection couldn't be established: error_1 / error_2\", code='invalid')]",
             str(e.exception),
         )
+        self.assertIsNone(Branch.objects.get(id=1).last_import)
         mock_check_connection.assert_called_with(api_configuration)
 
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.get_observations")
     @patch("application.import_observations.services.import_observations._process_data")
+    @patch("application.import_observations.services.import_observations._set_branch_last_import")
     @patch("application.import_observations.models.Vulnerability_Check.objects.update_or_create")
     def test_api_import_success(
-        self, mock_update_or_create, mock_process_data, mock_get_observations, mock_check_connection
+        self,
+        mock_update_or_create,
+        mock_set_branch_last_import,
+        mock_process_data,
+        mock_get_observations,
+        mock_check_connection,
     ):
         mock_check_connection.return_value = True, [], {"data": "data"}
         mock_get_observations.return_value = [self.observation_1], "test_scanner"
@@ -2342,6 +2459,51 @@ class APIImportObservation(BaseTestCase):
                 "scanner": "test_scanner",
             },
         )
+        mock_set_branch_last_import.assert_called_once_with(self.branch_1)
+
+    @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
+    @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.get_observations")
+    @patch("application.import_observations.services.import_observations._process_data")
+    @patch("application.import_observations.models.Vulnerability_Check.objects.update_or_create")
+    def test_api_import_sets_branch_last_import(
+        self, mock_update_or_create, mock_process_data, mock_get_observations, mock_check_connection
+    ):
+        mock_check_connection.return_value = True, [], {"data": "data"}
+        mock_get_observations.return_value = [self.observation_1], "test_scanner"
+        mock_process_data.return_value = 1, 2, 3
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        api_configuration = Api_Configuration(
+            name="test_configuration", product=Product.objects.get(id=1), parser=Parser.objects.get(id=3)
+        )
+        parameters = ApiImportParameters(
+            api_configuration=api_configuration,
+            branch=Branch.objects.get(id=1),
+            service_name=None,
+            docker_image_name_tag="",
+            endpoint_url="",
+            kubernetes_cluster="",
+            kubernetes_namespace="",
+            kubernetes_resource_type="",
+            kubernetes_resource_name="",
+        )
+
+        api_import_observations(parameters)
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNotNone(branch.last_import)
+
+    def test_set_branch_last_import_keeps_concurrent_changes(self):
+        branch = Branch.objects.get(id=1)
+        Branch.objects.filter(pk=1).update(last_import=None, housekeeping_protect=True)
+
+        _set_branch_last_import(branch)
+
+        branch_in_db = Branch.objects.get(id=1)
+        self.assertTrue(branch_in_db.housekeeping_protect)
+        self.assertIsNotNone(branch.last_import)
+        self.assertEqual(branch.last_import, branch_in_db.last_import)
 
 
 class TestDeduplicateCrossScanner(BaseTestCase):
