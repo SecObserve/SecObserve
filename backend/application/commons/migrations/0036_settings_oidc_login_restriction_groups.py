@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("commons", "0034_settings_branch_housekeeping_automatic_scans_keep_active"),
+        ("commons", "0035_settings_rule_refresh_cycle_days"),
     ]
 
     operations = [
