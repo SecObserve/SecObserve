@@ -138,7 +138,7 @@ If the provider never sends `auth_time`, SecObserve answers requests to create o
 
 ## Restricting the login to groups
 
-By default, every user who authenticates with the identity provider gets an account in SecObserve. To allow only the members of some groups, enter the group names, separated by commas, in *Settings → Authentication → OIDC login restriction groups*, or set the environment variable `OIDC_LOGIN_RESTRICTION_GROUPS` of the backend. The environment variable takes precedence; while it is set, the field in the settings is read-only.
+By default, every user who authenticates with the identity provider gets an account in SecObserve. To allow only the members of some groups, set the environment variable `OIDC_LOGIN_RESTRICTION_GROUPS` of the backend to the group names, separated by commas. *Settings → Authentication* shows the value, it cannot be changed there.
 
 A user may log in when one of the values of the `OIDC_GROUPS` claim matches one of the configured groups, without regard to upper and lower case. Other users get the error `You are not allowed to log in to this instance`. Their accounts are not changed, they can log in again once they are member of one of the groups. API tokens, local users and service accounts are not affected.
 

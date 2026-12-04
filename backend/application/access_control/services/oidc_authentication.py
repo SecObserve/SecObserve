@@ -95,7 +95,7 @@ class OIDCAuthentication(BaseAuthentication):
             username = payload.get(os.environ["OIDC_USERNAME"])
             if not username:
                 raise AuthenticationFailed("No username found in JWT")
-            if not oidc_login_allowed(self._get_groups_from_token(payload), settings):
+            if not oidc_login_allowed(self._get_groups_from_token(payload)):
                 raise AuthenticationFailed("You are not allowed to log in to this instance")
             user = get_user_by_username(username)
             if user and user.is_service_account:

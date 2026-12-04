@@ -6,44 +6,15 @@ import {
     NumberField,
     NumberInput,
     TextField,
-    TextInput,
     useRecordContext,
 } from "react-admin";
 
-import { validate_0_999999, validate_255, validate_1024 } from "../../custom_validators";
-
-const OIDC_LOGIN_RESTRICTION_HELPER_TEXT =
-    "Comma separated list of OIDC group names allowed to log in. " +
-    "Members of at least one of these groups may log in. Empty means no restriction.";
-const OIDC_LOGIN_RESTRICTION_LOCKED_HELPER_TEXT = "Managed by environment variable";
+import { validate_0_999999, validate_255 } from "../../custom_validators";
+import { TextInputWide } from "../../layout/themes";
 
 /** The backend does not accept null for these fields, they have to be sent as an empty string. */
 export const transformAuthentication = (data: any) => {
     data.internal_users ??= "";
-    // The backend rejects the field while the environment variable manages it
-    if (data.oidc_login_restriction_groups_locked) {
-        delete data.oidc_login_restriction_groups;
-    } else {
-        data.oidc_login_restriction_groups ??= "";
-    }
-};
-
-/** The input is disabled while the environment variable manages the setting. */
-const OidcLoginRestrictionGroupsInput = () => {
-    const settings: any = useRecordContext();
-    const locked: boolean = settings?.oidc_login_restriction_groups_locked ?? false;
-
-    return (
-        <TextInput
-            fullWidth
-            source="oidc_login_restriction_groups"
-            label="OIDC login restriction groups"
-            validate={validate_1024}
-            helperText={locked ? OIDC_LOGIN_RESTRICTION_LOCKED_HELPER_TEXT : OIDC_LOGIN_RESTRICTION_HELPER_TEXT}
-            disabled={locked}
-            sx={{ marginBottom: 2 }}
-        />
-    );
 };
 
 export const AuthenticationInputs = () => (
@@ -74,9 +45,8 @@ export const AuthenticationInputs = () => (
             </Grid>
         </Grid>
         <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={6}>
-                <TextInput
-                    fullWidth
+            <Grid size={4}>
+                <TextInputWide
                     source="internal_users"
                     label="Internal users"
                     validate={validate_255}
@@ -84,11 +54,6 @@ export const AuthenticationInputs = () => (
                     sx={{ marginBottom: 2 }}
                 />
             </Grid>
-            <Grid size={6}>
-                <OidcLoginRestrictionGroupsInput />
-            </Grid>
-        </Grid>
-        <Grid container spacing={2} sx={{ width: "100%" }}>
             <Grid size={4}>
                 <BooleanInput
                     source="oidc_strict_audience"
@@ -97,6 +62,8 @@ export const AuthenticationInputs = () => (
                     sx={{ marginBottom: 2 }}
                 />
             </Grid>
+        </Grid>
+        <Grid container spacing={2} sx={{ width: "100%" }}>
             <Grid size={4}>
                 <NumberInput
                     source="oidc_clock_skew"
@@ -162,13 +129,6 @@ export const AuthenticationFields = () => {
                     {settings.oidc_login_restriction_groups && (
                         <Labeled label="OIDC login restriction groups">
                             <TextField source="oidc_login_restriction_groups" />
-                        </Labeled>
-                    )}
-                </Grid>
-                <Grid size={4}>
-                    {settings.oidc_login_restriction_groups_locked && (
-                        <Labeled label="OIDC login restriction is managed by the environment variable">
-                            <BooleanField source="oidc_login_restriction_groups_locked" />
                         </Labeled>
                     )}
                 </Grid>

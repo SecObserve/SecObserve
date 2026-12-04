@@ -73,14 +73,10 @@ def validate_regex(value: str, name: str) -> str:
     return value
 
 
-def _oidc_login_restriction_groups_locked() -> bool:
-    # The environment variable overrides the setting, so the setting cannot be changed then
-    return bool(os.environ.get("OIDC_LOGIN_RESTRICTION_GROUPS"))
-
-
 class SettingsSerializer(ModelSerializer):
     id = SerializerMethodField()
-    oidc_login_restriction_groups_locked = SerializerMethodField()
+    # Read-only, the restriction is configured with the environment variable only
+    oidc_login_restriction_groups = SerializerMethodField()
     observation_title_notification_status_list = ListField(
         child=CharField(),
         required=False,
@@ -98,22 +94,12 @@ class SettingsSerializer(ModelSerializer):
         # The id is hardcoded to 1 because there is only one instance of the Settings model
         return 1
 
-    def get_oidc_login_restriction_groups_locked(self, obj: Settings) -> bool:  # pylint: disable=unused-argument
+    def get_oidc_login_restriction_groups(self, obj: Settings) -> str:  # pylint: disable=unused-argument
         # obj is needed for the signature but we don't need it
-        return _oidc_login_restriction_groups_locked()
+        return os.environ.get("OIDC_LOGIN_RESTRICTION_GROUPS", "")
 
     def validate(self, attrs: dict) -> dict:
         attrs = super().validate(attrs)
-
-        if _oidc_login_restriction_groups_locked() and "oidc_login_restriction_groups" in attrs:
-            raise ValidationError(
-                {
-                    "oidc_login_restriction_groups": (
-                        "OIDC login restriction groups is managed by the environment variable "
-                        "OIDC_LOGIN_RESTRICTION_GROUPS and cannot be changed in the settings."
-                    )
-                }
-            )
 
         if self._current_value(attrs, "feature_scancodeio_integration"):
             errors = {
