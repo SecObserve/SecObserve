@@ -16,6 +16,9 @@ from rest_framework.status import (
 from rest_framework.views import exception_handler, set_rollback
 
 from application.access_control.services.current_user import get_current_username
+from application.access_control.services.oidc_login_allowed_groups import (
+    OIDCLoginNotAllowed,
+)
 from application.commons.services.global_request import get_current_request
 from application.commons.services.log_message import format_log_message
 from application.notifications.services.send_notifications_exception import (
@@ -63,6 +66,9 @@ def custom_exception_handler(exc: Exception, context: dict) -> Response:
                 # message in the response.
                 response.data = {}
                 response.data["message"] = format_exception_message(exc)
+                if isinstance(exc, OIDCLoginNotAllowed):
+                    # The frontend needs the code to tell the refusal apart from other 403 responses
+                    response.data["code"] = exc.default_code
             else:
                 # HTTP status code 500 or higher are technical errors.
                 # They get logged but no details are given to the user,

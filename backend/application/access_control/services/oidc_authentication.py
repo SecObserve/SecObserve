@@ -17,7 +17,8 @@ from rest_framework.request import Request
 
 from application.access_control.models import Authorization_Group, User
 from application.access_control.queries.user import get_user_by_username
-from application.access_control.services.oidc_login_restriction import (
+from application.access_control.services.oidc_login_allowed_groups import (
+    OIDCLoginNotAllowed,
     oidc_login_allowed,
 )
 from application.commons.models import Settings
@@ -96,7 +97,7 @@ class OIDCAuthentication(BaseAuthentication):
             if not username:
                 raise AuthenticationFailed("No username found in JWT")
             if not oidc_login_allowed(self._get_groups_from_token(payload)):
-                raise AuthenticationFailed("You are not allowed to log in to this instance")
+                raise OIDCLoginNotAllowed()
             user = get_user_by_username(username)
             if user and user.is_service_account:
                 raise AuthenticationFailed("Service accounts cannot sign in with OpenID Connect")

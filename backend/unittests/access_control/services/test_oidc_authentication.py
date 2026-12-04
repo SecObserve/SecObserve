@@ -12,6 +12,9 @@ from rest_framework.exceptions import AuthenticationFailed
 
 from application.access_control.models import Authorization_Group_Member, User
 from application.access_control.services.oidc_authentication import OIDCAuthentication
+from application.access_control.services.oidc_login_allowed_groups import (
+    OIDCLoginNotAllowed,
+)
 from application.commons.models import Settings
 from unittests.base_test_case import BaseTestCase
 
@@ -113,7 +116,7 @@ class TestOIDCAuthentication(BaseTestCase):
         "os.environ",
         {
             "OIDC_GROUPS": "groups",
-            "OIDC_LOGIN_RESTRICTION_GROUPS": "other_group",
+            "OIDC_LOGIN_ALLOWED_GROUPS": "other_group",
         },
     )
     @patch("application.access_control.services.oidc_authentication.decode")
@@ -142,7 +145,7 @@ class TestOIDCAuthentication(BaseTestCase):
         request = HttpRequest()
         request.META["HTTP_AUTHORIZATION"] = b"Bearer token"
 
-        with self.assertRaises(AuthenticationFailed) as e:
+        with self.assertRaises(OIDCLoginNotAllowed) as e:
             OIDCAuthentication().authenticate(request)
 
         self.assertEqual("You are not allowed to log in to this instance", str(e.exception))
@@ -154,7 +157,7 @@ class TestOIDCAuthentication(BaseTestCase):
         "os.environ",
         {
             "OIDC_GROUPS": "groups",
-            "OIDC_LOGIN_RESTRICTION_GROUPS": "other_group",
+            "OIDC_LOGIN_ALLOWED_GROUPS": "other_group",
         },
     )
     @patch("application.access_control.services.oidc_authentication.decode")
@@ -180,7 +183,7 @@ class TestOIDCAuthentication(BaseTestCase):
         request = HttpRequest()
         request.META["HTTP_AUTHORIZATION"] = b"Bearer token"
 
-        with self.assertRaises(AuthenticationFailed) as e:
+        with self.assertRaises(OIDCLoginNotAllowed) as e:
             OIDCAuthentication().authenticate(request)
 
         self.assertEqual("You are not allowed to log in to this instance", str(e.exception))
@@ -194,7 +197,7 @@ class TestOIDCAuthentication(BaseTestCase):
         "os.environ",
         {
             "OIDC_GROUPS": "groups",
-            "OIDC_LOGIN_RESTRICTION_GROUPS": "allowed_group",
+            "OIDC_LOGIN_ALLOWED_GROUPS": "allowed_group",
         },
     )
     @patch("application.access_control.services.oidc_authentication.decode")

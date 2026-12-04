@@ -39,7 +39,7 @@ A part of the configuration is done with environment variables, which need to be
 | `OIDC_FULL_NAME`       | mandatory   | The claim that contains the full name of the user. |
 | `OIDC_EMAIL`           | mandatory   | The claim that contains the email address of the user. |
 | `OIDC_GROUPS`          | optional    | The claim that contains the groups of the user. |
-| `OIDC_LOGIN_RESTRICTION_GROUPS` | optional | Comma separated list of groups whose members may log in with OpenID Connect, empty means no restriction. See [OpenID Connect authentication](../integrations/oidc_authentication.md#restricting-the-login-to-groups). |
+| `OIDC_LOGIN_ALLOWED_GROUPS` | optional | Comma separated list of groups whose members may log in with OpenID Connect, empty means no restriction. See [OpenID Connect authentication](../integrations/oidc_authentication.md#restricting-the-login-to-groups). |
 | `EMAIL_BACKEND`        | optional    | Django backend used to send email, see [Django settings EMAIL_BACKEND](https://docs.djangoproject.com/en/5.1/ref/settings/#email-backend). Default is `django.core.mail.backends.smtp.EmailBackend`. |
 | `EMAIL_HOST`           | optional    | Host of the SMTP server used to send email notifications. Default is `localhost`. Email notifications are only enabled when `EMAIL_HOST` or `EMAIL_PORT` is set. |
 | `EMAIL_PORT`           | optional    | Port of the SMTP server. Default is `1025`. |
