@@ -170,6 +170,9 @@ class Settings(Model, DirtyFieldsMixin):
         blank=True,
         help_text="Regular expression which branches to exempt from deletion",
     )
+    branch_housekeeping_automatic_scans_keep_active = BooleanField(
+        default=True, help_text="Automatic OSV and VulnerableCode scans keep branches active"
+    )
 
     feature_vex = BooleanField(default=False, help_text="Export and import VEX documents in various formats")
     vex_justification_style = CharField(

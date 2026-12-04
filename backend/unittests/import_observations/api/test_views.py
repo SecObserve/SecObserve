@@ -637,7 +637,7 @@ class TestScan(BaseTestCase):
 
         response = _scan(self.product.pk, None, vulnerablecode=False)
 
-        self.mock_osv.return_value.scan_product.assert_called_once_with(self.product)
+        self.mock_osv.return_value.scan_product.assert_called_once_with(self.product, set_branch_last_import=True)
         self.mock_vulnerablecode.assert_not_called()
         self.assertEqual({"observations_new": 1, "observations_updated": 2, "observations_resolved": 3}, response.data)
 
@@ -647,7 +647,9 @@ class TestScan(BaseTestCase):
 
         response = _scan(self.product.pk, self.branch.pk, vulnerablecode=True)
 
-        self.mock_vulnerablecode.return_value.scan_branch.assert_called_once_with(self.branch)
+        self.mock_vulnerablecode.return_value.scan_branch.assert_called_once_with(
+            self.branch, set_branch_last_import=True
+        )
         self.mock_osv.assert_not_called()
         self.assertEqual(4, response.data["observations_new"])
 
