@@ -205,6 +205,8 @@ ignore_imports = [
     "application.authorization.services.authorization -> application.*.models",
     "application.authorization.services.authorization -> application.core.queries.product_member",
     "application.authorization.services.authorization -> application.core.services.assessment_approver",
+    "application.access_control.api.serializers -> application.core.services.product_invitation",
+    "application.access_control.services.oidc_authentication -> application.core.services.product_invitation",
     "application.commons.api.serializers -> application.core.types",
     "application.commons.models -> application.*.types",
     "application.core.api.serializers_observation -> application.import_observations.types",

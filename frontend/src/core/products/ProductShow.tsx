@@ -77,6 +77,8 @@ import ObservationCreate from "../observations/ObservationCreate";
 import ObservationsEmbeddedList from "../observations/ObservationEmbeddedList";
 import ProductAuthorizationGroupMemberAdd from "../product_authorization_group_members/ProductAuthorizationGroupMemberAdd";
 import ProductAuthorizationGroupMemberEmbeddedList from "../product_authorization_group_members/ProductAuthorizationGroupMemberEmbeddedList";
+import ProductInvitationAdd from "../product_members/ProductInvitationAdd";
+import ProductInvitationEmbeddedList from "../product_members/ProductInvitationEmbeddedList";
 import ProductMemberAdd from "../product_members/ProductMemberAdd";
 import ProductMemberEmbeddedList from "../product_members/ProductMemberEmbeddedList";
 import ServiceCreate from "../services/ServiceCreate";
@@ -307,6 +309,12 @@ const ProductShow = () => {
                                         <ProductMemberAdd id={product.id} />
                                     )}
                                     <ProductMemberEmbeddedList product={product} />
+                                    <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
+                                    <Typography variant="h6">Invitations</Typography>
+                                    {product?.permissions?.includes(PERMISSION_PRODUCT_MEMBER_CREATE) && (
+                                        <ProductInvitationAdd id={product.id} />
+                                    )}
+                                    <ProductInvitationEmbeddedList product={product} />
 
                                     <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
                                     <Typography variant="h6">Authorization group members</Typography>

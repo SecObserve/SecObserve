@@ -48,6 +48,8 @@ import observations from "../observations";
 import ObservationsEmbeddedList from "../observations/ObservationEmbeddedList";
 import ProductAuthorizationGroupMemberAdd from "../product_authorization_group_members/ProductAuthorizationGroupMemberAdd";
 import ProductAuthorizationGroupMemberEmbeddedList from "../product_authorization_group_members/ProductAuthorizationGroupMemberEmbeddedList";
+import ProductInvitationAdd from "../product_members/ProductInvitationAdd";
+import ProductInvitationEmbeddedList from "../product_members/ProductInvitationEmbeddedList";
 import ProductMemberAdd from "../product_members/ProductMemberAdd";
 import ProductMemberEmbeddedList from "../product_members/ProductMemberEmbeddedList";
 import product from "../products";
@@ -157,6 +159,15 @@ const ProductGroupShow = () => {
                                     <ProductMemberAdd id={product_group.id} />
                                 )}
                                 <ProductMemberEmbeddedList product={product_group} />
+
+                                <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
+                                <Typography variant="h6" sx={{ marginBottom: 1 }}>
+                                    Invitations
+                                </Typography>
+                                {product_group?.permissions?.includes(PERMISSION_PRODUCT_MEMBER_CREATE) && (
+                                    <ProductInvitationAdd id={product_group.id} />
+                                )}
+                                <ProductInvitationEmbeddedList product={product_group} />
 
                                 <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
                                 <Typography variant="h6" sx={{ marginBottom: 1 }}>

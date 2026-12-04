@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from application.background_tasks.models import Periodic_Task
 from application.background_tasks.periodic_tasks.core_tasks import (
+    task_expire_invitations,
     task_expire_risk_acceptances,
     task_housekeeping,
 )
@@ -48,3 +49,15 @@ class TestCoreTasks(BaseTestCase):
 
         # Assert
         mock_expire_risk_acceptances.assert_called_once()
+
+    # ---------------------------------------------------------------
+    # task_expire_invitations
+    # ---------------------------------------------------------------
+
+    @patch("application.background_tasks.periodic_tasks.core_tasks.expire_due_invitations")
+    def test_task_expire_invitations(self, mock_expire_due_invitations):
+        # Execute
+        task_expire_invitations()
+
+        # Assert
+        mock_expire_due_invitations.assert_called_once()

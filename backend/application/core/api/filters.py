@@ -29,6 +29,7 @@ from application.core.models import (
     Potential_Duplicate,
     Product,
     Product_Authorization_Group_Member,
+    Product_Invitation,
     Product_Member,
     Service,
 )
@@ -137,6 +138,25 @@ class ProductAuthorizationGroupMemberFilter(FilterSet):
     class Meta:
         model = Product_Authorization_Group_Member
         fields = ["product", "authorization_group", "role"]
+
+
+class ProductInvitationFilter(FilterSet):
+    is_product_group = BooleanFilter(field_name="product__is_product_group")
+
+    ordering = OrderingFilter(
+        # tuple-mapping retains order
+        fields=(
+            ("email", "email"),
+            ("product__name", "product_data.name"),
+            ("role", "role"),
+            ("created", "created"),
+            ("expires_at", "expires_at"),
+        ),
+    )
+
+    class Meta:
+        model = Product_Invitation
+        fields = ["product", "email", "role", "status"]
 
 
 class BranchFilter(FilterSet):
