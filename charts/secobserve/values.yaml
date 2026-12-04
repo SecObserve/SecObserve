@@ -384,7 +384,7 @@ database:
   # @section -- Database
   engine: django.db.backends.postgresql
 
-  # -- database hostname; inferred from the bundled PostgreSQL chart when empty
+  # -- database hostname; inferred from the bundled PostgreSQL database when empty
   # @section -- Database
   host: ""
 
@@ -437,71 +437,65 @@ huey:
     # @section -- Huey
     annotations: {}
 
-## PostgreSQL chart configuration
-## ref: https://github.com/bitnami/charts/blob/main/bitnami/postgresql/values.yaml
-## @param postgresql.enabled Switch to enable or disable the PostgreSQL helm chart
-## @param postgresql.auth.postgresPassword Password for the "postgres" admin user. Ignored if `auth.existingSecret` with key `postgres-password` is provided
-## @param postgresql.auth.username Name for a custom user to create
-## @param postgresql.auth.password Password for the custom user to create
-## @param postgresql.auth.database Name for a custom database to create
-## @param postgresql.auth.existingSecret Name of existing secret to use for PostgreSQL credentials
-## @param postgresql.auth.secretKeys.userPasswordKey Name of key in existing secret to use for PostgreSQL credentials. Only used when `auth.existingSecret` is set.
-## @param postgresql.architecture PostgreSQL architecture (`standalone` or `replication`)
-##
 # @section -- Postgresql
 postgresql:
-  # -- Switch to enable or disable the PostgreSQL helm chart
+  # -- Deploy a single-instance PostgreSQL database with the official `postgres` image. Intended for testing, use an operator like CloudNativePG or a managed database for production.
   # @section -- Postgresql
   enabled: true
 
-  # -- image repository override for the bundled PostgreSQL database
+  # -- Override the name of the PostgreSQL Service, StatefulSet and Secret; defaults to `<release>-postgresql`
+  # @section -- Postgresql
+  fullnameOverride: ""
+
+  # -- PostgreSQL image; the major version must stay the same across upgrades of an existing database
   # @section -- Postgresql
   image:
-    repository: bitnamilegacy/postgresql
-
-  # -- image repository overrides for the volume-permissions init container
-  # @section -- Postgresql
-  volumePermissions:
-    image:
-      repository: bitnamilegacy/os-shell
-
-  # -- image repository overrides for PostgreSQL metrics
-  # @section -- Postgresql
-  metrics:
-    image:
-      repository: bitnamilegacy/postgres-exporter
+    registry: docker.io
+    repository: postgres
+    tag: "18-alpine"
+    digest: ""
+    pullPolicy: IfNotPresent
 
   # -- authentication settings for the bundled PostgreSQL database
   # @section -- Postgresql
   auth:
-    # -- Password for the "postgres" admin user. Ignored if `auth.existingSecret` with key `postgres-password` is provided
-    # @section -- Postgresql
-    postgresPassword: ""
-
-    # -- Name for a custom user to create
+    # -- Name of the database user to create
     # @section -- Postgresql
     username: secobserve
 
-    # -- Password for the custom user to create
+    # -- Password of the database user; generated when empty and no existing Secret is configured
     # @section -- Postgresql
     password: ""
 
-    # -- Name for a custom database to create
+    # -- Name of the database to create
     # @section -- Postgresql
     database: secobserve
 
-    # -- Name of existing secret to use for PostgreSQL credentials
+    # -- Name of an existing Secret with the database password
     # @section -- Postgresql
     existingSecret: ""
 
     secretKeys:
-      # -- Name of key in existing secret to use for PostgreSQL credentials. Only used when `auth.existingSecret` is set.
+      # -- Key of the password in the existing Secret. Only used when `auth.existingSecret` is set.
       # @section -- Postgresql
       userPasswordKey: password
 
-  # -- PostgreSQL architecture (`standalone` or `replication`)
+  # -- Additional arguments for the `postgres` server, e.g. `["-c", "max_connections=200"]`
   # @section -- Postgresql
-  architecture: standalone
+  extraArgs: []
+
+  persistence:
+    # -- Size of the PersistentVolumeClaim for the database
+    # @section -- Postgresql
+    size: 8Gi
+
+    # -- Storage class of the PersistentVolumeClaim; `-` disables dynamic provisioning, empty uses the default class
+    # @section -- Postgresql
+    storageClass: ""
+
+  # -- Resource requests and limits for the PostgreSQL container
+  # @section -- Postgresql
+  resources: {}
 
 dbchecker:
   # -- enable the database readiness init container

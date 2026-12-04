@@ -209,6 +209,8 @@ def file_upload_observations(
             imported_license_components, scanner, vulnerability_check
         )
 
+    _set_branch_last_import(file_upload_parameters.branch)
+
     return (
         numbers_observations[0],
         numbers_observations[1],
@@ -275,6 +277,8 @@ def api_import_observations(
         },
     )
 
+    _set_branch_last_import(api_import_parameters.branch)
+
     return numbers[0], numbers[1], numbers[2]
 
 
@@ -289,6 +293,13 @@ def api_check_connection(
     format_valid, errors, _ = parser_instance.check_connection(api_configuration)
 
     return format_valid, errors
+
+
+def _set_branch_last_import(branch: Optional[Branch]) -> None:
+    if branch:
+        branch.last_import = timezone.now()
+        # The instance was loaded before the long import, saving it would overwrite concurrent changes
+        Branch.objects.filter(pk=branch.pk).update(last_import=branch.last_import)
 
 
 def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
@@ -415,10 +426,6 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
         import_parameters.branch and import_parameters.branch.is_default_branch
     ):
         check_security_gate(import_parameters.product)
-
-    if import_parameters.branch:
-        import_parameters.branch.last_import = timezone.now()
-        import_parameters.branch.save()
 
     push_observations_to_issue_tracker(import_parameters.product, vulnerability_check_observations)
     find_potential_duplicates(import_parameters.product, import_parameters.branch, import_parameters.service)

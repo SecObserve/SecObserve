@@ -23,48 +23,23 @@ If release name contains chart name it will be used as a full name.
 {{- end -}}
 {{- end -}}
 
-{{/*
-Mirror the Bitnami PostgreSQL subchart's fullname logic so the application can
-refer to the generated Service and Secret without hard-coding the release name.
-*/}}
+{{/* Name of the Service, StatefulSet and Secret of the bundled PostgreSQL database. */}}
 {{- define "secobserve.postgresql.fullname" -}}
-{{- $globalFullnameOverride := "" -}}
-{{- with .Values.global -}}
-{{- with .postgresql -}}
-{{- $globalFullnameOverride = default "" .fullnameOverride -}}
-{{- end -}}
-{{- end -}}
-{{- if $globalFullnameOverride -}}
-{{- $globalFullnameOverride | trunc 63 | trimSuffix "-" -}}
-{{- else if .Values.postgresql.fullnameOverride -}}
-{{- .Values.postgresql.fullnameOverride | trunc 63 | trimSuffix "-" -}}
-{{- else -}}
-{{- $name := default "postgresql" .Values.postgresql.nameOverride -}}
-{{- $releaseName := regexReplaceAll "(-?[^a-z\\d\\-])+-?" (lower .Release.Name) "-" -}}
-{{- if contains $name $releaseName -}}
-{{- $releaseName | trunc 63 | trimSuffix "-" -}}
-{{- else -}}
-{{- printf "%s-%s" $releaseName $name | trunc 63 | trimSuffix "-" -}}
-{{- end -}}
-{{- end -}}
+{{- default (printf "%s-postgresql" .Release.Name) .Values.postgresql.fullnameOverride | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
-{{/* Return the PostgreSQL primary Service name. */}}
-{{- define "secobserve.postgresql.primaryFullname" -}}
-{{- $fullname := include "secobserve.postgresql.fullname" . -}}
-{{- if eq .Values.postgresql.architecture "replication" -}}
-{{- printf "%s-%s" $fullname (default "primary" .Values.postgresql.primary.name) | trunc 63 | trimSuffix "-" -}}
-{{- else -}}
-{{- $fullname -}}
-{{- end -}}
+{{/* Selector labels of the bundled PostgreSQL database, distinct from the application's selector labels. */}}
+{{- define "secobserve.postgresql.selectorLabels" -}}
+app.kubernetes.io/name: postgresql
+app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
-{{/* Return the configured database host or the bundled PostgreSQL primary Service. */}}
+{{/* Return the configured database host or the bundled PostgreSQL Service. */}}
 {{- define "secobserve.databaseHost" -}}
 {{- if .Values.database.host -}}
 {{- .Values.database.host -}}
 {{- else if .Values.postgresql.enabled -}}
-{{- include "secobserve.postgresql.primaryFullname" . -}}
+{{- include "secobserve.postgresql.fullname" . -}}
 {{- else -}}
 {{- required "database.host is required when postgresql.enabled is false" .Values.database.host -}}
 {{- end -}}

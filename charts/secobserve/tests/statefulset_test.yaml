@@ -58,14 +58,6 @@ tests:
           path: spec.template.spec.containers[1].env[8].valueFrom.secretKeyRef.name
           value: shared-secobserve-secrets
 
-  - it: uses the PostgreSQL primary service in replication mode
-    set:
-      postgresql.architecture: replication
-    asserts:
-      - equal:
-          path: spec.template.spec.containers[1].env[2].value
-          value: test-release-postgresql-primary
-
   - it: uses the configured PostgreSQL existing Secret and key
     set:
       postgresql.auth.existingSecret: external-db

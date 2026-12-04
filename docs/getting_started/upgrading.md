@@ -10,6 +10,12 @@
 
 * There will be specific upgrade instructions if necessary, e.g. when there are new configuration parameters.
 
+## Release 1.68.0
+
+**Notable changes**
+
+* The conversion of product descriptions from HTML to Markdown, introduced with release 1.34.0, has been removed. Installations with a release older than 1.34.0 must first upgrade to a release between 1.34.0 and 1.67.0, otherwise their product descriptions stay in HTML.
+
 ## Release 1.67.0
 
 **Security notice**

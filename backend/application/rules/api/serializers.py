@@ -11,6 +11,7 @@ from rest_framework.serializers import (
     ValidationError,
 )
 
+from application.commons.api.serializers import validate_regex
 from application.commons.services.functions import validate_vex_remediations
 from application.core.api.serializers_observation import ObservationListSerializer
 from application.core.api.serializers_product import NestedProductSerializer
@@ -22,6 +23,26 @@ from application.notifications.services.webhook_events import emit_rule_event
 from application.notifications.types import Webhook_Event_Type
 from application.rules.models import Rule
 from application.rules.types import Rule_Status, Rule_Type
+
+# Fields the rule engine matches as regular expressions
+REGEX_FIELDS = [
+    "title",
+    "description_observation",
+    "origin_component_name_version",
+    "origin_component_purl",
+    "origin_docker_image_name_tag",
+    "origin_endpoint_url",
+    "origin_service_name",
+    "origin_source_file",
+    "origin_cloud_qualified_resource",
+    "origin_kubernetes_qualified_resource",
+]
+
+
+def _validate_regex_fields(attrs: dict) -> None:
+    for field in REGEX_FIELDS:
+        if attrs.get(field):
+            validate_regex(attrs[field], field)
 
 
 def _emit_approval_requested(rule: Rule) -> None:
@@ -66,6 +87,8 @@ class GeneralRuleSerializer(ModelSerializer):
     def validate(self, attrs: dict) -> dict:
         if attrs.get("type") == Rule_Type.RULE_TYPE_REGO and not attrs.get("rego_module"):
             raise ValidationError("Rego module must be set")
+
+        _validate_regex_fields(attrs)
 
         return super().validate(attrs)
 
@@ -123,6 +146,8 @@ class ProductRuleSerializer(ModelSerializer):
     def validate(self, attrs: dict) -> dict:
         if attrs.get("type") == Rule_Type.RULE_TYPE_REGO and not attrs.get("rego_module"):
             raise ValidationError("Rego module must be set")
+
+        _validate_regex_fields(attrs)
 
         return super().validate(attrs)
 

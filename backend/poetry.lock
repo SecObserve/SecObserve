@@ -851,26 +851,26 @@ files = [
 
 [[package]]
 name = "cyclonedx-python-lib"
-version = "11.12.0"
+version = "11.13.0"
 description = "Python library for CycloneDX"
 optional = false
-python-versions = "<4.0,>=3.9"
+python-versions = "<4,>=3.9"
 groups = ["main"]
 files = [
-    {file = "cyclonedx_python_lib-11.12.0-py3-none-any.whl", hash = "sha256:0e807521a921a5c3cb8ce1153f8a61d29eedfe76a46aac2796b7c6b573391a54"},
-    {file = "cyclonedx_python_lib-11.12.0.tar.gz", hash = "sha256:16767c4039de90c04e9f03348f8f0ed4b8ff842eaa7eefcad3a95685f970dacf"},
+    {file = "cyclonedx_python_lib-11.13.0-py3-none-any.whl", hash = "sha256:e0aaeb8c9c2303af93764cefb4bc7b845ab77673540e7aaa6a650e43733ad7a7"},
+    {file = "cyclonedx_python_lib-11.13.0.tar.gz", hash = "sha256:f347c0499befdef9f8265fecc796907c1cbe211bd7d94f576e1596a70d040c36"},
 ]
 
 [package.dependencies]
 license-expression = ">=30,<31"
 packageurl-python = ">=0.11,<2"
-py-serializable = ">=2.1.0,<3.0.0"
-sortedcontainers = ">=2.4.0,<3.0.0"
-typing_extensions = {version = ">=4.6,<5.0", markers = "python_version < \"3.13\""}
+py-serializable = ">=2.1.0,<3"
+sortedcontainers = ">=2.4.0,<3"
+typing_extensions = {version = ">=4.6,<5", markers = "python_version < \"3.13\""}
 
 [package.extras]
-json-validation = ["jsonschema[format-nongpl] (>=4.25,<5.0)", "referencing (>=0.28.4)"]
-validation = ["jsonschema[format-nongpl] (>=4.25,<5.0)", "lxml (>=4,<7)", "referencing (>=0.28.4)"]
+json-validation = ["jsonschema[format-nongpl] (>=4.25,<5)", "referencing (>=0.28.4)"]
+validation = ["jsonschema[format-nongpl] (>=4.25,<5)", "lxml (>=4,<7)", "referencing (>=0.28.4)"]
 xml-validation = ["lxml (>=4,<7)"]
 
 [[package]]
@@ -1478,22 +1478,6 @@ http2 = ["h2 (>=4.4.1)"]
 setproctitle = ["setproctitle"]
 testing = ["coverage", "gevent (>=24.10.1)", "h2 (>=4.4.1)", "httpx[http2] (>=0.23.0)", "inotify (>=0.2.10) ; sys_platform == \"linux\"", "packaging", "pytest (>=9.0.3)", "pytest-asyncio", "pytest-cov", "uvloop (>=0.19.0) ; platform_python_implementation != \"PyPy\""]
 tornado = ["tornado (>=6.5.7)"]
-
-[[package]]
-name = "html-to-markdown"
-version = "3.23.3"
-description = "High-performance HTML to Markdown converter"
-optional = false
-python-versions = ">=3.11"
-groups = ["main"]
-files = [
-    {file = "html_to_markdown-3.23.3-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:58da7e982e459198852b2a543648fd96f4e361b08bfcc29ca8aa53f40fcee99c"},
-    {file = "html_to_markdown-3.23.3-cp311-abi3-macosx_15_0_x86_64.whl", hash = "sha256:77ebb14f2d1605cd6459e841ec0809415f5618f71524683a7ec205aee972e4f8"},
-    {file = "html_to_markdown-3.23.3-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:5381be4f0489ab517b428378e22db5094161ddec35c75f0b6ef82a0e3a36ed3d"},
-    {file = "html_to_markdown-3.23.3-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:d42b70e8777fe3e770d085bcfe5fc56ef18ceaef843442d396b8fa7c3b78eae4"},
-    {file = "html_to_markdown-3.23.3-cp311-abi3-win_amd64.whl", hash = "sha256:e88a631303f74513868544911d713affb1f38f63e2f1f5c7b5a1c86a513052ce"},
-    {file = "html_to_markdown-3.23.3.tar.gz", hash = "sha256:e745dd5383219d4032d4e2624886561e8f424942c399805e322979c31915ac2f"},
-]
 
 [[package]]
 name = "huey"
@@ -3509,14 +3493,14 @@ doc = ["Sphinx", "sphinx-rtd-theme"]
 
 [[package]]
 name = "semver"
-version = "3.1.2"
+version = "3.2.0"
 description = "Python helper for Semantic Versioning (https://semver.org)"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "semver-3.1.2-py3-none-any.whl", hash = "sha256:45d107c3fa880910441dfab9d555046cba2829a25feeadfe4a1566439635c510"},
-    {file = "semver-3.1.2.tar.gz", hash = "sha256:bea193552413194252d33ff26ce0962b76669bd1c6fb17e8e203ac37f072feaf"},
+    {file = "semver-3.2.0-py3-none-any.whl", hash = "sha256:7a90434311f2d9914b1902490439d2c37b9477cd27958ff5f67021afa3e5db0b"},
+    {file = "semver-3.2.0.tar.gz", hash = "sha256:adf2c822d2d8908a1dce0121da7da6511851fbd33080e61da8d2ba1e0677e8f3"},
 ]
 
 [package.extras]
@@ -4028,4 +4012,4 @@ unittests = ["coverage", "django-coverage-plugin", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "7203f79e9b468fffbc01323c55128f5de06d51760cf3f45c66a3aa4c5261727e"
+content-hash = "cc2dfa49c968acacbd58731f3c466266346816b9104027310bc528f96549a382"

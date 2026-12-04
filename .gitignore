@@ -35,3 +35,4 @@ openspec/
 kind/
 docker-compose/docker-compose-dev-kind.yaml
 bin/kind_dev.sh
+local.yaml

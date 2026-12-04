@@ -138,7 +138,7 @@ class CycloneDXParser(BaseParser, BaseFileParser):
         license_component.unsaved_evidences.append(evidence)
 
     def _get_components(self, data: dict) -> dict[str, Component]:
-        components_dict = {}
+        components_dict: dict[str, Component] = {}
         components_list: list[Component] = []
 
         root_components = self._get_root_component_with_subs(data)
@@ -150,7 +150,8 @@ class CycloneDXParser(BaseParser, BaseFileParser):
             components_list.extend(components)
 
         for component in components_list:
-            components_dict[component.bom_ref] = component
+            # bom-ref is optional, components without one are still needed for the license list
+            components_dict[component.bom_ref or f"__no_bom_ref_{len(components_dict)}"] = component
 
         return components_dict
 
@@ -162,50 +163,31 @@ class CycloneDXParser(BaseParser, BaseFileParser):
         return self._get_sbom_component_with_subs(metadata_component)
 
     def _get_sbom_component_with_subs(self, component_data: dict[str, Any]) -> list[Component]:
-        components: list[Component] = []
-        component = self._get_component(component_data)
-        if component:
-            components.append(component)
+        components: list[Component] = [self._get_component(component_data)]
 
         for sub_component in component_data.get("components") or []:
             components.extend(self._get_sbom_component_with_subs(sub_component))
 
         return components
 
-    def _get_component(self, component_data: dict[str, Any]) -> Optional[Component]:
-
-        bom_ref = component_data.get("bom-ref")
-        if not bom_ref:
-            return None
+    def _get_component(self, component_data: dict[str, Any]) -> Component:
+        bom_ref = component_data.get("bom-ref") or ""
 
         declared_licenses: list[str] = []
         concluded_licenses: list[str] = []
-        licenses = component_data.get("licenses") or []
-        if licenses and licenses[0].get("expression"):
-            acknowledgement = licenses[0].get("acknowledgement")
-            if acknowledgement == "concluded":
-                concluded_licenses.append(licenses[0].get("expression"))
-            else:
-                declared_licenses.append(licenses[0].get("expression"))
-        else:
-            for my_license in licenses:
-                license_data = my_license.get("license") or {}
-                component_license = license_data.get("id")
-                if not component_license:
-                    component_license = license_data.get("name")
-                if not component_license:
-                    continue
+        # CycloneDX 1.7 allows any mix of license objects and expressions in one list
+        for my_license in component_data.get("licenses") or []:
+            license_data = my_license if my_license.get("expression") else my_license.get("license") or {}
+            component_license = license_data.get("expression") or license_data.get("id") or license_data.get("name")
+            if not component_license:
+                continue
 
-                acknowledgement = license_data.get("acknowledgement")
-                if acknowledgement == "concluded":
-                    if component_license and component_license not in concluded_licenses:
-                        concluded_licenses.append(component_license)
-                else:
-                    if component_license and component_license not in declared_licenses:
-                        declared_licenses.append(component_license)
+            target = concluded_licenses if license_data.get("acknowledgement") == "concluded" else declared_licenses
+            if component_license not in target:
+                target.append(component_license)
 
         bom_link = ""
-        if self.metadata.serial_number:
+        if self.metadata.serial_number and bom_ref:
             bom_link = f"urn:cdx:{self.metadata.serial_number}/{str(self.metadata.version)}#{bom_ref}"
 
         return Component(
@@ -247,6 +229,8 @@ class CycloneDXParser(BaseParser, BaseFileParser):
 
         for vulnerability in data.get("vulnerabilities") or []:
             vulnerability_id = vulnerability.get("id")
+            if not vulnerability_id:
+                continue
             cvss3_score, cvss3_vector = self._get_cvss(vulnerability, 3)
             cvss4_score, cvss4_vector = self._get_cvss(vulnerability, 4)
             severity = ""
@@ -260,6 +244,8 @@ class CycloneDXParser(BaseParser, BaseFileParser):
             recommendation = vulnerability.get("recommendation")
             for affected in vulnerability.get("affects") or []:
                 ref = affected.get("ref")
+                if ref and self.metadata.serial_number and ref.startswith(f"urn:cdx:{self.metadata.serial_number}/"):
+                    ref = ref.split("#", 1)[-1]
                 if ref:
                     component = self.components.get(ref)
                     if component:
@@ -374,7 +360,13 @@ class CycloneDXParser(BaseParser, BaseFileParser):
                     current_cvss_score = rating.get("score") or 0
                     if current_cvss_score > cvss_score:
                         cvss_score = current_cvss_score
-                        cvss_vector = str(rating.get("vector"))
+                        cvss_vector = rating.get("vector") or ""
+                        if version == 3 and cvss_vector and not cvss_vector.startswith("CVSS:"):
+                            # "CVSSv3" is 3.0 in the spec, "CVSSv30" is used by JFrog Xray
+                            prefix = "CVSS:3.0/" if method.lower() in ("cvssv3", "cvssv30") else "CVSS:3.1/"
+                            cvss_vector = prefix + cvss_vector
+                        elif version == 4 and cvss_vector and not cvss_vector.startswith("CVSS:"):
+                            cvss_vector = "CVSS:4.0/" + cvss_vector
             if cvss_score > 0:
                 return cvss_score, cvss_vector
         return None, ""
@@ -386,8 +378,10 @@ class CycloneDXParser(BaseParser, BaseFileParser):
         if ratings:
             for rating in ratings:
                 severity = (rating.get("severity") or Severity.SEVERITY_UNKNOWN).capitalize()
-                numerical_severity = Severity.NUMERICAL_SEVERITIES.get(severity, 99)
-                if numerical_severity < current_numerical_severity:
+                if severity == "Info":
+                    severity = Severity.SEVERITY_NONE
+                numerical_severity = Severity.NUMERICAL_SEVERITIES.get(severity)
+                if numerical_severity and numerical_severity < current_numerical_severity:
                     current_severity = severity
                     current_numerical_severity = numerical_severity
         return current_severity
