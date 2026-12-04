@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("commons", "0033_settings_feature_audit_trail"),
+        ("commons", "0035_settings_rule_refresh_cycle_days"),
     ]
 
     operations = [
