@@ -66,18 +66,23 @@ class TestEpssTasks(BaseTestCase):
         mock_import_epss.return_value = "Imported 4 EPSS scores."
         mock_epss_apply_observations.return_value = (2, [1, 2])
         mock_import_cvss_bt.return_value = ("cvss-bt done", [2, 3])
-        mock_apply_rules.return_value = EvaluationResult(observations_processed=3, observations_changed=1)
+        mock_apply_rules.return_value = EvaluationResult(
+            observations_processed=1500,
+            observations_changed=12,
+            observations_changed_data=100,
+            observations_refresh_cycle=1400,
+        )
 
         task_import_epss()
 
         mock_epss_apply_observations.assert_called_once_with(Settings.load().apply_rules_epss_step)
-        mock_apply_rules.assert_called_once_with({1, 2, 3})
+        mock_apply_rules.assert_called_once_with({1, 2, 3}, Settings.load().rule_refresh_cycle_days)
         periodic_task = Periodic_Task.objects.get(task="Import EPSS and cvss-bt")
         self.assertEqual(
             "Imported 4 EPSS scores.\n"
             "Applied EPSS scores to 2 observations.\n"
             "cvss-bt done\n"
-            "Rules applied to 3 observations, 1 changed.",
+            "Rules applied to 1500 observations (100 with changed data, 1400 in the refresh cycle), 12 changed.",
             periodic_task.message,
         )
 
@@ -98,7 +103,7 @@ class TestEpssTasks(BaseTestCase):
             task_import_epss.call_local()
 
         self.assertEqual("down", str(context.exception))
-        mock_apply_rules.assert_called_once_with({1, 2})
+        mock_apply_rules.assert_called_once_with({1, 2}, Settings.load().rule_refresh_cycle_days)
         periodic_task = Periodic_Task.objects.get(task="Import EPSS and cvss-bt")
         self.assertEqual(Status.STATUS_FAILURE, periodic_task.status)
         self.assertEqual("down", periodic_task.message)
@@ -124,3 +129,26 @@ class TestEpssTasks(BaseTestCase):
             "Imported 4 EPSS scores.\nApplied EPSS scores to 2 observations.\ncvss-bt done",
             periodic_task.message,
         )
+
+    @patch("application.background_tasks.periodic_tasks.epss_tasks.apply_rules_to_enriched_observations")
+    @patch("application.background_tasks.periodic_tasks.epss_tasks.import_cvss_bt")
+    @patch("application.background_tasks.periodic_tasks.epss_tasks.epss_apply_observations")
+    @patch("application.background_tasks.periodic_tasks.epss_tasks.import_epss")
+    def test_task_import_epss_without_refresh_cycle(
+        self, mock_import_epss, mock_epss_apply_observations, mock_import_cvss_bt, mock_apply_rules
+    ):
+        self._enable_rule_pass()
+        settings = Settings.load()
+        settings.rule_refresh_cycle_days = 0
+        settings.save()
+        mock_import_epss.return_value = "Imported 4 EPSS scores."
+        mock_epss_apply_observations.return_value = (2, [1, 2])
+        mock_import_cvss_bt.return_value = ("cvss-bt done", [2, 3])
+        mock_apply_rules.return_value = EvaluationResult(observations_processed=3, observations_changed=1)
+
+        task_import_epss()
+
+        mock_apply_rules.assert_called_once_with({1, 2, 3}, 0)
+        periodic_task = Periodic_Task.objects.get(task="Import EPSS and cvss-bt")
+        self.assertIn("Rules applied to 3 observations, 1 changed.", periodic_task.message)
+        self.assertNotIn("in the refresh cycle", periodic_task.message)
