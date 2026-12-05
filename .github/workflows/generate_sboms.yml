@@ -39,7 +39,7 @@ jobs:
           wget --no-verbose https://github.com/CycloneDX/cyclonedx-cli/releases/download/v"$CYCLONE_DX_CLI_VERSION"/cyclonedx-linux-x64
           cp cyclonedx-linux-x64 /usr/local/bin/cyclonedx
           chmod +x /usr/local/bin/cyclonedx
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v"$TRIVY_VERSION"
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/v"$TRIVY_VERSION"/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v"$TRIVY_VERSION"
       - 
         name: Generate SBOM for backend application
         env:

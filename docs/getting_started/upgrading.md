@@ -15,6 +15,7 @@
 **Notable changes**
 
 * The conversion of product descriptions from HTML to Markdown, introduced with release 1.34.0, has been removed. Installations with a release older than 1.34.0 must first upgrade to a release between 1.34.0 and 1.67.0, otherwise their product descriptions stay in HTML.
+* The Helm chart replaces Bitnami's legacy PostgreSQL chart with the official `postgres` image. An existing bundled database has to be migrated with a dump and restore, see [Upgrading from chart version 1.x](installation.md#database).
 
 ## Release 1.67.0
 

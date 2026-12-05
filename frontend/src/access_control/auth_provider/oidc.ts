@@ -5,6 +5,13 @@ import { HttpError } from "react-admin";
 const REFRESH_MARGIN_SECONDS = 60;
 const REFRESH_LOCK_NAME = "secobserve-oidc-refresh";
 
+/** Code of the backend's answer when the user is not a member of the groups allowed to log in. */
+export const OIDC_CODE_LOGIN_NOT_ALLOWED = "oidc_login_not_allowed";
+/** Key of the sessionStorage entry with the message the login page shows. */
+export const OIDC_LOGIN_ERROR = "oidc_login_error";
+/** Key of the sessionStorage entry that makes the next sign-in ask for credentials after a refusal. */
+export const OIDC_LOGIN_REFUSED = "oidc_login_refused";
+
 const oidcConfig = {
     userStore: new WebStorageStateStore({ store: window.localStorage }),
     authority: window.__RUNTIME_CONFIG__.OIDC_AUTHORITY,
@@ -38,6 +45,7 @@ userManager.events.addAccessTokenExpiring(() => {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const onSigninCallback = (_user: User | void): void => {
     userManager.clearStaleState();
+    sessionStorage.removeItem(OIDC_LOGIN_REFUSED);
     const last_location = localStorage.getItem("last_location");
     if (last_location) {
         localStorage.removeItem("last_location");
@@ -199,6 +207,22 @@ export const updateRefreshToken = async (): Promise<void> => {
 };
 
 /**
+ * Ends the session of a user who is not allowed to log in and shows the login page with the backend's message.
+ * Signing in again would not help, the OIDC provider would send the same user back in an endless loop.
+ * The session at the OIDC provider is kept, so the user is not signed out of other applications.
+ */
+async function sign_out_refused_user(message: string): Promise<never> {
+    sessionStorage.setItem(OIDC_LOGIN_ERROR, message);
+    sessionStorage.setItem(OIDC_LOGIN_REFUSED, "true");
+    localStorage.removeItem("user");
+    localStorage.removeItem("notification_count");
+    await userManager.removeUser();
+    window.location.replace("/#/login");
+    // The page is replaced, the request must neither succeed nor fail
+    return new Promise<never>(() => undefined);
+}
+
+/**
  * Executes an API request with the OIDC id token. If the backend rejects the token,
  * the tokens are renewed and the request is executed once more.
  */
@@ -208,6 +232,9 @@ export async function oidc_request_with_retry<T>(request: () => Promise<T>): Pro
     try {
         return await request();
     } catch (error) {
+        if (error instanceof HttpError && error.status === 403 && error.body?.code === OIDC_CODE_LOGIN_NOT_ALLOWED) {
+            return sign_out_refused_user(error.message);
+        }
         if (!(error instanceof HttpError) || error.status !== 401) {
             throw error;
         }

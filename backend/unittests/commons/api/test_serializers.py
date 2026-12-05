@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from rest_framework.exceptions import ValidationError
 
 from application.commons.api.serializers import SettingsSerializer
@@ -192,3 +194,11 @@ class TestSettingsSerializer(BaseTestCase):
 
         self.assertFalse(serializer.is_valid())
         self.assertIn("not a valid regular expression", str(serializer.errors["branch_housekeeping_exempt_branches"]))
+
+    @patch.dict("os.environ", {"OIDC_LOGIN_ALLOWED_GROUPS": "group_1,group_2"})
+    def test_oidc_login_allowed_groups_from_environment(self):
+        serializer = SettingsSerializer(Settings(), data={"oidc_login_allowed_groups": "other"}, partial=True)
+
+        self.assertTrue(serializer.is_valid())
+        self.assertNotIn("oidc_login_allowed_groups", serializer.validated_data)
+        self.assertEqual("group_1,group_2", SettingsSerializer(Settings()).data["oidc_login_allowed_groups"])
