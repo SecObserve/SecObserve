@@ -8,7 +8,8 @@ ARG BUILD_ENVIRONMENT=prod
 # Install packages
 # kics-scan ignore-block
 # versions of dependencies from distribution are ok
-RUN apk add --no-cache --virtual .build-deps \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache --virtual .build-deps \
     ca-certificates gcc libffi-dev linux-headers mariadb-dev musl-dev postgresql-dev
 
 # install dependencies with poetry

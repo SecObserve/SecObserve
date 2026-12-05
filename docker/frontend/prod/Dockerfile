@@ -54,7 +54,7 @@ LABEL org.opencontainers.image.vendor="SecObserve"
 LABEL org.opencontainers.image.version=${VERSION}
 
 # nginx is excluded, plain apk upgrade would replace nginx.org's build with Alpine's nginx package
-RUN apk upgrade --no-cache $(apk info | grep -vx nginx) && \
+RUN apk upgrade --no-cache --ignore nginx && \
     addgroup -g 1001 -S ${group} && \
     adduser -u 1001 -S ${user} -G ${group} && \
     chown -R ${user}:${group} /usr/share/nginx/html && \
