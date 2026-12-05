@@ -3,11 +3,34 @@ from typing import Optional
 from application.access_control.models import User
 from application.access_control.services.current_user import get_current_user
 from application.authorization.services.roles_permissions import Roles
-from application.core.models import Product, Product_Authorization_Group_Member
+from application.core.models import (
+    Product,
+    Product_Authorization_Group_Member,
+    Product_Member,
+)
 from application.core.queries.product_member import (
     get_highest_role_of_product_authorization_group_members_for_user,
     get_product_member,
 )
+
+
+def sync_designated_approver_memberships(product: Product) -> None:
+    """Ensure that designated assessment approvers are members with at least the Writer role.
+
+    Users in ``product.assessment_approvers`` without a ``Product_Member`` row and authorization
+    groups in ``product.assessment_approver_authorization_groups`` without a
+    ``Product_Authorization_Group_Member`` row are added as members with ``Roles.Writer``
+    (the minimum role that makes an approval meaningful). Existing membership rows are never
+    modified, and removing a designation does not remove a membership. Only the product itself
+    is processed, not the product group's children.
+    """
+    for user in product.assessment_approvers.all():
+        Product_Member.objects.get_or_create(product=product, user=user, defaults={"role": Roles.Writer})
+
+    for authorization_group in product.assessment_approver_authorization_groups.all():
+        Product_Authorization_Group_Member.objects.get_or_create(
+            product=product, authorization_group=authorization_group, defaults={"role": Roles.Writer}
+        )
 
 
 def get_effective_assessment_approvers(product: Product) -> tuple[set[int], set[int]]:

@@ -30,6 +30,7 @@ from application.core.models import (
     Observation_Log,
     Product,
     Product_Authorization_Group_Member,
+    Product_Member,
     Service,
 )
 from application.core.types import Assessment_Status, Severity, Status
@@ -232,6 +233,7 @@ class TestBranchSerializer(BaseTestCase):
         )
 
     def test_validate_rejects_reader_designated_approver_group(self):
+        # The sync adds missing members as Writer but never raises an existing role
         product = Product.objects.create(name="product")
         authorization_group = Authorization_Group.objects.create(name="reader_approver_group")
         Product_Authorization_Group_Member.objects.create(
@@ -239,8 +241,28 @@ class TestBranchSerializer(BaseTestCase):
         )
         product_serializer = ProductSerializer(product)
 
-        with self.assertRaises(ValidationError):
+        with self.assertRaisesRegex(ValidationError, "reader_approver_group"):
             product_serializer.validate({"assessment_approver_authorization_groups": [authorization_group]})
+
+    def test_validate_rejects_reader_designated_approver_user(self):
+        product = Product.objects.create(name="product_reader_approver_user")
+        user = User.objects.create(username="reader_approver@example.com", full_name="Reader Approver")
+        Product_Member.objects.create(product=product, user=user, role=Roles.Reader)
+        product_serializer = ProductSerializer(product)
+
+        with self.assertRaisesRegex(ValidationError, "Reader Approver"):
+            product_serializer.validate({"assessment_approvers": [user]})
+
+    def test_validate_allows_reader_approver_user_with_writer_product_group(self):
+        product_group = Product.objects.create(name="group_writer_approver", is_product_group=True)
+        product = Product.objects.create(name="product_group_writer_approver", product_group=product_group)
+        user = User.objects.create(username="group_writer_approver@example.com")
+        Product_Member.objects.create(product=product, user=user, role=Roles.Reader)
+        Product_Member.objects.create(product=product_group, user=user, role=Roles.Writer)
+        product_serializer = ProductSerializer(product)
+        attrs = {"assessment_approvers": [user]}
+
+        self.assertEqual(attrs, product_serializer.validate(attrs))
 
     def test_validate_allows_writer_designated_approver_group(self):
         product = Product.objects.create(name="product")
@@ -252,6 +274,57 @@ class TestBranchSerializer(BaseTestCase):
         attrs = {"assessment_approver_authorization_groups": [authorization_group]}
 
         self.assertEqual(attrs, product_serializer.validate(attrs))
+
+    def test_create_product_with_nonmember_approver_group(self):
+        authorization_group = Authorization_Group.objects.create(name="nonmember_approver_group")
+
+        product = ProductSerializer().create(
+            validated_data={
+                "name": "product_nonmember_approver_group",
+                "assessment_approver_authorization_groups": [authorization_group],
+            }
+        )
+
+        product.refresh_from_db()
+        self.assertEqual([authorization_group], list(product.assessment_approver_authorization_groups.all()))
+        product_authorization_group_member = Product_Authorization_Group_Member.objects.get(
+            product=product, authorization_group=authorization_group
+        )
+        self.assertEqual(Roles.Writer, product_authorization_group_member.role)
+
+    def test_create_product_with_designated_approver_user(self):
+        user = User.objects.create(username="product_approver@example.com")
+
+        product = ProductSerializer().create(
+            validated_data={"name": "product_designated_approver", "assessment_approvers": [user]}
+        )
+
+        product.refresh_from_db()
+        self.assertEqual([user], list(product.assessment_approvers.all()))
+        product_member = Product_Member.objects.get(product=product, user=user)
+        self.assertEqual(Roles.Writer, product_member.role)
+
+    def test_update_product_designates_approver_user(self):
+        product = Product.objects.create(name="product_update_designation")
+        user = User.objects.create(username="update_approver@example.com")
+
+        ProductSerializer().update(product, {"assessment_approvers": [user]})
+
+        product.refresh_from_db()
+        self.assertEqual([user], list(product.assessment_approvers.all()))
+        product_member = Product_Member.objects.get(product=product, user=user)
+        self.assertEqual(Roles.Writer, product_member.role)
+
+    def test_update_product_group_designates_approver_user(self):
+        product_group = Product.objects.create(name="product_group_update_designation", is_product_group=True)
+        user = User.objects.create(username="product_group_approver@example.com")
+
+        ProductGroupSerializer().update(product_group, {"assessment_approvers": [user]})
+
+        product_group.refresh_from_db()
+        self.assertEqual([user], list(product_group.assessment_approvers.all()))
+        product_member = Product_Member.objects.get(product=product_group, user=user)
+        self.assertEqual(Roles.Writer, product_member.role)
 
     @patch("application.core.api.serializers_product.get_product_member")
     def test_validate_security_gate_active_empty(self, mock_product_member):
