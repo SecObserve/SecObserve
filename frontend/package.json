@@ -31,7 +31,7 @@
         "ra-ui-materialui": "5.15.7",
         "react": "19.3.1",
         "react-admin": "5.15.7",
-        "react-chartjs-2": "5.3.1",
+        "react-chartjs-2": "6.0.0",
         "react-dom": "19.3.1",
         "react-is": "19.3.1",
         "react-oidc-context": "3.3.1",
