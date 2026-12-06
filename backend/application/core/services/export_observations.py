@@ -10,6 +10,7 @@ from application.commons.services.export import (
     csv_response,
     export_excel_columns,
     frontend_url,
+    select_columns,
 )
 from application.commons.services.functions import get_base_url_frontend
 from application.core.models import Observation, Observation_Log, Product
@@ -132,23 +133,25 @@ COLUMNS.sort(key=lambda column: column.header.casefold())
 EXCLUDED_FIELDS = ["identity_hash", "origin_component"]
 
 
-def export_observations_excel(observations: QuerySet) -> Workbook:
-    return export_excel_columns(_get_rows(observations), "Observations", COLUMNS)
+def export_observations_excel(observations: QuerySet, fields: Optional[list[str]] = None) -> Workbook:
+    columns = select_columns(COLUMNS, fields)
+    return export_excel_columns(_get_rows(observations, columns), "Observations", columns)
 
 
 def export_observations_excel_for_product(product: Product, status: Optional[list[str]]) -> Workbook:
     return export_observations_excel(_get_observations(product, status))
 
 
-def export_observations_csv(observations: QuerySet) -> FileResponse:
-    return csv_response(_get_rows(observations), COLUMNS, "observations.csv")
+def export_observations_csv(observations: QuerySet, fields: Optional[list[str]] = None) -> FileResponse:
+    columns = select_columns(COLUMNS, fields)
+    return csv_response(_get_rows(observations, columns), columns, "observations.csv")
 
 
 def export_observations_csv_for_product(product: Product, status: Optional[list[str]]) -> FileResponse:
     return export_observations_csv(_get_observations(product, status))
 
 
-def _get_rows(observations: QuerySet) -> Iterator[tuple]:
+def _get_rows(observations: QuerySet, columns: list[ExportColumn]) -> Iterator[tuple]:
     base_url_frontend = get_base_url_frontend()
     observations = observations.annotate(
         observation_log_comment=_newest_comment(),
@@ -156,7 +159,7 @@ def _get_rows(observations: QuerySet) -> Iterator[tuple]:
         product_url=frontend_url(base_url_frontend, "products", "product_id"),
     )
     # One query with joins instead of loading the related objects row by row
-    return observations.values_list(*[column.field for column in COLUMNS]).iterator(chunk_size=2000)
+    return observations.values_list(*[column.field for column in columns]).iterator(chunk_size=2000)
 
 
 def _newest_comment() -> Subquery:

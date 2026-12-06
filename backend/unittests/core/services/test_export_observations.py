@@ -177,6 +177,32 @@ class TestExportObservations(BaseTestCase):
         self.assertEqual(HEADERS, rows[0])
         self.assertEqual(4, len(rows))
 
+    def test_csv_columns(self):
+        response = export_observations_csv(
+            Observation.objects.filter(pk=self.observation_low.pk), ["title", "current_severity"]
+        )
+
+        self.assertEqual([["Title", "Current severity"], ["a low", "Low"]], self._csv_rows(response))
+
+    @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
+    def test_api_export_csv_current_view_columns(self, mock_authenticate):
+        mock_authenticate.return_value = User.objects.create(username="admin_export", is_superuser=True), None
+
+        response = APIClient().get(
+            f"/api/observations/export_csv/?product={self.product_a.pk}&current_severity=Critical&columns=id"
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([["ID"], [str(self.observation_critical.pk)]], self._csv_rows(response))
+
+    @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
+    def test_api_export_unknown_column(self, mock_authenticate):
+        mock_authenticate.return_value = User.objects.create(username="admin_export", is_superuser=True), None
+
+        response = APIClient().get("/api/observations/export_csv/?columns=identity_hash")
+
+        self.assertEqual(400, response.status_code)
+
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     def test_api_export_excel(self, mock_authenticate):
         mock_authenticate.return_value = User.objects.create(username="admin_export", is_superuser=True), None

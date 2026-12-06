@@ -148,6 +148,7 @@ LOCAL_APPS = [
     "application.licenses",
     "application.metrics",
     "application.notifications",
+    "application.reports",
     "application.rules",
     "application.scancodeio",
     "application.vex",

@@ -7,6 +7,7 @@ import { getSettingRowsPerPage } from "../../access_control/users/functions";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import { DefaultBranchInput } from "../../commons/custom_fields/DefaultBranchInput";
 import { ProductReferenceInput } from "../../commons/custom_fields/ProductReferenceInput";
+import { REPORT_ENTITY_OBSERVATIONS } from "../../reports/functions";
 import { usePublishBranchFilter } from "../products/BranchFilterContext";
 import { usePublishFilterValues } from "../products/FilterValuesContext";
 import { OBSERVATION_STATUS_ACTIVE, Product, ProductGroup } from "../types";
@@ -173,7 +174,7 @@ const ObservationsListContent = ({ product, product_group, component }: Observat
     });
 
     usePublishBranchFilter("observations", listContext.filterValues?.branch);
-    usePublishFilterValues(listContext.filterValues, listContext.sort);
+    usePublishFilterValues(REPORT_ENTITY_OBSERVATIONS, listContext.filterValues, listContext.sort);
 
     if (listContext.isLoading) {
         return <div>Loading...</div>;
