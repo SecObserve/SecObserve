@@ -67,7 +67,7 @@ services:
       - "5432:5432"
 
   mailpit:
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.1
     tmpfs:
       - /tmp
     ports:
