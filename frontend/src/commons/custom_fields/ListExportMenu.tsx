@@ -94,8 +94,8 @@ const ListExportMenu = ({ resource, title, pivotTable, reportEntity }: ListExpor
         exportDataCsv(`/${resource}/export_csv/?` + queryParams(), `${resource}.csv`, title);
     };
 
-    const queryParams = () => {
-        const query = { ...resolveDateFilters(filterValues), ...getOrderingQuery({ sort }) };
+    const queryParams = (relative = false) => {
+        const query = { ...resolveDateFilters(filterValues, relative), ...getOrderingQuery({ sort }) };
         return queryString.stringify(query);
     };
 
@@ -157,7 +157,7 @@ const ListExportMenu = ({ resource, title, pivotTable, reportEntity }: ListExpor
                         <Divider />
                         <MenuItem
                             onClick={() => {
-                                saveAsReport(navigate, reportEntity, queryParams());
+                                saveAsReport(navigate, reportEntity, queryParams(true));
                                 handleClose();
                             }}
                         >

@@ -108,9 +108,9 @@ const ExportMenu = (props: ExportMenuProps) => {
         );
     };
 
-    const currentViewQuery = () =>
+    const currentViewQuery = (relative = false) =>
         queryString.stringify({
-            ...resolveDateFilters(filterValues ?? {}),
+            ...resolveDateFilters(filterValues ?? {}, relative),
             ...(sort ? getOrderingQuery({ sort }) : {}),
             ...(props.is_product_group ? { product_group: props.product.id } : { product: props.product.id }),
         });
@@ -280,7 +280,7 @@ const ExportMenu = (props: ExportMenuProps) => {
                 {filterValues && (
                     <MenuItem
                         onClick={() => {
-                            saveAsReport(navigate, REPORT_ENTITY_OBSERVATIONS, currentViewQuery());
+                            saveAsReport(navigate, REPORT_ENTITY_OBSERVATIONS, currentViewQuery(true));
                             handleClose();
                         }}
                         divider

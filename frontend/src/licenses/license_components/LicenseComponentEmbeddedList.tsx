@@ -181,7 +181,7 @@ const LicenseComponentEmbeddedList = ({
                                 query={() =>
                                     queryString.stringify({
                                         ...filter,
-                                        ...resolveDateFilters(listContext.filterValues ?? {}),
+                                        ...resolveDateFilters(listContext.filterValues ?? {}, true),
                                         ...getOrderingQuery({ sort: listContext.sort }),
                                     })
                                 }

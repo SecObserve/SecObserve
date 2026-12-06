@@ -1,3 +1,4 @@
+from datetime import timedelta
 from io import BytesIO, StringIO
 from unittest.mock import patch
 
@@ -156,6 +157,35 @@ class TestReportViewSet(BaseTestCase):
         rows = list(load_workbook(BytesIO(b"".join(response.streaming_content))).active.iter_rows(values_only=True))
         title = rows[0].index("Title")
         self.assertEqual(["a low", "a critical"], [row[title] for row in rows[1:]])
+
+    def test_run_relative_dates(self):
+        Observation.objects.filter(title="a low").update(
+            created=timezone.now() - timedelta(days=40), import_last_seen=timezone.now() - timedelta(days=40)
+        )
+
+        for query, titles in [
+            ("created_age=Past 30 days", ["a critical"]),
+            ("created_age=Past 90 days", ["a critical", "a low"]),
+            ("import_last_seen_age=Past 30 days", ["a critical"]),
+            ("import_last_seen_age=Past 90 days", ["a critical", "a low"]),
+        ]:
+            with self.subTest(query=query):
+                report = self._create_report(self.user, query=query + "&ordering=title", columns=["title"])
+
+                response = APIClient().get(f"/api/reports/{report.pk}/run/")
+
+                self.assertEqual(200, response.status_code)
+                self.assertEqual([["Title"]] + [[title] for title in titles], self._csv_rows(response))
+
+    def test_create_invalid_relative_date(self):
+        response = APIClient().post(
+            "/api/reports/",
+            {"name": "x", "entity": "observations", "query": "created_age=Past 2 days"},
+            format="json",
+        )
+
+        self.assertEqual(400, response.status_code)
+        self.assertIn("Past 2 days", response.data["message"])
 
     def test_run_license_components(self):
         for name, result in [("allowed", "Allowed"), ("forbidden", "Forbidden")]:
