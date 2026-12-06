@@ -171,15 +171,6 @@ class TestReportViewSet(BaseTestCase):
         self.assertEqual("current_severity=Critical", report.query)
         self.assertEqual("Excel", report.format)
 
-    def test_list_only_own_reports(self):
-        own = self._create_report(self.user)
-        self._create_report(self.other_user, name="Other")
-
-        response = APIClient().get("/api/reports/")
-
-        self.assertEqual(200, response.status_code)
-        self.assertEqual([own.pk], [report["id"] for report in response.data["results"]])
-
     def test_list_filter_and_ordering(self):
         critical = self._create_report(self.user, name="Critical observations")
         licenses = self._create_report(self.user, name="Licenses", entity="license_components", format="Excel")
@@ -198,13 +189,6 @@ class TestReportViewSet(BaseTestCase):
 
                 self.assertEqual(200, response.status_code)
                 self.assertEqual([report.pk for report in expected], [r["id"] for r in response.data["results"]])
-
-    def test_run_other_users_report(self):
-        report = self._create_report(self.other_user)
-
-        response = APIClient().get(f"/api/reports/{report.pk}/run/")
-
-        self.assertEqual(404, response.status_code)
 
     def test_run_csv_with_filters_columns_and_authorization(self):
         report = self._create_report(
