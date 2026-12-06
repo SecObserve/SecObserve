@@ -377,10 +377,9 @@ export const ReportFields = () => {
             <Labeled label="Filters" sx={{ marginBottom: 1 }}>
                 <FunctionField record={record} render={renderFilters} />
             </Labeled>
-            <Labeled label="Sort order">
+            <Labeled label="Sort order" sx={{ marginBottom: 2 }}>
                 <FunctionField record={record} render={renderSortOrder} />
             </Labeled>
-            <FormHelperText sx={{ marginBottom: 2 }}>Taken from the list the report was saved from</FormHelperText>
             <ColumnsInput />
         </>
     );

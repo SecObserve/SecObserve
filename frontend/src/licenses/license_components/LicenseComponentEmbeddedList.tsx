@@ -1,5 +1,3 @@
-import { Stack } from "@mui/material";
-import queryString from "query-string";
 import { Fragment, useEffect, useState } from "react";
 import {
     Datagrid,
@@ -20,15 +18,13 @@ import { PERMISSION_COMPONENT_LICENSE_DELETE } from "../../access_control/types"
 import { getSettingListSize, getSettingRowsPerPage } from "../../access_control/users/functions";
 import { BranchReferenceInput } from "../../commons/custom_fields/BranchReferenceInput";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
-import { resolveDateFilters } from "../../commons/custom_fields/DateRangeFilter";
 import { EvaluationResultField } from "../../commons/custom_fields/EvaluationResultField";
 import { ServiceReferenceInput } from "../../commons/custom_fields/ServiceReferenceInput";
 import { has_attribute } from "../../commons/functions";
 import { AutocompleteInputMedium } from "../../commons/layout/themes";
-import { getOrderingQuery } from "../../commons/ra-data-django-rest-framework";
 import { usePublishBranchFilter } from "../../core/products/BranchFilterContext";
+import { usePublishFilterValues } from "../../core/products/FilterValuesContext";
 import { PURL_TYPE_CHOICES } from "../../core/types";
-import SaveAsReportButton from "../../reports/SaveAsReportButton";
 import { REPORT_ENTITY_LICENSE_COMPONENTS } from "../../reports/functions";
 import { COMPONENT_TYPE_CHOICES, EVALUATION_RESULT_CHOICES } from "../types";
 import LicenseComponentBulkDeleteButton from "./LicenseComponentBulkDeleteButton";
@@ -157,6 +153,7 @@ const LicenseComponentEmbeddedList = ({
 
     // The list of an expanded row has no branch filter of its own, it shares the one of the list above it
     usePublishBranchFilter("licenses", listContext.filterValues?.branch, !expand);
+    usePublishFilterValues(REPORT_ENTITY_LICENSE_COMPONENTS, listContext.filterValues, listContext.sort, !expand);
 
     useEffect(() => {
         const storage = localStorage.getItem("RaStore.license_components.embedded");
@@ -173,21 +170,7 @@ const LicenseComponentEmbeddedList = ({
         <ResourceContextProvider value="license_components">
             <ListContextProvider value={listContext}>
                 <div style={{ width: "100%" }}>
-                    {!expand && (
-                        <Stack direction="row" sx={{ justifyContent: "space-between" }}>
-                            <FilterForm filters={listFilters()} />
-                            <SaveAsReportButton
-                                entity={REPORT_ENTITY_LICENSE_COMPONENTS}
-                                query={() =>
-                                    queryString.stringify({
-                                        ...filter,
-                                        ...resolveDateFilters(listContext.filterValues ?? {}, true),
-                                        ...getOrderingQuery({ sort: listContext.sort }),
-                                    })
-                                }
-                            />
-                        </Stack>
-                    )}
+                    {!expand && <FilterForm filters={listFilters()} />}
                     <WithListContext
                         render={({ data, sort }) => (
                             <Datagrid

@@ -21,7 +21,9 @@ import { ServiceReferenceInput } from "../../commons/custom_fields/ServiceRefere
 import { AutocompleteInputMedium } from "../../commons/layout/themes";
 import { httpClient } from "../../commons/ra-data-django-rest-framework";
 import { usePublishBranchFilter } from "../../core/products/BranchFilterContext";
+import { usePublishFilterValues } from "../../core/products/FilterValuesContext";
 import { getElevation } from "../../metrics/functions";
+import { REPORT_ENTITY_LICENSE_COMPONENTS } from "../../reports/functions";
 import { EVALUATION_RESULT_CHOICES } from "../types";
 import LicenseComponentEmbeddedList from "./LicenseComponentEmbeddedList";
 
@@ -95,6 +97,7 @@ const LicenseComponentOverview = ({ product }: LicenseComponentOverviewProps) =>
     });
 
     usePublishBranchFilter("licenses", listContext.filterValues?.branch);
+    usePublishFilterValues(REPORT_ENTITY_LICENSE_COMPONENTS, listContext.filterValues, listContext.sort);
 
     useEffect(() => {
         storeListContext();
