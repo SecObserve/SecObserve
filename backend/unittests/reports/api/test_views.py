@@ -156,6 +156,21 @@ class TestReportViewSet(BaseTestCase):
 
         self.assertEqual(400, response.status_code)
 
+    def test_update_keeps_entity_and_query(self):
+        report = self._create_report(self.user, query="current_severity=Critical")
+
+        response = APIClient().patch(
+            f"/api/reports/{report.pk}/",
+            {"entity": "license_components", "query": "component_name=x", "format": "Excel"},
+            format="json",
+        )
+
+        self.assertEqual(200, response.status_code, response.data)
+        report.refresh_from_db()
+        self.assertEqual("observations", report.entity)
+        self.assertEqual("current_severity=Critical", report.query)
+        self.assertEqual("Excel", report.format)
+
     def test_list_only_own_reports(self):
         own = self._create_report(self.user)
         self._create_report(self.other_user, name="Other")

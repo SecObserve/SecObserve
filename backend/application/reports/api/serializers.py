@@ -18,6 +18,11 @@ class ReportSerializer(ModelSerializer):
         exclude = ["user"]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        # Entity and filters are fixed when the report is saved from a list
+        if self.instance:
+            attrs.pop("entity", None)
+            attrs.pop("query", None)
+
         def current(field: str, default: Any) -> Any:
             return attrs.get(field, getattr(self.instance, field, default))
 

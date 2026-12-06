@@ -302,13 +302,14 @@ const ColumnsInput = () => {
 export const ReportFields = () => (
     <>
         <TextInput source="name" validate={validate_required_255} sx={{ width: "40em" }} />
-        <SelectInput source="entity" choices={REPORT_ENTITY_CHOICES} validate={validate_required} />
+        <SelectInput source="entity" choices={REPORT_ENTITY_CHOICES} validate={validate_required} readOnly />
         <SelectInput source="format" choices={REPORT_FORMAT_CHOICES} validate={validate_required} />
         <TextInput
             source="query"
             label="Filters and sort order"
-            helperText="Query string of the list, use 'Save as report' in the export menu of a list"
+            helperText="Taken from the list the report was saved from"
             multiline
+            readOnly
             sx={{ width: "40em" }}
         />
         <ColumnsInput />
