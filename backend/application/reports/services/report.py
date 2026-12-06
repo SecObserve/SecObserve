@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from django.core.exceptions import SuspiciousFileOperation
 from django.db.models.query import QuerySet
 from django.http import FileResponse, QueryDict
 from django.utils.http import content_disposition_header
@@ -78,7 +79,11 @@ def filter_queryset(entity: str, query: str) -> QuerySet:
 def run_report(report: Report) -> FileResponse:
     report_entity = _get_entity(report.entity)
     queryset = filter_queryset(report.entity, report.query)
-    name = get_valid_filename(report.name) or "report"
+    try:
+        name = get_valid_filename(report.name)
+    except SuspiciousFileOperation:
+        # Raised when the name has no character that is allowed in a filename, e.g. "???"
+        name = "report"
 
     if report.format == Report_Format.FORMAT_CSV:
         response = report_entity.export_csv(queryset, report.columns)

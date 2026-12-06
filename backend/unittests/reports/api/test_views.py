@@ -213,6 +213,14 @@ class TestReportViewSet(BaseTestCase):
         title = rows[0].index("Title")
         self.assertEqual(["a low", "a critical"], [row[title] for row in rows[1:]])
 
+    def test_run_name_without_filename_characters(self):
+        report = self._create_report(self.user, name="???")
+
+        response = APIClient().get(f"/api/reports/{report.pk}/run/")
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual('attachment; filename="report.csv"', response["Content-Disposition"])
+
     def test_run_relative_dates(self):
         Observation.objects.filter(title="a low").update(
             created=timezone.now() - timedelta(days=40), import_last_seen=timezone.now() - timedelta(days=40)
