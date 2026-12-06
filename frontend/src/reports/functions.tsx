@@ -146,15 +146,9 @@ const ColumnButtons = ({ children }: { children: ReactNode }) => (
     </Stack>
 );
 
-const ColumnsInput = () => {
-    const entity = useWatch({ name: "entity" });
+export const useColumnChoices = (entity: string | undefined) => {
     const [choices, setChoices] = useState<Column[]>([]);
-    // Not a form input, so the search text is not saved with the report
-    const [search, setSearch] = useState("");
     const notify = useNotify();
-    const { field } = useInput({ source: "columns" });
-    // An empty input is "" in react-admin, not an empty array
-    const selected: string[] = Array.isArray(field.value) ? field.value : [];
 
     useEffect(() => {
         if (!entity) {
@@ -165,6 +159,18 @@ const ColumnsInput = () => {
             .then((response) => setChoices(response.json))
             .catch((error) => notify(error.message, { type: "warning" }));
     }, [entity, notify]);
+
+    return choices;
+};
+
+const ColumnsInput = () => {
+    const entity = useWatch({ name: "entity" });
+    const choices = useColumnChoices(entity);
+    // Not a form input, so the search text is not saved with the report
+    const [search, setSearch] = useState("");
+    const { field } = useInput({ source: "columns" });
+    // An empty input is "" in react-admin, not an empty array
+    const selected: string[] = Array.isArray(field.value) ? field.value : [];
 
     const available = choices.filter(
         (choice) => !selected.includes(choice.field) && choice.header.toLowerCase().includes(search.toLowerCase())

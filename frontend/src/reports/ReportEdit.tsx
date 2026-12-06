@@ -10,7 +10,7 @@ const CustomToolbar = () => (
 );
 
 const ReportEdit = () => (
-    <Edit redirect="list" mutationMode="pessimistic">
+    <Edit redirect="show" mutationMode="pessimistic">
         <SimpleForm warnWhenUnsavedChanges toolbar={<CustomToolbar />}>
             <ReportFields />
         </SimpleForm>

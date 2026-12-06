@@ -20,7 +20,7 @@ const ReportList = () => (
             disableSyncWithLocation={false}
             storeKey="reports.list"
         >
-            <Datagrid size={getSettingListSize()} rowClick="edit" bulkActionButtons={false}>
+            <Datagrid size={getSettingListSize()} rowClick="show" bulkActionButtons={false}>
                 <TextField source="name" sortable={false} />
                 <SelectField source="entity" choices={REPORT_ENTITY_CHOICES} sortable={false} />
                 <TextField source="format" sortable={false} />
