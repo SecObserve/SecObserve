@@ -156,6 +156,15 @@ class TestReportViewSet(BaseTestCase):
 
         self.assertEqual(400, response.status_code)
 
+    def test_update_with_stored_query_that_became_invalid(self):
+        report = self._create_report(self.user, query="current_severity=Catastrophic")
+
+        response = APIClient().patch(f"/api/reports/{report.pk}/", {"name": "Renamed"}, format="json")
+
+        self.assertEqual(200, response.status_code, response.data)
+        report.refresh_from_db()
+        self.assertEqual("Renamed", report.name)
+
     def test_update_keeps_entity_and_query(self):
         report = self._create_report(self.user, query="current_severity=Critical")
 

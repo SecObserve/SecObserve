@@ -9,11 +9,7 @@ from django.utils.text import get_valid_filename
 from django_filters import FilterSet
 from rest_framework.exceptions import ValidationError
 
-from application.commons.services.export import (
-    ExportColumn,
-    excel_response,
-    select_columns,
-)
+from application.commons.services.export import ExportColumn, excel_response
 from application.core.api.filters import ObservationFilter
 from application.core.queries.observation import get_observations
 from application.core.services import export_observations
@@ -54,11 +50,6 @@ _ENTITIES = {
 
 def get_columns(entity: str) -> list[ExportColumn]:
     return _get_entity(entity).columns
-
-
-def validate_report(entity: str, query: str, columns: list[str]) -> None:
-    select_columns(get_columns(entity), columns)
-    filter_queryset(entity, query)
 
 
 def filter_queryset(entity: str, query: str) -> QuerySet:

@@ -7,9 +7,10 @@ from rest_framework.serializers import (
     ValidationError,
 )
 
+from application.commons.services.export import select_columns
 from application.reports.models import Report
 from application.reports.queries.report import get_reports
-from application.reports.services.report import validate_report
+from application.reports.services.report import filter_queryset, get_columns
 
 
 class ReportSerializer(ModelSerializer):
@@ -37,7 +38,11 @@ class ReportSerializer(ModelSerializer):
         if not isinstance(columns, list) or not all(isinstance(column, str) for column in columns):
             raise ValidationError({"columns": "Columns must be a list of strings"})
 
-        validate_report(current("entity", ""), current("query", ""), columns)
+        entity = current("entity", "")
+        select_columns(get_columns(entity), columns)
+        # The query cannot change after creation, a filter that became invalid must not block editing the report
+        if not self.instance:
+            filter_queryset(entity, attrs.get("query", ""))
         return attrs
 
 
