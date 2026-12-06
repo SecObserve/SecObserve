@@ -17,6 +17,8 @@ import { fetch_get } from "../../access_control/auth_provider/fetch_instance";
 import { resolveDateFilters } from "../../commons/custom_fields/DateRangeFilter";
 import { feature_license_management, getIconAndFontColor } from "../../commons/functions";
 import { getOrderingQuery, httpClient } from "../../commons/ra-data-django-rest-framework";
+import reports from "../../reports";
+import { REPORT_ENTITY_OBSERVATIONS, saveAsReport } from "../../reports/functions";
 import { useFilterValues } from "./FilterValuesContext";
 
 interface ExportMenuProps {
@@ -268,12 +270,25 @@ const ExportMenu = (props: ExportMenuProps) => {
                             navigate("/pivot_table?" + currentViewQuery());
                             handleClose();
                         }}
-                        divider
                     >
                         <ListItemIcon>
                             <PivotTableChartIcon sx={{ color: getIconAndFontColor() }} />
                         </ListItemIcon>
                         Current selection / Pivot Table
+                    </MenuItem>
+                )}
+                {filterValues && (
+                    <MenuItem
+                        onClick={() => {
+                            saveAsReport(navigate, REPORT_ENTITY_OBSERVATIONS, currentViewQuery());
+                            handleClose();
+                        }}
+                        divider
+                    >
+                        <ListItemIcon>
+                            <reports.icon sx={{ color: getIconAndFontColor() }} />
+                        </ListItemIcon>
+                        Current selection / Save as report
                     </MenuItem>
                 )}
                 <MenuItem onClick={exportOpenObservationsExcel}>

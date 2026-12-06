@@ -12,6 +12,8 @@ import { useListContext, useNotify } from "react-admin";
 import { useNavigate } from "react-router-dom";
 
 import { fetch_get } from "../../access_control/auth_provider/fetch_instance";
+import reports from "../../reports";
+import { saveAsReport } from "../../reports/functions";
 import { getIconAndFontColor } from "../functions";
 import { getOrderingQuery } from "../ra-data-django-rest-framework";
 import { resolveDateFilters } from "./DateRangeFilter";
@@ -20,10 +22,12 @@ type ListExportMenuProps = {
     resource: string;
     title: string;
     pivotTable?: boolean;
+    // Offers to save the list as a report of this entity
+    reportEntity?: string;
 };
 
 // Exports the list with its filters and sort order
-const ListExportMenu = ({ resource, title, pivotTable }: ListExportMenuProps) => {
+const ListExportMenu = ({ resource, title, pivotTable, reportEntity }: ListExportMenuProps) => {
     const notify = useNotify();
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
@@ -145,6 +149,22 @@ const ListExportMenu = ({ resource, title, pivotTable }: ListExportMenuProps) =>
                                 <PivotTableChartIcon sx={{ color: getIconAndFontColor() }} />
                             </ListItemIcon>
                             Observations / Pivot Table
+                        </MenuItem>
+                    </Fragment>
+                )}
+                {reportEntity && (
+                    <Fragment>
+                        <Divider />
+                        <MenuItem
+                            onClick={() => {
+                                saveAsReport(navigate, reportEntity, queryParams());
+                                handleClose();
+                            }}
+                        >
+                            <ListItemIcon>
+                                <reports.icon sx={{ color: getIconAndFontColor() }} />
+                            </ListItemIcon>
+                            Save as report
                         </MenuItem>
                     </Fragment>
                 )}

@@ -17,6 +17,7 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
+from rest_framework.exceptions import ValidationError
 
 logger = logging.getLogger("secobserve.commons")
 
@@ -48,6 +49,16 @@ class ExportColumn:
     header: str
     field: str
     width: int = 20
+
+
+def select_columns(columns: Sequence[ExportColumn], fields: Optional[list[str]]) -> list[ExportColumn]:
+    if not fields:
+        return list(columns)
+    columns_by_field = {column.field: column for column in columns}
+    unknown = [field for field in fields if field not in columns_by_field]
+    if unknown:
+        raise ValidationError(f"Unknown columns: {', '.join(unknown)}")
+    return [columns_by_field[field] for field in fields]
 
 
 def frontend_url(base_url_frontend: str, route: str, id_field: str) -> Concat:

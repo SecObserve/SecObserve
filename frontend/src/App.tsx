@@ -40,6 +40,7 @@ import licenses from "./licenses/licenses";
 import notifications from "./notifications/notifications";
 import product_notifications from "./notifications/product_notifications";
 import webhooks from "./notifications/webhooks";
+import reports from "./reports";
 import general_rules from "./rules/general_rules";
 import product_rules from "./rules/product_rules";
 import csaf from "./vex/csaf";
@@ -148,6 +149,13 @@ const AdminApp = () => {
                 name="parsers"
                 {...parsers} // nosemgrep: typescript.react.best-practice.react-props-spreading.react-props-spreading
                 // nosemgrep because the props are well defined in the import
+                recordRepresentation={(record) => `${trim_string(record.name)}`}
+            />
+            <Resource
+                name="reports"
+                {...reports} // nosemgrep: typescript.react.best-practice.react-props-spreading.react-props-spreading
+                // nosemgrep because the props are well defined in the import
+                options={{ label: "Reports" }}
                 recordRepresentation={(record) => `${trim_string(record.name)}`}
             />
             <Resource

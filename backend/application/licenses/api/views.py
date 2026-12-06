@@ -3,7 +3,7 @@ from typing import Any, Optional, Tuple
 
 from django.contrib.auth.models import AnonymousUser
 from django.db.models.query import QuerySet
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
@@ -22,6 +22,7 @@ from application.authorization.services.authorization import (
     user_has_permission_or_403,
 )
 from application.authorization.services.roles_permissions import Permissions
+from application.commons.services.export import excel_response
 from application.core.models import Branch, Product
 from application.core.queries.branch import get_branch_by_id
 from application.core.queries.product import get_product_by_id
@@ -116,6 +117,10 @@ from application.licenses.queries.license_policy_member import (
     get_license_policy_member,
     get_license_policy_members,
 )
+from application.licenses.services.export_license_components import (
+    export_license_components_csv_queryset,
+    export_license_components_excel_queryset,
+)
 from application.licenses.services.export_license_policy_sbom_utility import (
     export_license_policy_sbom_utility,
 )
@@ -190,6 +195,27 @@ class LicenseComponentViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin
             .select_related("origin_service")
             .select_related("effective_spdx_license")
         )
+
+    @extend_schema(
+        methods=["GET"],
+        responses={200: None},
+        parameters=[OpenApiParameter(name="columns", type=str, many=True)],
+    )
+    @action(detail=False, methods=["get"])
+    def export_excel(self, request: Request) -> FileResponse:
+        queryset = self.filter_queryset(self.get_queryset())
+        workbook = export_license_components_excel_queryset(queryset, request.query_params.getlist("columns"))
+        return excel_response(workbook, "license_components.xlsx")
+
+    @extend_schema(
+        methods=["GET"],
+        responses={200: None},
+        parameters=[OpenApiParameter(name="columns", type=str, many=True)],
+    )
+    @action(detail=False, methods=["get"])
+    def export_csv(self, request: Request) -> FileResponse:
+        queryset = self.filter_queryset(self.get_queryset())
+        return export_license_components_csv_queryset(queryset, request.query_params.getlist("columns"))
 
     @extend_schema(
         methods=["GET"],
