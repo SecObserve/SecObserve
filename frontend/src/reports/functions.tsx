@@ -365,18 +365,23 @@ const ColumnsInput = () => {
     );
 };
 
-export const ReportFields = () => (
-    <>
-        <TextInput source="name" validate={validate_required_255} sx={{ width: "40em" }} />
-        <SelectInput source="entity" choices={REPORT_ENTITY_CHOICES} validate={validate_required} readOnly />
-        <SelectInput source="format" choices={REPORT_FORMAT_CHOICES} validate={validate_required} />
-        <Labeled label="Filters" sx={{ marginBottom: 1 }}>
-            <FunctionField render={renderFilters} />
-        </Labeled>
-        <Labeled label="Sort order">
-            <FunctionField render={renderSortOrder} />
-        </Labeled>
-        <FormHelperText sx={{ marginBottom: 2 }}>Taken from the list the report was saved from</FormHelperText>
-        <ColumnsInput />
-    </>
-);
+export const ReportFields = () => {
+    // Create has the record of the list only in the form values, not in the record context
+    const record = { id: "", query: useWatch({ name: "query" }) };
+
+    return (
+        <>
+            <TextInput source="name" validate={validate_required_255} sx={{ width: "40em" }} />
+            <SelectInput source="entity" choices={REPORT_ENTITY_CHOICES} validate={validate_required} readOnly />
+            <SelectInput source="format" choices={REPORT_FORMAT_CHOICES} validate={validate_required} />
+            <Labeled label="Filters" sx={{ marginBottom: 1 }}>
+                <FunctionField record={record} render={renderFilters} />
+            </Labeled>
+            <Labeled label="Sort order">
+                <FunctionField record={record} render={renderSortOrder} />
+            </Labeled>
+            <FormHelperText sx={{ marginBottom: 2 }}>Taken from the list the report was saved from</FormHelperText>
+            <ColumnsInput />
+        </>
+    );
+};
