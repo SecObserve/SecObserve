@@ -1,5 +1,6 @@
 from django.db.models.query import QuerySet
 from django.http import FileResponse
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -9,6 +10,7 @@ from rest_framework.serializers import BaseSerializer
 from rest_framework.viewsets import ModelViewSet
 
 from application.access_control.services.current_user import get_current_user
+from application.reports.api.filters import ReportFilter
 from application.reports.api.serializers import (
     ReportColumnSerializer,
     ReportSerializer,
@@ -20,6 +22,8 @@ from application.reports.services.report import get_columns, run_report
 
 class ReportViewSet(ModelViewSet):
     serializer_class = ReportSerializer
+    filterset_class = ReportFilter
+    filter_backends = [DjangoFilterBackend]
     permission_classes = (IsAuthenticated,)
     queryset = Report.objects.none()
 

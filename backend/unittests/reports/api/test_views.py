@@ -180,6 +180,25 @@ class TestReportViewSet(BaseTestCase):
         self.assertEqual(200, response.status_code)
         self.assertEqual([own.pk], [report["id"] for report in response.data["results"]])
 
+    def test_list_filter_and_ordering(self):
+        critical = self._create_report(self.user, name="Critical observations")
+        licenses = self._create_report(self.user, name="Licenses", entity="license_components", format="Excel")
+        all_observations = self._create_report(self.user, name="All observations", format="Excel")
+
+        for query, expected in [
+            ("name=OBSERVATIONS", [all_observations, critical]),
+            ("entity=license_components", [licenses]),
+            ("report_format=Excel", [all_observations, licenses]),
+            ("ordering=-name", [licenses, critical, all_observations]),
+            ("ordering=entity,name", [licenses, all_observations, critical]),
+            ("ordering=format,name", [critical, all_observations, licenses]),
+        ]:
+            with self.subTest(query=query):
+                response = APIClient().get(f"/api/reports/?{query}")
+
+                self.assertEqual(200, response.status_code)
+                self.assertEqual([report.pk for report in expected], [r["id"] for r in response.data["results"]])
+
     def test_run_other_users_report(self):
         report = self._create_report(self.other_user)
 
