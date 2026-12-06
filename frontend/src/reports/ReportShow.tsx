@@ -14,7 +14,7 @@ import {
 import reports from ".";
 import { useStyles } from "../commons/layout/themes";
 import RunReportButton from "./RunReportButton";
-import { REPORT_ENTITY_CHOICES, useColumnChoices } from "./functions";
+import { REPORT_ENTITY_CHOICES, renderFilters, renderSortOrder, useColumnChoices } from "./functions";
 
 const ShowActions = () => (
     <TopToolbar>
@@ -26,15 +26,20 @@ const ShowActions = () => (
     </TopToolbar>
 );
 
-const ColumnsField = () => {
+// SimpleShowLayout takes the label from the props of its child, not from the FunctionField inside
+const ColumnsField = ({ label }: { label: string }) => {
     const report = useRecordContext();
     const choices = useColumnChoices(report?.entity);
     const header = (column: string) => choices.find((choice) => choice.field === column)?.header ?? column;
 
     return (
         <FunctionField
-            label="Columns"
-            render={(record) => (record.columns?.length ? record.columns.map(header).join(", ") : "All columns")}
+            label={label}
+            render={(record) =>
+                record.columns?.length
+                    ? record.columns.map((column: string) => <div key={column}>{header(column)}</div>)
+                    : "All columns"
+            }
         />
     );
 };
@@ -51,8 +56,9 @@ const ReportShow = () => {
                 <TextField source="name" className={classes.fontBigBold} />
                 <SelectField source="entity" choices={REPORT_ENTITY_CHOICES} />
                 <TextField source="format" />
-                <TextField source="query" label="Filters and sort order" />
-                <ColumnsField />
+                <FunctionField label="Filters" render={renderFilters} />
+                <FunctionField label="Sort order" render={renderSortOrder} />
+                <ColumnsField label="Columns" />
             </SimpleShowLayout>
         </Show>
     );

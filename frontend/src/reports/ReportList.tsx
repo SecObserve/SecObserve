@@ -1,12 +1,12 @@
 import { Fragment } from "react";
-import { Datagrid, List, SelectField, TextField } from "react-admin";
+import { Datagrid, FunctionField, List, SelectField, TextField } from "react-admin";
 
 import reports from ".";
 import { getSettingListSize, getSettingRowsPerPage } from "../access_control/users/functions";
 import { CustomPagination } from "../commons/custom_fields/CustomPagination";
 import ListHeader from "../commons/layout/ListHeader";
 import RunReportButton from "./RunReportButton";
-import { REPORT_ENTITY_CHOICES } from "./functions";
+import { REPORT_ENTITY_CHOICES, renderFilters, renderSortOrder } from "./functions";
 
 const ReportList = () => (
     <Fragment>
@@ -24,7 +24,8 @@ const ReportList = () => (
                 <TextField source="name" sortable={false} />
                 <SelectField source="entity" choices={REPORT_ENTITY_CHOICES} sortable={false} />
                 <TextField source="format" sortable={false} />
-                <TextField source="query" label="Filters and sort order" sortable={false} />
+                <FunctionField label="Filters" render={renderFilters} sortable={false} />
+                <FunctionField label="Sort order" render={renderSortOrder} sortable={false} />
                 <RunReportButton />
             </Datagrid>
         </List>

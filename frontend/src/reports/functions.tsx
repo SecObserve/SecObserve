@@ -20,15 +20,26 @@ import {
     SxProps,
     TextField,
     Theme,
-    Tooltip,
     Typography,
 } from "@mui/material";
+import queryString from "query-string";
 import { MouseEvent, ReactNode, useEffect, useState } from "react";
-import { SelectInput, TextInput, useInput, useNotify } from "react-admin";
+import {
+    FunctionField,
+    Identifier,
+    Labeled,
+    RaRecord,
+    SelectInput,
+    TextInput,
+    useGetManyAggregate,
+    useInput,
+    useNotify,
+} from "react-admin";
 import { useWatch } from "react-hook-form";
 import { NavigateFunction } from "react-router-dom";
 
 import { validate_required, validate_required_255 } from "../commons/custom_validators";
+import { format_date_time } from "../commons/functions";
 import { httpClient } from "../commons/ra-data-django-rest-framework";
 
 export const REPORT_ENTITY_OBSERVATIONS = "observations";
@@ -47,6 +58,60 @@ export const REPORT_FORMAT_CHOICES = [
 // Opens the create page with the filters and sort order of the current list
 export const saveAsReport = (navigate: NavigateFunction, entity: string, query: string) => {
     navigate("/reports/create", { state: { record: { entity, query, format: "Excel", columns: [] } } });
+};
+
+// Shown first and with their names, in this order
+const REFERENCES = [
+    { key: "product", label: "Product", resource: "products" },
+    { key: "product_group", label: "Product group", resource: "product_groups" },
+    { key: "branch", label: "Branch / Version", resource: "branches" },
+    { key: "origin_service", label: "Service", resource: "services" },
+];
+
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T/;
+
+const keyLabel = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " ");
+
+const formatValue = (value: string | null) =>
+    value && ISO_DATE_TIME.test(value) ? format_date_time(value) : (value ?? "");
+
+// Aggregated, so the rows of the report list need one request per resource
+const ReferenceName = ({ resource, id }: { resource: string; id: Identifier }) => {
+    const { data } = useGetManyAggregate(resource, { ids: [id] });
+    return <>{data?.[0]?.name ?? id}</>;
+};
+
+const FilterLines = ({ query }: { query: string }) => {
+    const params = queryString.parse(query);
+    const others = Object.entries(params)
+        .filter(([key]) => key !== "ordering" && !REFERENCES.some((reference) => reference.key === key))
+        .sort(([a], [b]) => a.localeCompare(b));
+
+    return (
+        <>
+            {REFERENCES.filter((reference) => typeof params[reference.key] === "string").map((reference) => (
+                <div key={reference.key}>
+                    <strong>{reference.label}:</strong>{" "}
+                    <ReferenceName resource={reference.resource} id={params[reference.key] as string} />
+                </div>
+            ))}
+            {others.map(([key, value]) => (
+                <div key={key}>
+                    <strong>{keyLabel(key)}:</strong> {[value].flat().map(formatValue).join(", ")}
+                </div>
+            ))}
+        </>
+    );
+};
+
+export const renderFilters = (record: RaRecord) => <FilterLines query={record.query ?? ""} />;
+
+export const renderSortOrder = (record: RaRecord) => {
+    const ordering = queryString.parse(record.query ?? "").ordering;
+    if (typeof ordering !== "string") {
+        return "";
+    }
+    return keyLabel(ordering.replace(/^-/, "")) + (ordering.startsWith("-") ? ", descending" : ", ascending");
 };
 
 type Column = { field: string; header: string };
@@ -130,14 +195,9 @@ const ColumnButton = ({
     disabled: boolean;
     onClick: () => void;
 }) => (
-    <Tooltip title={label}>
-        {/* A disabled button fires no events, the span keeps the tooltip working */}
-        <span>
-            <Button aria-label={label} variant="outlined" disabled={disabled} onClick={onClick} sx={{ minWidth: 0 }}>
-                {icon}
-            </Button>
-        </span>
-    </Tooltip>
+    <Button aria-label={label} variant="outlined" disabled={disabled} onClick={onClick} sx={{ minWidth: 0 }}>
+        {icon}
+    </Button>
 );
 
 const ColumnButtons = ({ children }: { children: ReactNode }) => (
@@ -310,14 +370,13 @@ export const ReportFields = () => (
         <TextInput source="name" validate={validate_required_255} sx={{ width: "40em" }} />
         <SelectInput source="entity" choices={REPORT_ENTITY_CHOICES} validate={validate_required} readOnly />
         <SelectInput source="format" choices={REPORT_FORMAT_CHOICES} validate={validate_required} />
-        <TextInput
-            source="query"
-            label="Filters and sort order"
-            helperText="Taken from the list the report was saved from"
-            multiline
-            readOnly
-            sx={{ width: "40em" }}
-        />
+        <Labeled label="Filters" sx={{ marginBottom: 1 }}>
+            <FunctionField render={renderFilters} />
+        </Labeled>
+        <Labeled label="Sort order">
+            <FunctionField render={renderSortOrder} />
+        </Labeled>
+        <FormHelperText sx={{ marginBottom: 2 }}>Taken from the list the report was saved from</FormHelperText>
         <ColumnsInput />
     </>
 );
