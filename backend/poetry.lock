@@ -854,14 +854,14 @@ files = [
 
 [[package]]
 name = "cyclonedx-python-lib"
-version = "11.13.0"
+version = "11.14.0"
 description = "Python library for CycloneDX"
 optional = false
 python-versions = "<4,>=3.9"
 groups = ["main"]
 files = [
-    {file = "cyclonedx_python_lib-11.13.0-py3-none-any.whl", hash = "sha256:e0aaeb8c9c2303af93764cefb4bc7b845ab77673540e7aaa6a650e43733ad7a7"},
-    {file = "cyclonedx_python_lib-11.13.0.tar.gz", hash = "sha256:f347c0499befdef9f8265fecc796907c1cbe211bd7d94f576e1596a70d040c36"},
+    {file = "cyclonedx_python_lib-11.14.0-py3-none-any.whl", hash = "sha256:c0ead422aba6888b749fa167e05fb08914d08eca54e68790099efd68637263f6"},
+    {file = "cyclonedx_python_lib-11.14.0.tar.gz", hash = "sha256:c8b4bf9c27c560e501b2070bb3f2513b653d65351e8516ae88fe3788efda30b9"},
 ]
 
 [package.dependencies]
@@ -4015,4 +4015,4 @@ unittests = ["coverage", "django-coverage-plugin", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "949b3ed3430a2a9c570d5b398ebede47e34987b8d93a4ccda072b02516a65b92"
+content-hash = "b9b34697cd9f14e54f128a8388cd2a282b168ce66c3b253040f19a8428744f8d"
