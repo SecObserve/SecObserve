@@ -23,5 +23,8 @@ class Report(Model):
     created = DateTimeField(auto_now_add=True)
     modified = DateTimeField(auto_now=True)
 
+    class Meta:
+        unique_together = ("user", "name")
+
     def __str__(self) -> str:
         return self.name

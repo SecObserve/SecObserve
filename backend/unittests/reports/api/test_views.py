@@ -112,6 +112,43 @@ class TestReportViewSet(BaseTestCase):
         self.assertEqual(400, response.status_code)
         self.assertIn("Catastrophic", response.data["message"])
 
+    def test_create_duplicate_name(self):
+        self._create_report(self.user)
+
+        response = APIClient().post(
+            "/api/reports/", {"name": "Critical observations", "entity": "observations"}, format="json"
+        )
+
+        self.assertEqual(400, response.status_code)
+        self.assertIn("Report with name Critical observations already exists", response.data["message"])
+
+    def test_create_name_of_other_users_report(self):
+        self._create_report(self.other_user)
+
+        response = APIClient().post(
+            "/api/reports/", {"name": "Critical observations", "entity": "observations"}, format="json"
+        )
+
+        self.assertEqual(201, response.status_code, response.data)
+
+    def test_update_duplicate_name(self):
+        self._create_report(self.user)
+        report = self._create_report(self.user, name="Other")
+
+        response = APIClient().patch(f"/api/reports/{report.pk}/", {"name": "Critical observations"}, format="json")
+
+        self.assertEqual(400, response.status_code)
+        self.assertIn("already exists", response.data["message"])
+
+    def test_update_keeps_own_name(self):
+        report = self._create_report(self.user)
+
+        response = APIClient().patch(
+            f"/api/reports/{report.pk}/", {"name": "Critical observations", "format": "Excel"}, format="json"
+        )
+
+        self.assertEqual(200, response.status_code, response.data)
+
     def test_update_validates_against_stored_entity(self):
         report = self._create_report(self.user, entity="license_components")
 
@@ -170,7 +207,7 @@ class TestReportViewSet(BaseTestCase):
             ("import_last_seen_age=Past 90 days", ["a critical", "a low"]),
         ]:
             with self.subTest(query=query):
-                report = self._create_report(self.user, query=query + "&ordering=title", columns=["title"])
+                report = self._create_report(self.user, name=query, query=query + "&ordering=title", columns=["title"])
 
                 response = APIClient().get(f"/api/reports/{report.pk}/run/")
 

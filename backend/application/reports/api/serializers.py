@@ -8,6 +8,7 @@ from rest_framework.serializers import (
 )
 
 from application.reports.models import Report
+from application.reports.queries.report import get_reports
 from application.reports.services.report import validate_report
 
 
@@ -19,6 +20,13 @@ class ReportSerializer(ModelSerializer):
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         def current(field: str, default: Any) -> Any:
             return attrs.get(field, getattr(self.instance, field, default))
+
+        name = current("name", "")
+        same_name = get_reports().filter(name=name)
+        if self.instance:
+            same_name = same_name.exclude(pk=self.instance.pk)
+        if same_name.exists():
+            raise ValidationError({"name": f"Report with name {name} already exists"})
 
         columns = current("columns", [])
         if not isinstance(columns, list) or not all(isinstance(column, str) for column in columns):
