@@ -49,11 +49,15 @@ const parseRange = (value: unknown): [string, string] | undefined => {
     return [from, to];
 };
 
-const dateParams = (source: string, value: unknown): [string, string][] => {
+const dateParams = (source: string, value: unknown, relative: boolean): [string, string][] => {
     const preset = PRESETS.find((preset) => preset.token === value);
     if (preset) {
         if (source === AGE_SOURCE) {
             return [["age", preset.age]];
+        }
+        if (relative) {
+            // Computed by the backend at each request, a saved report keeps "Last 30 days" instead of fixed dates
+            return [[source + "_age", preset.age]];
         }
         return [[source + "_after", startOfDay(undefined, -preset.days).toISOString()]];
     }
@@ -72,10 +76,11 @@ const dateParams = (source: string, value: unknown): [string, string][] => {
 };
 
 // Resolves the stored date filters to API parameters, at the time of the request.
-export const resolveDateFilters = (filter: Record<string, any>): Record<string, any> =>
+// relative keeps the presets as tokens, only the observation filter knows them as <source>_age
+export const resolveDateFilters = (filter: Record<string, any>, relative = false): Record<string, any> =>
     Object.fromEntries(
         Object.entries(filter).flatMap(([key, value]) =>
-            DATE_SOURCES.includes(key) ? dateParams(key, value) : [[key, value]]
+            DATE_SOURCES.includes(key) ? dateParams(key, value, relative) : [[key, value]]
         )
     );
 

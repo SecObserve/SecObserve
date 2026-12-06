@@ -20,6 +20,7 @@ import {
     update_notification_count,
 } from "../../notifications/notifications/notification_count";
 import webhooks from "../../notifications/webhooks";
+import reports from "../../reports";
 import general_rules from "../../rules/general_rules";
 import csaf from "../../vex/csaf";
 import cyclonedx from "../../vex/cyclonedx";
@@ -105,6 +106,13 @@ const Menu = ({ dense = false }: MenuProps) => {
                 state={{ _scrollToTop: true }}
                 primaryText="Reviews"
                 leftIcon={<ChecklistIcon />}
+                dense={dense}
+            />
+            <MenuItemLink
+                to="/reports"
+                state={{ _scrollToTop: true }}
+                primaryText="Reports"
+                leftIcon={<reports.icon />}
                 dense={dense}
             />
             <MenuItemLink

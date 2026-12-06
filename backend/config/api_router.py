@@ -60,6 +60,7 @@ from application.notifications.api.views import (
     WebhookDeliveryViewSet,
     WebhookViewSet,
 )
+from application.reports.api.views import ReportViewSet
 from application.rules.api.views import GeneralRuleViewSet, ProductRuleViewSet
 from application.scancodeio.api.views import ScanCodeIOProjectViewSet
 from application.vex.api.views import (
@@ -177,5 +178,6 @@ router.register(
     basename="license_policy_authorization_group_members",
 )
 router.register("periodic_tasks", PeriodicTaskViewSet, basename="periodic_tasks")
+router.register("reports", ReportViewSet, basename="reports")
 app_name = "api"
 urlpatterns = router.urls

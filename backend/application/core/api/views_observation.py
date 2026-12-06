@@ -2,7 +2,7 @@ from django.db.models import QuerySet
 from django.http import FileResponse
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.filters import SearchFilter
@@ -228,21 +228,23 @@ class ObservationViewSet(ModelViewSet):
     @extend_schema(
         methods=["GET"],
         responses={200: None},
+        parameters=[OpenApiParameter(name="columns", type=str, many=True)],
     )
     @action(detail=False, methods=["get"])
     def export_excel(self, request: Request) -> FileResponse:
         queryset = self._filter_queryset(request)
-        return excel_response(export_observations_excel(queryset), "observations.xlsx")
+        workbook = export_observations_excel(queryset, request.query_params.getlist("columns"))
+        return excel_response(workbook, "observations.xlsx")
 
     @extend_schema(
         methods=["GET"],
         responses={200: None},
-        parameters=[],
+        parameters=[OpenApiParameter(name="columns", type=str, many=True)],
     )
     @action(detail=False, methods=["get"])
     def export_csv(self, request: Request) -> FileResponse:
         queryset = self._filter_queryset(request)
-        return export_observations_csv(queryset)
+        return export_observations_csv(queryset, request.query_params.getlist("columns"))
 
     def _filter_queryset(self, request: Request) -> QuerySet:
         queryset = self.get_queryset()
