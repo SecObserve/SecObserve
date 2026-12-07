@@ -84,7 +84,7 @@ const formatValue = (value: string | null) =>
 const ReferenceName = ({ resource, id }: { resource: string; id: Identifier }) => {
     const { data, isPending, isError } = useGetOne(resource, { id });
     if (isError) {
-        return <>No permission</>;
+        return <>Not found or no permission</>;
     }
     return <>{isPending ? "" : data?.name}</>;
 };
