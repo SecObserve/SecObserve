@@ -21,6 +21,7 @@ import {
     SxProps,
     TextField,
     Theme,
+    Tooltip,
     Typography,
 } from "@mui/material";
 import queryString from "query-string";
@@ -84,30 +85,42 @@ const ReferenceName = ({ resource, id }: { resource: string; id: Identifier }) =
     return <>{data?.[0]?.name ?? id}</>;
 };
 
-const FilterLines = ({ query }: { query: string }) => {
+const FilterLines = ({ query, limit }: { query: string; limit?: number }) => {
     const params = queryString.parse(query);
     const others = Object.entries(params)
         .filter(([key]) => key !== "ordering" && !REFERENCES.some((reference) => reference.key === key))
         .sort(([a], [b]) => a.localeCompare(b));
 
-    return (
-        <>
-            {REFERENCES.filter((reference) => typeof params[reference.key] === "string").map((reference) => (
-                <div key={reference.key}>
-                    <strong>{reference.label}:</strong>{" "}
-                    <ReferenceName resource={reference.resource} id={params[reference.key] as string} />
+    const lines = [
+        ...REFERENCES.filter((reference) => typeof params[reference.key] === "string").map((reference) => (
+            <div key={reference.key}>
+                <strong>{reference.label}:</strong>{" "}
+                <ReferenceName resource={reference.resource} id={params[reference.key] as string} />
+            </div>
+        )),
+        ...others.map(([key, value]) => (
+            <div key={key}>
+                <strong>{keyLabel(key)}:</strong> {[value].flat().map(formatValue).join(", ")}
+            </div>
+        )),
+    ];
+
+    if (limit !== undefined && lines.length > limit) {
+        return (
+            <Tooltip title={<>{lines}</>}>
+                <div>
+                    {lines.slice(0, limit - 1)}
+                    <div>...</div>
                 </div>
-            ))}
-            {others.map(([key, value]) => (
-                <div key={key}>
-                    <strong>{keyLabel(key)}:</strong> {[value].flat().map(formatValue).join(", ")}
-                </div>
-            ))}
-        </>
-    );
+            </Tooltip>
+        );
+    }
+    return <>{lines}</>;
 };
 
 export const renderFilters = (record: RaRecord) => <FilterLines query={record.query ?? ""} />;
+
+export const renderFiltersShort = (record: RaRecord) => <FilterLines query={record.query ?? ""} limit={4} />;
 
 export const renderSortOrder = (record: RaRecord) => {
     const ordering = queryString.parse(record.query ?? "").ordering;

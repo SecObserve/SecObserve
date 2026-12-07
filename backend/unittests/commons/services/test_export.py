@@ -7,10 +7,12 @@ from django.test import SimpleTestCase, override_settings
 from openpyxl import load_workbook
 
 from application.commons.services.export import (
+    ExportColumn,
     _escape_formula,
     excel_response,
     export_csv,
     export_excel,
+    export_excel_columns,
 )
 
 
@@ -75,3 +77,40 @@ class TestExportTimeZone(SimpleTestCase):
         response = excel_response(workbook, "test.xlsx")
         worksheet = load_workbook(BytesIO(b"".join(response.streaming_content))).active
         self.assertEqual([("Created",), (datetime(2026, 10, 4, 3, 30),)], list(worksheet.values))
+
+
+class TestExportExcelStyle(TestCase):
+    def test_excel_columns_style(self):
+        workbook = export_excel_columns(
+            [("some text", "https://example.com/#/observations/1/show", 1, None, datetime(2026, 12, 7, 8, 0))],
+            "Test",
+            [
+                ExportColumn("Title", "title", 30),
+                ExportColumn("URL", "url", 20),
+                ExportColumn("ID", "id", 10),
+                ExportColumn("Empty", "empty", 10),
+                ExportColumn("Created", "created", 20),
+            ],
+        )
+
+        response = excel_response(workbook, "test.xlsx")
+        worksheet = load_workbook(BytesIO(b"".join(response.streaming_content))).active
+        header, text, url, number = worksheet["A1"], worksheet["A2"], worksheet["B2"], worksheet["C2"]
+        empty, created = worksheet["D2"], worksheet["E2"]
+        self.assertTrue(header.font.bold)
+        self.assertEqual(11, header.font.size)
+        self.assertEqual("D9D9D9", header.fill.fgColor.rgb[-6:])
+        self.assertTrue(header.alignment.wrap_text)
+        self.assertEqual("top", text.alignment.vertical)
+        self.assertTrue(text.alignment.wrap_text)
+        self.assertEqual("top", url.alignment.vertical)
+        self.assertFalse(url.alignment.wrap_text)
+        # Fails if the date in E2 leaks its number format into the shared style
+        self.assertEqual(1, number.value)
+        self.assertEqual("top", number.alignment.vertical)
+        self.assertFalse(number.alignment.wrap_text)
+        self.assertIsNone(empty.value)
+        self.assertIsNone(empty.alignment.vertical)
+        self.assertEqual(datetime(2026, 12, 7, 8, 0), created.value)
+        self.assertEqual("top", created.alignment.vertical)
+        self.assertEqual(30, worksheet.column_dimensions["A"].width)
