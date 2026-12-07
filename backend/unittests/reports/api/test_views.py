@@ -8,7 +8,13 @@ from openpyxl import load_workbook
 from rest_framework.test import APIClient
 
 from application.access_control.models import User
-from application.core.models import Observation, Product, Product_Member
+from application.core.models import (
+    Branch,
+    Observation,
+    Product,
+    Product_Member,
+    Service,
+)
 from application.import_observations.models import Parser
 from application.licenses.models import License_Component
 from application.licenses.types import License_Policy_Evaluation_Result
@@ -111,6 +117,50 @@ class TestReportViewSet(BaseTestCase):
 
         self.assertEqual(400, response.status_code)
         self.assertIn("Catastrophic", response.data["message"])
+
+    def test_create_filter_with_product_without_permission(self):
+        response = APIClient().post(
+            "/api/reports/",
+            {"name": "x", "entity": "observations", "query": f"product={self.product_b.pk}"},
+            format="json",
+        )
+        self.assertEqual(400, response.status_code)
+        self.assertIn("Select a valid choice", response.data["message"])
+
+        response = APIClient().post(
+            "/api/reports/",
+            {"name": "x", "entity": "observations", "query": f"product={self.product_a.pk}"},
+            format="json",
+        )
+        self.assertEqual(201, response.status_code, response.data)
+
+    def test_create_filter_with_references_without_permission(self):
+        product_group = Product.objects.create(name="product_group_report", is_product_group=True)
+        self.product_b.product_group = product_group
+        self.product_b.save()
+        branch = Branch.objects.create(product=self.product_b, name="branch_report")
+        service = Service.objects.create(product=self.product_b, name="service_report")
+
+        for entity in ["observations", "license_components"]:
+            for query in [
+                f"product_group={product_group.pk}",
+                f"branch={branch.pk}",
+                f"origin_service={service.pk}",
+            ]:
+                with self.subTest(entity=entity, query=query):
+                    response = APIClient().post(
+                        "/api/reports/", {"name": "x", "entity": entity, "query": query}, format="json"
+                    )
+
+                    self.assertEqual(400, response.status_code)
+                    self.assertIn("Select a valid choice", response.data["message"])
+
+    def test_run_filter_with_product_without_permission(self):
+        report = self._create_report(self.user, query=f"product={self.product_b.pk}")
+
+        response = APIClient().get(f"/api/reports/{report.pk}/run/")
+
+        self.assertEqual(400, response.status_code)
 
     def test_create_duplicate_name(self):
         self._create_report(self.user)

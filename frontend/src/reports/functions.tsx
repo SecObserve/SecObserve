@@ -34,7 +34,7 @@ import {
     SelectInput,
     TextInput,
     useGetList,
-    useGetManyAggregate,
+    useGetOne,
     useInput,
     useNotify,
     useRecordContext,
@@ -79,10 +79,14 @@ const keyLabel = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).rep
 const formatValue = (value: string | null) =>
     value && ISO_DATE_TIME.test(value) ? format_date_time(value) : (value ?? "");
 
-// Aggregated, so the rows of the report list need one request per resource
+// Not aggregated: one object the user may not see would fail the whole batch and hide all names.
+// The API answers 404 for objects the user may not see, the id is not shown either.
 const ReferenceName = ({ resource, id }: { resource: string; id: Identifier }) => {
-    const { data } = useGetManyAggregate(resource, { ids: [id] });
-    return <>{data?.[0]?.name ?? id}</>;
+    const { data, isPending, isError } = useGetOne(resource, { id });
+    if (isError) {
+        return <>No permission</>;
+    }
+    return <>{isPending ? "" : data?.name}</>;
 };
 
 const FilterLines = ({ query, limit }: { query: string; limit?: number }) => {
