@@ -366,10 +366,13 @@ class TestReportViewSet(BaseTestCase):
         Product_Member.objects.create(product=self.product_a, user=upload, role=2)
         reader = User.objects.create(username="reader_report@example.com", instance_role=1)
         superuser = User.objects.create(username="superuser_report@example.com", is_superuser=True)
+        group_member = User.objects.create(username="group_member_report@example.com")
+        authorization_group = self._authorization_group("group_user_report", self.product_a, member=False)
+        Authorization_Group_Member.objects.create(authorization_group=authorization_group, user=group_member)
 
         users = self._share_users(f"product={self.product_a.pk}")
 
-        self.assertTrue({member.username, reader.username, superuser.username} <= users)
+        self.assertTrue({member.username, reader.username, superuser.username, group_member.username} <= users)
         self.assertFalse({upload.username, self.other_user.username, self.user.username} & users)
 
     def test_share_users_with_product_group(self):
@@ -461,6 +464,8 @@ class TestReportViewSet(BaseTestCase):
         # Recipients must not see with whom else the report is shared
         self.assertEqual([], response.data["results"][0]["shared_with"])
         self.assertEqual([], response.data["results"][0]["shared_with_authorization_groups"])
+        self.assertEqual([], response.data["results"][0]["shared_with_data"])
+        self.assertEqual([], response.data["results"][0]["shared_with_authorization_groups_data"])
 
         # Runs with the permissions of the recipient
         response = APIClient().get(f"/api/reports/{report.pk}/run/")
@@ -542,6 +547,13 @@ class TestReportViewSet(BaseTestCase):
         )
         self.assertEqual(201, response.status_code, response.data)
         self.assertEqual([allowed.pk], response.data["shared_with_authorization_groups"])
+
+        # After leaving the group, the owner still sees its name to be able to remove the share
+        Authorization_Group_Member.objects.filter(authorization_group=allowed, user=self.user).delete()
+        response = APIClient().get(f"/api/reports/{response.data['id']}/")
+        self.assertEqual(
+            [{"id": allowed.pk, "name": "group_allowed_report"}], response.data["shared_with_authorization_groups_data"]
+        )
 
     def test_shared_report_for_authorization_group_member(self):
         authorization_group = self._authorization_group("group_shared_report")

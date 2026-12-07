@@ -34,13 +34,12 @@ import {
     SelectInput,
     TextInput,
     useGetList,
-    useGetMany,
     useGetOne,
     useInput,
     useNotify,
     useRecordContext,
 } from "react-admin";
-import { useFormContext, useWatch } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 import { NavigateFunction } from "react-router-dom";
 
 import { validate_required, validate_required_255 } from "../commons/custom_validators";
@@ -250,8 +249,6 @@ const SharedWithInput = ({
     query,
     source,
     endpoint,
-    resource,
-    apiResource,
     label,
     optionText,
     helperText,
@@ -259,8 +256,6 @@ const SharedWithInput = ({
     query: string;
     source: string;
     endpoint: string;
-    resource: string;
-    apiResource: string;
     label: string;
     optionText: string | ((record: RaRecord) => string);
     helperText: string;
@@ -268,12 +263,10 @@ const SharedWithInput = ({
     const [choices, setChoices] = useState<RaRecord[]>([]);
     const notify = useNotify();
     // Shares that lost their permission are not in the choices, without them they could not be seen or removed
-    const defaultValues = useFormContext().formState.defaultValues;
-    const initialIds: Identifier[] = defaultValues?.[source] ?? []; // eslint-disable-line security/detect-object-injection
-    const { data: initialRecords } = useGetMany(resource, { ids: initialIds }, { meta: { api_resource: apiResource } });
+    const initialChoices: RaRecord[] = useWatch({ name: `${source}_data` }) ?? [];
     const allChoices = [
         ...choices,
-        ...(initialRecords ?? []).filter((record) => !choices.some((choice) => choice.id === record.id)),
+        ...initialChoices.filter((record) => !choices.some((choice) => choice.id === record.id)),
     ];
 
     useEffect(() => {
@@ -488,8 +481,6 @@ export const ReportFields = () => {
                 query={record.query}
                 source="shared_with"
                 endpoint="share_users"
-                resource="users"
-                apiResource="user_names"
                 label="Shared with users"
                 optionText={getUserOptionText}
                 helperText="Users who can see and run the report"
@@ -498,8 +489,6 @@ export const ReportFields = () => {
                 query={record.query}
                 source="shared_with_authorization_groups"
                 endpoint="share_authorization_groups"
-                resource="authorization_groups"
-                apiResource="authorization_group_names"
                 label="Shared with authorization groups"
                 optionText="name"
                 helperText="Members of these authorization groups can see and run the report"

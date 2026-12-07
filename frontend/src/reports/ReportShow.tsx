@@ -1,11 +1,11 @@
 import { Stack, Typography } from "@mui/material";
 import {
+    ArrayField,
     ChipField,
     EditButton,
     FunctionField,
     Labeled,
     PrevNextButtons,
-    ReferenceArrayField,
     SelectField,
     Show,
     SimpleShowLayout,
@@ -78,28 +78,20 @@ const ReportShow = () => {
                             <Stack spacing={2}>
                                 {report.shared_with?.length > 0 && (
                                     <Labeled label="Shared with users">
-                                        <ReferenceArrayField
-                                            source="shared_with"
-                                            reference="users"
-                                            queryOptions={{ meta: { api_resource: "user_names" } }}
-                                        >
+                                        <ArrayField source="shared_with_data">
                                             <SingleFieldList linkType={false} sx={{ gap: 1 }}>
                                                 <ChipField source="full_name" size="small" />
                                             </SingleFieldList>
-                                        </ReferenceArrayField>
+                                        </ArrayField>
                                     </Labeled>
                                 )}
                                 {report.shared_with_authorization_groups?.length > 0 && (
                                     <Labeled label="Shared with authorization groups">
-                                        <ReferenceArrayField
-                                            source="shared_with_authorization_groups"
-                                            reference="authorization_groups"
-                                            queryOptions={{ meta: { api_resource: "authorization_group_names" } }}
-                                        >
+                                        <ArrayField source="shared_with_authorization_groups_data">
                                             <SingleFieldList linkType={false} sx={{ gap: 1 }}>
                                                 <ChipField source="name" size="small" />
                                             </SingleFieldList>
-                                        </ReferenceArrayField>
+                                        </ArrayField>
                                     </Labeled>
                                 )}
                             </Stack>

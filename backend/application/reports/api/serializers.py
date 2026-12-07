@@ -8,13 +8,16 @@ from rest_framework.serializers import (
     ValidationError,
 )
 
+from application.access_control.api.serializers import (
+    AuthorizationGroupNameSerializer,
+    UserNameSerializer,
+)
 from application.access_control.services.current_user import get_current_user
 from application.commons.services.export import select_columns
 from application.reports.models import Report
 from application.reports.queries.report import get_own_reports
 from application.reports.services.report import (
     check_shared_with,
-    check_shared_with_authorization_groups,
     filter_queryset,
     get_columns,
 )
@@ -22,6 +25,11 @@ from application.reports.services.report import (
 
 class ReportSerializer(ModelSerializer):
     shared_by = SerializerMethodField()
+    # Names from the report, the owner may not be able to look up a share anymore, e.g. after leaving the group
+    shared_with_data = UserNameSerializer(source="shared_with", many=True, read_only=True)
+    shared_with_authorization_groups_data = AuthorizationGroupNameSerializer(
+        source="shared_with_authorization_groups", many=True, read_only=True
+    )
 
     class Meta:
         model = Report
@@ -39,6 +47,8 @@ class ReportSerializer(ModelSerializer):
         if instance.user != get_current_user():
             data["shared_with"] = []
             data["shared_with_authorization_groups"] = []
+            data["shared_with_data"] = []
+            data["shared_with_authorization_groups_data"] = []
         return data
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
@@ -67,18 +77,14 @@ class ReportSerializer(ModelSerializer):
         if not self.instance:
             filter_queryset(entity, attrs.get("query", ""))
 
-        # Only new shares are checked, a share that lost its permission must not block editing the report
         if "shared_with" in attrs:
             # Sharing a report with oneself makes no sense
             attrs["shared_with"] = [user for user in attrs["shared_with"] if user != get_current_user()]
-            old_users = set(self.instance.shared_with.all()) if self.instance else set()
-            check_shared_with(current("query", ""), [user for user in attrs["shared_with"] if user not in old_users])
-        if "shared_with_authorization_groups" in attrs:
-            old_groups = set(self.instance.shared_with_authorization_groups.all()) if self.instance else set()
-            check_shared_with_authorization_groups(
-                current("query", ""),
-                [group for group in attrs["shared_with_authorization_groups"] if group not in old_groups],
-            )
+        for field in ("shared_with", "shared_with_authorization_groups"):
+            if field in attrs:
+                # Only new shares are checked, a share that lost its permission must not block editing the report
+                old = set(getattr(self.instance, field).all()) if self.instance else set()
+                check_shared_with(field, current("query", ""), [obj for obj in attrs[field] if obj not in old])
         return attrs
 
 

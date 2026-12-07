@@ -156,35 +156,23 @@ def get_authorization_groups_to_share(query: str, pks: list[int] | None = None) 
     return authorization_groups.filter(pk__in=allowed)
 
 
-def check_shared_with_authorization_groups(query: str, authorization_groups: list[Authorization_Group]) -> None:
-    if not authorization_groups:
+_SHARE_TARGETS: dict[str, tuple[str, Callable[[str, list[int]], QuerySet]]] = {
+    "shared_with": ("users", get_users_to_share),
+    "shared_with_authorization_groups": ("authorization groups", get_authorization_groups_to_share),
+}
+
+
+def check_shared_with(field: str, query: str, objects: list[User] | list[Authorization_Group]) -> None:
+    if not objects:
         return
-    pks = [authorization_group.pk for authorization_group in authorization_groups]
-    allowed = set(get_authorization_groups_to_share(query, pks).values_list("pk", flat=True))
-    # IDs, not names: the names of groups the user cannot see must not leak
+    label, get_allowed = _SHARE_TARGETS[field]
+    pks = [obj.pk for obj in objects]
+    allowed = set(get_allowed(query, pks).values_list("pk", flat=True))
+    # IDs, not names: the names of users and groups the user cannot see must not leak
     not_allowed = sorted(pk for pk in pks if pk not in allowed)
     if not_allowed:
         raise ValidationError(
-            {
-                "shared_with_authorization_groups": "Report cannot be shared with authorization groups "
-                + f"without permission: {', '.join(map(str, not_allowed))}"
-            }
-        )
-
-
-def check_shared_with(query: str, users: list[User]) -> None:
-    if not users:
-        return
-    pks = [user.pk for user in users]
-    allowed = set(get_users_to_share(query, pks).values_list("pk", flat=True))
-    # IDs, not names: the names of users the user cannot see must not leak
-    not_allowed = sorted(pk for pk in pks if pk not in allowed)
-    if not_allowed:
-        raise ValidationError(
-            {
-                "shared_with": "Report cannot be shared with users without permission: "
-                + ", ".join(map(str, not_allowed))
-            }
+            {field: f"Report cannot be shared with {label} without permission: {', '.join(map(str, not_allowed))}"}
         )
 
 
