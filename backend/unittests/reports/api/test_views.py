@@ -426,7 +426,8 @@ class TestReportViewSet(BaseTestCase):
         )
 
         self.assertEqual(400, response.status_code)
-        self.assertIn("other_report@example.com", response.data["message"])
+        self.assertIn(str(self.other_user.pk), response.data["message"])
+        self.assertNotIn("other_report@example.com", response.data["message"])
 
     def test_update_shared_without_permission(self):
         report = self._create_report(self.user, query=f"product={self.product_a.pk}")
@@ -457,6 +458,9 @@ class TestReportViewSet(BaseTestCase):
         self.assertEqual(200, response.status_code)
         self.assertEqual([report.pk], [r["id"] for r in response.data["results"]])
         self.assertEqual("other_report@example.com", response.data["results"][0]["shared_by"])
+        # Recipients must not see with whom else the report is shared
+        self.assertEqual([], response.data["results"][0]["shared_with"])
+        self.assertEqual([], response.data["results"][0]["shared_with_authorization_groups"])
 
         # Runs with the permissions of the recipient
         response = APIClient().get(f"/api/reports/{report.pk}/run/")
@@ -530,7 +534,8 @@ class TestReportViewSet(BaseTestCase):
             "/api/reports/", values | {"shared_with_authorization_groups": [not_allowed.pk]}, format="json"
         )
         self.assertEqual(400, response.status_code)
-        self.assertIn("group_not_allowed_report", response.data["message"])
+        self.assertIn(str(not_allowed.pk), response.data["message"])
+        self.assertNotIn("group_not_allowed_report", response.data["message"])
 
         response = APIClient().post(
             "/api/reports/", values | {"shared_with_authorization_groups": [allowed.pk]}, format="json"

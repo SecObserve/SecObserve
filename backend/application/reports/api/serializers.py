@@ -33,6 +33,14 @@ class ReportSerializer(ModelSerializer):
             return None
         return obj.user.full_name or obj.user.username
 
+    def to_representation(self, instance: Report) -> dict[str, Any]:
+        data = super().to_representation(instance)
+        # Recipients must not see with whom else the report is shared
+        if instance.user != get_current_user():
+            data["shared_with"] = []
+            data["shared_with_authorization_groups"] = []
+        return data
+
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         # Entity and filters are fixed when the report is saved from a list
         if self.instance:

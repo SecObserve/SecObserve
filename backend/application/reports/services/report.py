@@ -112,8 +112,10 @@ def run_report(report: Report) -> FileResponse:
     return excel_response(report_entity.export_excel(queryset, report.columns), f"{name}.xlsx")
 
 
-def get_users_to_share(query: str) -> QuerySet[User]:
+def get_users_to_share(query: str, pks: list[int] | None = None) -> QuerySet[User]:
     users = get_users_without_api_tokens()
+    if pks is not None:
+        users = users.filter(pk__in=pks)
     current_user = get_current_user()
     if current_user:
         users = users.exclude(pk=current_user.pk)
@@ -136,8 +138,10 @@ def get_users_to_share(query: str) -> QuerySet[User]:
     return users.filter(pk__in=allowed)
 
 
-def get_authorization_groups_to_share(query: str) -> QuerySet[Authorization_Group]:
+def get_authorization_groups_to_share(query: str, pks: list[int] | None = None) -> QuerySet[Authorization_Group]:
     authorization_groups = get_authorization_groups()
+    if pks is not None:
+        authorization_groups = authorization_groups.filter(pk__in=pks)
     products = _get_referenced_products(query)
     if not products:
         return authorization_groups
@@ -155,19 +159,15 @@ def get_authorization_groups_to_share(query: str) -> QuerySet[Authorization_Grou
 def check_shared_with_authorization_groups(query: str, authorization_groups: list[Authorization_Group]) -> None:
     if not authorization_groups:
         return
-    allowed = set(
-        get_authorization_groups_to_share(query).filter(
-            pk__in=[authorization_group.pk for authorization_group in authorization_groups]
-        )
-    )
-    not_allowed = sorted(
-        authorization_group.name for authorization_group in authorization_groups if authorization_group not in allowed
-    )
+    pks = [authorization_group.pk for authorization_group in authorization_groups]
+    allowed = set(get_authorization_groups_to_share(query, pks).values_list("pk", flat=True))
+    # IDs, not names: the names of groups the user cannot see must not leak
+    not_allowed = sorted(pk for pk in pks if pk not in allowed)
     if not_allowed:
         raise ValidationError(
             {
                 "shared_with_authorization_groups": "Report cannot be shared with authorization groups "
-                + f"without permission: {', '.join(not_allowed)}"
+                + f"without permission: {', '.join(map(str, not_allowed))}"
             }
         )
 
@@ -175,11 +175,16 @@ def check_shared_with_authorization_groups(query: str, authorization_groups: lis
 def check_shared_with(query: str, users: list[User]) -> None:
     if not users:
         return
-    allowed = set(get_users_to_share(query).filter(pk__in=[user.pk for user in users]))
-    not_allowed = sorted(user.full_name or user.username for user in users if user not in allowed)
+    pks = [user.pk for user in users]
+    allowed = set(get_users_to_share(query, pks).values_list("pk", flat=True))
+    # IDs, not names: the names of users the user cannot see must not leak
+    not_allowed = sorted(pk for pk in pks if pk not in allowed)
     if not_allowed:
         raise ValidationError(
-            {"shared_with": f"Report cannot be shared with users without permission: {', '.join(not_allowed)}"}
+            {
+                "shared_with": "Report cannot be shared with users without permission: "
+                + ", ".join(map(str, not_allowed))
+            }
         )
 
 

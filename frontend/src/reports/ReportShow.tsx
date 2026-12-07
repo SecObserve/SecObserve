@@ -75,15 +75,15 @@ const ReportShow = () => {
                                 <TextField source="shared_by" />
                             </Labeled>
                         ) : (
-                            <>
+                            <Stack spacing={2}>
                                 {report.shared_with?.length > 0 && (
-                                    <Labeled label="Shared with users" sx={{ marginBottom: 1 }}>
+                                    <Labeled label="Shared with users">
                                         <ReferenceArrayField
                                             source="shared_with"
                                             reference="users"
                                             queryOptions={{ meta: { api_resource: "user_names" } }}
                                         >
-                                            <SingleFieldList linkType={false}>
+                                            <SingleFieldList linkType={false} sx={{ gap: 1 }}>
                                                 <ChipField source="full_name" size="small" />
                                             </SingleFieldList>
                                         </ReferenceArrayField>
@@ -96,13 +96,13 @@ const ReportShow = () => {
                                             reference="authorization_groups"
                                             queryOptions={{ meta: { api_resource: "authorization_group_names" } }}
                                         >
-                                            <SingleFieldList linkType={false}>
+                                            <SingleFieldList linkType={false} sx={{ gap: 1 }}>
                                                 <ChipField source="name" size="small" />
                                             </SingleFieldList>
                                         </ReferenceArrayField>
                                     </Labeled>
                                 )}
-                            </>
+                            </Stack>
                         )
                     }
                 />
