@@ -7,11 +7,16 @@ from django.utils import timezone
 from openpyxl import load_workbook
 from rest_framework.test import APIClient
 
-from application.access_control.models import User
+from application.access_control.models import (
+    Authorization_Group,
+    Authorization_Group_Member,
+    User,
+)
 from application.core.models import (
     Branch,
     Observation,
     Product,
+    Product_Authorization_Group_Member,
     Product_Member,
     Service,
 )
@@ -342,3 +347,249 @@ class TestReportViewSet(BaseTestCase):
         response = APIClient().get("/api/reports/columns/?entity=products")
 
         self.assertEqual(400, response.status_code)
+
+    def _share_users(self, query=""):
+        response = APIClient().get("/api/reports/share_users/", {"query": query})
+        self.assertEqual(200, response.status_code, response.data)
+        return {user["username"] for user in response.data}
+
+    def test_share_users_without_product(self):
+        users = self._share_users("current_severity=Critical")
+
+        self.assertIn("other_report@example.com", users)
+        self.assertNotIn("user_report@example.com", users)
+
+    def test_share_users_with_product(self):
+        member = User.objects.create(username="member_report@example.com")
+        Product_Member.objects.create(product=self.product_a, user=member, role=1)
+        upload = User.objects.create(username="upload_report@example.com")
+        Product_Member.objects.create(product=self.product_a, user=upload, role=2)
+        reader = User.objects.create(username="reader_report@example.com", instance_role=1)
+        superuser = User.objects.create(username="superuser_report@example.com", is_superuser=True)
+        group_member = User.objects.create(username="group_member_report@example.com")
+        authorization_group = self._authorization_group("group_user_report", self.product_a, member=False)
+        Authorization_Group_Member.objects.create(authorization_group=authorization_group, user=group_member)
+
+        users = self._share_users(f"product={self.product_a.pk}")
+
+        self.assertTrue({member.username, reader.username, superuser.username, group_member.username} <= users)
+        self.assertFalse({upload.username, self.other_user.username, self.user.username} & users)
+
+    def test_share_users_with_product_group(self):
+        product_group = Product.objects.create(name="product_group_share_report", is_product_group=True)
+        Product_Member.objects.create(product=product_group, user=self.user, role=1)
+        self.product_a.product_group = product_group
+        self.product_a.save()
+        group_member = User.objects.create(username="group_member_report@example.com")
+        Product_Member.objects.create(product=product_group, user=group_member, role=1)
+        product_member = User.objects.create(username="product_member_report@example.com")
+        Product_Member.objects.create(product=self.product_a, user=product_member, role=1)
+
+        users = self._share_users(f"product_group={product_group.pk}")
+
+        self.assertIn(group_member.username, users)
+        # Members of a product of the group may not see the group
+        self.assertNotIn(product_member.username, users)
+
+    def test_share_users_with_product_without_permission(self):
+        response = APIClient().get("/api/reports/share_users/", {"query": f"product={self.product_b.pk}"})
+
+        self.assertEqual(400, response.status_code)
+
+    def test_create_shared_with_permission(self):
+        member = User.objects.create(username="member_report@example.com")
+        Product_Member.objects.create(product=self.product_a, user=member, role=1)
+
+        response = APIClient().post(
+            "/api/reports/",
+            {
+                "name": "x",
+                "entity": "observations",
+                "query": f"product={self.product_a.pk}",
+                # The owner is dropped
+                "shared_with": [member.pk, self.user.pk],
+            },
+            format="json",
+        )
+
+        self.assertEqual(201, response.status_code, response.data)
+        self.assertEqual([member.pk], response.data["shared_with"])
+        self.assertIsNone(response.data["shared_by"])
+
+    def test_create_shared_without_permission(self):
+        response = APIClient().post(
+            "/api/reports/",
+            {
+                "name": "x",
+                "entity": "observations",
+                "query": f"product={self.product_a.pk}",
+                "shared_with": [self.other_user.pk],
+            },
+            format="json",
+        )
+
+        self.assertEqual(400, response.status_code)
+        self.assertIn(str(self.other_user.pk), response.data["message"])
+        self.assertNotIn("other_report@example.com", response.data["message"])
+
+    def test_update_shared_without_permission(self):
+        report = self._create_report(self.user, query=f"product={self.product_a.pk}")
+
+        response = APIClient().patch(f"/api/reports/{report.pk}/", {"shared_with": [self.other_user.pk]}, format="json")
+
+        self.assertEqual(400, response.status_code)
+        self.assertEqual([], list(report.shared_with.all()))
+
+    def test_update_shared_lost_permission(self):
+        report = self._create_report(self.user, query=f"product={self.product_a.pk}")
+        report.shared_with.add(self.other_user)
+
+        # other_user has no permission for product_a, the existing share must not block editing
+        response = APIClient().patch(
+            f"/api/reports/{report.pk}/", {"name": "Renamed", "shared_with": [self.other_user.pk]}, format="json"
+        )
+
+        self.assertEqual(200, response.status_code, response.data)
+        self.assertEqual([self.other_user.pk], response.data["shared_with"])
+
+    def test_shared_report_for_recipient(self):
+        report = self._create_report(self.other_user, columns=["title"], query="ordering=title")
+        report.shared_with.add(self.user)
+        self._create_report(self.other_user, name="Not shared")
+
+        response = APIClient().get("/api/reports/")
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([report.pk], [r["id"] for r in response.data["results"]])
+        self.assertEqual("other_report@example.com", response.data["results"][0]["shared_by"])
+        # Recipients must not see with whom else the report is shared
+        self.assertEqual([], response.data["results"][0]["shared_with"])
+        self.assertEqual([], response.data["results"][0]["shared_with_authorization_groups"])
+        self.assertEqual([], response.data["results"][0]["shared_with_data"])
+        self.assertEqual([], response.data["results"][0]["shared_with_authorization_groups_data"])
+
+        # Runs with the permissions of the recipient
+        response = APIClient().get(f"/api/reports/{report.pk}/run/")
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([["Title"], ["a critical"], ["a low"]], self._csv_rows(response))
+
+        response = APIClient().patch(f"/api/reports/{report.pk}/", {"name": "Renamed"}, format="json")
+        self.assertEqual(404, response.status_code)
+        response = APIClient().delete(f"/api/reports/{report.pk}/")
+        self.assertEqual(404, response.status_code)
+        self.assertTrue(Report.objects.filter(pk=report.pk).exists())
+
+    def test_create_name_of_shared_report(self):
+        report = self._create_report(self.other_user)
+        report.shared_with.add(self.user)
+
+        response = APIClient().post(
+            "/api/reports/", {"name": "Critical observations", "entity": "observations"}, format="json"
+        )
+
+        self.assertEqual(201, response.status_code, response.data)
+
+    def _authorization_group(self, name, product=None, role=1, member=True):
+        authorization_group = Authorization_Group.objects.create(name=name)
+        if member:
+            Authorization_Group_Member.objects.create(authorization_group=authorization_group, user=self.user)
+        if product:
+            Product_Authorization_Group_Member.objects.create(
+                product=product, authorization_group=authorization_group, role=role
+            )
+        return authorization_group
+
+    def _share_authorization_groups(self, query=""):
+        response = APIClient().get("/api/reports/share_authorization_groups/", {"query": query})
+        self.assertEqual(200, response.status_code, response.data)
+        return {authorization_group["name"] for authorization_group in response.data}
+
+    def test_share_authorization_groups_without_product(self):
+        self._authorization_group("group_own_report")
+        self._authorization_group("group_foreign_report", member=False)
+
+        self.assertEqual({"group_own_report"}, self._share_authorization_groups("current_severity=Critical"))
+
+    def test_share_authorization_groups_with_product(self):
+        product_group = Product.objects.create(name="product_group_group_report", is_product_group=True)
+        self.product_a.product_group = product_group
+        self.product_a.save()
+        self._authorization_group("group_reader_report", self.product_a)
+        self._authorization_group("group_product_group_report", product_group)
+        self._authorization_group("group_upload_report", self.product_a, role=2)
+        self._authorization_group("group_other_product_report", self.product_b)
+        self._authorization_group("group_no_role_report")
+        self._authorization_group("group_foreign_report", self.product_a, member=False)
+
+        self.assertEqual(
+            {"group_reader_report", "group_product_group_report"},
+            self._share_authorization_groups(f"product={self.product_a.pk}"),
+        )
+        # Roles for a product of the group don't count for the group
+        Product_Member.objects.create(product=product_group, user=self.user, role=1)
+        self.assertEqual(
+            {"group_product_group_report"}, self._share_authorization_groups(f"product_group={product_group.pk}")
+        )
+
+    def test_create_shared_with_authorization_group(self):
+        allowed = self._authorization_group("group_allowed_report", self.product_a)
+        not_allowed = self._authorization_group("group_not_allowed_report")
+        values = {"name": "x", "entity": "observations", "query": f"product={self.product_a.pk}"}
+
+        response = APIClient().post(
+            "/api/reports/", values | {"shared_with_authorization_groups": [not_allowed.pk]}, format="json"
+        )
+        self.assertEqual(400, response.status_code)
+        self.assertIn(str(not_allowed.pk), response.data["message"])
+        self.assertNotIn("group_not_allowed_report", response.data["message"])
+
+        response = APIClient().post(
+            "/api/reports/", values | {"shared_with_authorization_groups": [allowed.pk]}, format="json"
+        )
+        self.assertEqual(201, response.status_code, response.data)
+        self.assertEqual([allowed.pk], response.data["shared_with_authorization_groups"])
+
+        # After leaving the group, the owner still sees its name to be able to remove the share
+        Authorization_Group_Member.objects.filter(authorization_group=allowed, user=self.user).delete()
+        response = APIClient().get(f"/api/reports/{response.data['id']}/")
+        self.assertEqual(
+            [{"id": allowed.pk, "name": "group_allowed_report"}], response.data["shared_with_authorization_groups_data"]
+        )
+
+    def test_shared_report_for_authorization_group_member(self):
+        authorization_group = self._authorization_group("group_shared_report")
+        report = self._create_report(self.other_user, columns=["title"], query="ordering=title")
+        report.shared_with_authorization_groups.add(authorization_group)
+        # Shared directly and via the group, listed once
+        report.shared_with.add(self.user)
+
+        response = APIClient().get("/api/reports/")
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([report.pk], [r["id"] for r in response.data["results"]])
+        self.assertEqual("other_report@example.com", response.data["results"][0]["shared_by"])
+
+        report.shared_with.remove(self.user)
+        response = APIClient().get(f"/api/reports/{report.pk}/run/")
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([["Title"], ["a critical"], ["a low"]], self._csv_rows(response))
+
+        response = APIClient().patch(f"/api/reports/{report.pk}/", {"name": "Renamed"}, format="json")
+        self.assertEqual(404, response.status_code)
+        response = APIClient().delete(f"/api/reports/{report.pk}/")
+        self.assertEqual(404, response.status_code)
+
+    def test_list_filter_shared(self):
+        own = self._create_report(self.user, name="Own")
+        shared = self._create_report(self.other_user, name="Shared")
+        shared.shared_with.add(self.user)
+
+        for query, expected in [
+            ("shared=true", [shared]),
+            ("shared=false", [own]),
+            (f"shared_by={self.other_user.pk}", [shared]),
+            (f"shared_by={self.user.pk}", [own]),
+        ]:
+            with self.subTest(query=query):
+                response = APIClient().get(f"/api/reports/?{query}")
+
+                self.assertEqual(200, response.status_code)
+                self.assertEqual([report.pk for report in expected], [r["id"] for r in response.data["results"]])

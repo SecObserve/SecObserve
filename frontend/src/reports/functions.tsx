@@ -43,7 +43,8 @@ import { useWatch } from "react-hook-form";
 import { NavigateFunction } from "react-router-dom";
 
 import { validate_required, validate_required_255 } from "../commons/custom_validators";
-import { format_date_time } from "../commons/functions";
+import { format_date_time, getUserOptionText } from "../commons/functions";
+import { AutocompleteArrayInputWide } from "../commons/layout/themes";
 import { httpClient } from "../commons/ra-data-django-rest-framework";
 
 export const REPORT_ENTITY_OBSERVATIONS = "observations";
@@ -243,6 +244,50 @@ export const useColumnChoices = (entity: string | undefined) => {
     return choices;
 };
 
+// Only users with permission for the product or product group of the filters, the backend checks it again
+const SharedWithInput = ({
+    query,
+    source,
+    endpoint,
+    label,
+    optionText,
+    helperText,
+}: {
+    query: string;
+    source: string;
+    endpoint: string;
+    label: string;
+    optionText: string | ((record: RaRecord) => string);
+    helperText: string;
+}) => {
+    const [choices, setChoices] = useState<RaRecord[]>([]);
+    const notify = useNotify();
+    // Shares that lost their permission are not in the choices, without them they could not be seen or removed
+    const initialChoices: RaRecord[] = useWatch({ name: `${source}_data` }) ?? [];
+    const allChoices = [
+        ...choices,
+        ...initialChoices.filter((record) => !choices.some((choice) => choice.id === record.id)),
+    ];
+
+    useEffect(() => {
+        httpClient(
+            window.__RUNTIME_CONFIG__.API_BASE_URL + `/reports/${endpoint}/?query=` + encodeURIComponent(query ?? "")
+        )
+            .then((response) => setChoices(response.json))
+            .catch((error) => notify(error.message, { type: "warning" }));
+    }, [query, endpoint, notify]);
+
+    return (
+        <AutocompleteArrayInputWide
+            source={source}
+            label={label}
+            choices={allChoices}
+            optionText={optionText}
+            helperText={helperText}
+        />
+    );
+};
+
 const ColumnsInput = () => {
     const entity = useWatch({ name: "entity" });
     const choices = useColumnChoices(entity);
@@ -432,6 +477,22 @@ export const ReportFields = () => {
                 <FunctionField record={record} render={renderSortOrder} />
             </Labeled>
             <ColumnsInput />
+            <SharedWithInput
+                query={record.query}
+                source="shared_with"
+                endpoint="share_users"
+                label="Shared with users"
+                optionText={getUserOptionText}
+                helperText="Users who can see and run the report"
+            />
+            <SharedWithInput
+                query={record.query}
+                source="shared_with_authorization_groups"
+                endpoint="share_authorization_groups"
+                label="Shared with authorization groups"
+                optionText="name"
+                helperText="Members of these authorization groups can see and run the report"
+            />
         </>
     );
 };

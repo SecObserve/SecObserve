@@ -1,13 +1,18 @@
 import { Stack, Typography } from "@mui/material";
 import {
+    ArrayField,
+    ChipField,
     EditButton,
     FunctionField,
+    Labeled,
     PrevNextButtons,
     SelectField,
     Show,
     SimpleShowLayout,
+    SingleFieldList,
     TextField,
     TopToolbar,
+    WithRecord,
     useRecordContext,
 } from "react-admin";
 
@@ -16,15 +21,19 @@ import { useStyles } from "../commons/layout/themes";
 import RunReportButton from "./RunReportButton";
 import { REPORT_ENTITY_CHOICES, renderFilters, renderSortOrder, useColumnChoices } from "./functions";
 
-const ShowActions = () => (
-    <TopToolbar>
-        <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center" }}>
-            <PrevNextButtons linkType="show" sort={{ field: "name", order: "ASC" }} storeKey="reports.list" />
-            <RunReportButton />
-            <EditButton />
-        </Stack>
-    </TopToolbar>
-);
+const ShowActions = () => {
+    const report = useRecordContext();
+    return (
+        <TopToolbar>
+            <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                <PrevNextButtons linkType="show" sort={{ field: "name", order: "ASC" }} storeKey="reports.list" />
+                <RunReportButton />
+                {/* Only the owner may change a report */}
+                {report && !report.shared_by && <EditButton />}
+            </Stack>
+        </TopToolbar>
+    );
+};
 
 // SimpleShowLayout takes the label from the props of its child, not from the FunctionField inside
 const ColumnsField = ({ label }: { label: string }) => {
@@ -59,6 +68,36 @@ const ReportShow = () => {
                 <FunctionField label="Filters" render={renderFilters} />
                 <FunctionField label="Sort order" render={renderSortOrder} />
                 <ColumnsField label="Columns" />
+                <WithRecord
+                    render={(report) =>
+                        report.shared_by ? (
+                            <Labeled label="Shared by">
+                                <TextField source="shared_by" />
+                            </Labeled>
+                        ) : (
+                            <Stack spacing={2}>
+                                {report.shared_with?.length > 0 && (
+                                    <Labeled label="Shared with users">
+                                        <ArrayField source="shared_with_data">
+                                            <SingleFieldList linkType={false} sx={{ gap: 1 }}>
+                                                <ChipField source="full_name" size="small" />
+                                            </SingleFieldList>
+                                        </ArrayField>
+                                    </Labeled>
+                                )}
+                                {report.shared_with_authorization_groups?.length > 0 && (
+                                    <Labeled label="Shared with authorization groups">
+                                        <ArrayField source="shared_with_authorization_groups_data">
+                                            <SingleFieldList linkType={false} sx={{ gap: 1 }}>
+                                                <ChipField source="name" size="small" />
+                                            </SingleFieldList>
+                                        </ArrayField>
+                                    </Labeled>
+                                )}
+                            </Stack>
+                        )
+                    }
+                />
             </SimpleShowLayout>
         </Show>
     );
