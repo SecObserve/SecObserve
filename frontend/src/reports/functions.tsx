@@ -21,6 +21,7 @@ import {
     SxProps,
     TextField,
     Theme,
+    Tooltip,
     Typography,
 } from "@mui/material";
 import queryString from "query-string";
@@ -106,10 +107,12 @@ const FilterLines = ({ query, limit }: { query: string; limit?: number }) => {
 
     if (limit !== undefined && lines.length > limit) {
         return (
-            <>
-                {lines.slice(0, limit - 1)}
-                <div>...</div>
-            </>
+            <Tooltip title={<>{lines}</>}>
+                <div>
+                    {lines.slice(0, limit - 1)}
+                    <div>...</div>
+                </div>
+            </Tooltip>
         );
     }
     return <>{lines}</>;
