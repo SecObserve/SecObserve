@@ -105,6 +105,8 @@ class TestExportExcelStyle(TestCase):
         self.assertTrue(text.alignment.wrap_text)
         self.assertEqual("top", url.alignment.vertical)
         self.assertFalse(url.alignment.wrap_text)
+        # Fails if the date in E2 leaks its number format into the shared style
+        self.assertEqual(1, number.value)
         self.assertEqual("top", number.alignment.vertical)
         self.assertFalse(number.alignment.wrap_text)
         self.assertIsNone(empty.value)
