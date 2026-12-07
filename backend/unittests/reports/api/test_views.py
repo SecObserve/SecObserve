@@ -436,6 +436,18 @@ class TestReportViewSet(BaseTestCase):
         self.assertEqual(400, response.status_code)
         self.assertEqual([], list(report.shared_with.all()))
 
+    def test_update_shared_lost_permission(self):
+        report = self._create_report(self.user, query=f"product={self.product_a.pk}")
+        report.shared_with.add(self.other_user)
+
+        # other_user has no permission for product_a, the existing share must not block editing
+        response = APIClient().patch(
+            f"/api/reports/{report.pk}/", {"name": "Renamed", "shared_with": [self.other_user.pk]}, format="json"
+        )
+
+        self.assertEqual(200, response.status_code, response.data)
+        self.assertEqual([self.other_user.pk], response.data["shared_with"])
+
     def test_shared_report_for_recipient(self):
         report = self._create_report(self.other_user, columns=["title"], query="ordering=title")
         report.shared_with.add(self.user)

@@ -59,12 +59,18 @@ class ReportSerializer(ModelSerializer):
         if not self.instance:
             filter_queryset(entity, attrs.get("query", ""))
 
+        # Only new shares are checked, a share that lost its permission must not block editing the report
         if "shared_with" in attrs:
             # Sharing a report with oneself makes no sense
             attrs["shared_with"] = [user for user in attrs["shared_with"] if user != get_current_user()]
-            check_shared_with(current("query", ""), attrs["shared_with"])
+            old_users = set(self.instance.shared_with.all()) if self.instance else set()
+            check_shared_with(current("query", ""), [user for user in attrs["shared_with"] if user not in old_users])
         if "shared_with_authorization_groups" in attrs:
-            check_shared_with_authorization_groups(current("query", ""), attrs["shared_with_authorization_groups"])
+            old_groups = set(self.instance.shared_with_authorization_groups.all()) if self.instance else set()
+            check_shared_with_authorization_groups(
+                current("query", ""),
+                [group for group in attrs["shared_with_authorization_groups"] if group not in old_groups],
+            )
         return attrs
 
 

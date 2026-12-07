@@ -20,7 +20,7 @@ class ReportFilter(FilterSet):
     # "format" is reserved by DRF for the URL format override
     report_format = ChoiceFilter(field_name="format", choices=Report_Format.FORMAT_CHOICES)
     # Yes: shared with the current user by others, no: own reports
-    shared = BooleanFilter(field_name="shared", method="get_shared")
+    shared = BooleanFilter(method="get_shared")
     shared_by = NumberFilter(field_name="user")
 
     ordering = OrderingFilter(
@@ -42,8 +42,6 @@ class ReportFilter(FilterSet):
         name: Any,  # pylint: disable=unused-argument
         value: Any,
     ) -> QuerySet:
-        if value is None:
-            return queryset
         if value:
             return queryset.exclude(user=get_current_user())
         return queryset.filter(user=get_current_user())
