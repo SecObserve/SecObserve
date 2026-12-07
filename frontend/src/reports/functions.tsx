@@ -15,6 +15,7 @@ import {
     List,
     ListItemButton,
     ListItemText,
+    MenuItem,
     Paper,
     Stack,
     SxProps,
@@ -31,9 +32,11 @@ import {
     RaRecord,
     SelectInput,
     TextInput,
+    useGetList,
     useGetManyAggregate,
     useInput,
     useNotify,
+    useRecordContext,
 } from "react-admin";
 import { useWatch } from "react-hook-form";
 import { NavigateFunction } from "react-router-dom";
@@ -231,6 +234,18 @@ const ColumnsInput = () => {
     const { field } = useInput({ source: "columns" });
     // An empty input is "" in react-admin, not an empty array
     const selected: string[] = Array.isArray(field.value) ? field.value : [];
+    // Other reports of the same entity serve as templates for the columns
+    const recordId = useRecordContext()?.id;
+    const { data: reports } = useGetList(
+        "reports",
+        {
+            filter: { entity },
+            sort: { field: "name", order: "ASC" },
+            pagination: { page: 1, perPage: 1000 },
+        },
+        { enabled: !!entity }
+    );
+    const templates = (reports ?? []).filter((report) => report.id !== recordId && report.columns?.length > 0);
 
     const available = choices.filter(
         (choice) => !selected.includes(choice.field) && choice.header.toLowerCase().includes(search.toLowerCase())
@@ -260,6 +275,25 @@ const ColumnsInput = () => {
 
     return (
         <Box sx={{ marginBottom: 2 }}>
+            {templates.length > 0 && (
+                <TextField
+                    select
+                    size="small"
+                    label="Copy columns from report"
+                    // Not a form input, only copies the columns into the selection
+                    value=""
+                    onChange={(event) =>
+                        field.onChange(templates.find((report) => report.id === Number(event.target.value))?.columns)
+                    }
+                    sx={{ width: "22em", marginBottom: 2 }}
+                >
+                    {templates.map((report) => (
+                        <MenuItem key={report.id} value={report.id}>
+                            {report.name}
+                        </MenuItem>
+                    ))}
+                </TextField>
+            )}
             <Stack direction="row" spacing={2}>
                 <ColumnList
                     title="Available columns"
