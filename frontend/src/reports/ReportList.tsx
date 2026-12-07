@@ -7,7 +7,7 @@ import { CustomPagination } from "../commons/custom_fields/CustomPagination";
 import ListHeader from "../commons/layout/ListHeader";
 import { AutocompleteInputMedium } from "../commons/layout/themes";
 import RunReportButton from "./RunReportButton";
-import { REPORT_ENTITY_CHOICES, REPORT_FORMAT_CHOICES, renderFilters, renderSortOrder } from "./functions";
+import { REPORT_ENTITY_CHOICES, REPORT_FORMAT_CHOICES, renderFiltersShort, renderSortOrder } from "./functions";
 
 const listFilters = [
     <TextInput source="name" alwaysOn />,
@@ -32,7 +32,7 @@ const ReportList = () => (
                 <TextField source="name" />
                 <SelectField source="entity" choices={REPORT_ENTITY_CHOICES} />
                 <TextField source="format" />
-                <FunctionField label="Filters" render={renderFilters} sortable={false} />
+                <FunctionField label="Filters" render={renderFiltersShort} sortable={false} />
                 <FunctionField label="Sort order" render={renderSortOrder} sortable={false} />
                 <RunReportButton />
             </Datagrid>
