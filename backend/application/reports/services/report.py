@@ -11,7 +11,10 @@ from rest_framework.exceptions import ValidationError
 
 from application.commons.services.export import ExportColumn, excel_response
 from application.core.api.filters import ObservationFilter
+from application.core.queries.branch import get_branches
 from application.core.queries.observation import get_observations
+from application.core.queries.product import get_products
+from application.core.queries.service import get_services
 from application.core.services import export_observations
 from application.licenses.api.filters import LicenseComponentFilter
 from application.licenses.queries.license_component import get_license_components
@@ -48,6 +51,15 @@ _ENTITIES = {
 }
 
 
+# Referenced objects the user may not see are rejected like ones that do not exist
+_REFERENCES: dict[str, Callable[[], QuerySet]] = {
+    "product": lambda: get_products(is_product_group=False),
+    "product_group": lambda: get_products(is_product_group=True),
+    "branch": get_branches,
+    "origin_service": get_services,
+}
+
+
 def get_columns(entity: str) -> list[ExportColumn]:
     return _get_entity(entity).columns
 
@@ -61,6 +73,9 @@ def filter_queryset(entity: str, query: str) -> QuerySet:
     unknown = sorted(set(params.keys()) - set(filterset.filters.keys()))
     if unknown:
         raise ValidationError({"query": f"Unknown filters: {', '.join(unknown)}"})
+    for key, queryset in _REFERENCES.items():
+        if key in filterset.filters:
+            filterset.filters[key].queryset = queryset()
     if not filterset.is_valid():
         raise ValidationError({"query": filterset.errors})
 
