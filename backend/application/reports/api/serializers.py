@@ -4,19 +4,34 @@ from rest_framework.serializers import (
     CharField,
     ModelSerializer,
     Serializer,
+    SerializerMethodField,
     ValidationError,
 )
 
+from application.access_control.services.current_user import get_current_user
 from application.commons.services.export import select_columns
 from application.reports.models import Report
-from application.reports.queries.report import get_reports
-from application.reports.services.report import filter_queryset, get_columns
+from application.reports.queries.report import get_own_reports
+from application.reports.services.report import (
+    check_shared_with,
+    check_shared_with_authorization_groups,
+    filter_queryset,
+    get_columns,
+)
 
 
 class ReportSerializer(ModelSerializer):
+    shared_by = SerializerMethodField()
+
     class Meta:
         model = Report
         exclude = ["user"]
+
+    def get_shared_by(self, obj: Report) -> str | None:
+        # Only set for reports of other users
+        if obj.user == get_current_user():
+            return None
+        return obj.user.full_name or obj.user.username
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         # Entity and filters are fixed when the report is saved from a list
@@ -28,7 +43,7 @@ class ReportSerializer(ModelSerializer):
             return attrs.get(field, getattr(self.instance, field, default))
 
         name = current("name", "")
-        same_name = get_reports().filter(name=name)
+        same_name = get_own_reports().filter(name=name)
         if self.instance:
             same_name = same_name.exclude(pk=self.instance.pk)
         if same_name.exists():
@@ -43,6 +58,13 @@ class ReportSerializer(ModelSerializer):
         # The query cannot change after creation, a filter that became invalid must not block editing the report
         if not self.instance:
             filter_queryset(entity, attrs.get("query", ""))
+
+        if "shared_with" in attrs:
+            # Sharing a report with oneself makes no sense
+            attrs["shared_with"] = [user for user in attrs["shared_with"] if user != get_current_user()]
+            check_shared_with(current("query", ""), attrs["shared_with"])
+        if "shared_with_authorization_groups" in attrs:
+            check_shared_with_authorization_groups(current("query", ""), attrs["shared_with_authorization_groups"])
         return attrs
 
 

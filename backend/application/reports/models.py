@@ -4,10 +4,11 @@ from django.db.models import (
     DateTimeField,
     ForeignKey,
     JSONField,
+    ManyToManyField,
     Model,
 )
 
-from application.access_control.models import User
+from application.access_control.models import Authorization_Group, User
 from application.reports.types import Report_Entity, Report_Format
 
 
@@ -20,6 +21,9 @@ class Report(Model):
     # Fields of the export columns, all columns when empty
     columns = JSONField(default=list, blank=True)
     format = CharField(max_length=8, choices=Report_Format.FORMAT_CHOICES, default=Report_Format.FORMAT_EXCEL)
+    # Users who may see and run the report, only the owner may change it
+    shared_with = ManyToManyField(User, related_name="+", blank=True)
+    shared_with_authorization_groups = ManyToManyField(Authorization_Group, related_name="+", blank=True)
     created = DateTimeField(auto_now_add=True)
     modified = DateTimeField(auto_now=True)
 
