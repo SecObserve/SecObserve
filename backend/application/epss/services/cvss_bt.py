@@ -45,7 +45,8 @@ EXPLOIT_INFORMATION_FIELDS = (
 def import_cvss_bt() -> tuple[str, list[int]]:
     response = requests.get(  # nosec B113
         # This is a false positive, there is a timeout of 5 minutes
-        "https://raw.githubusercontent.com/t0sche/cvss-bt/refs/heads/main/cvss-bt.csv",
+        # cvss-bt publishes its CSV in daily releases only, this URL redirects to the asset of the latest release
+        "https://github.com/t0sche/cvss-bt/releases/latest/download/cvss-bt.csv",
         timeout=5 * 60,
         stream=True,
     )
