@@ -12,11 +12,10 @@ import {
 } from "react-admin";
 
 import webhooks from ".";
-import { PERMISSION_GLOBAL_WEBHOOK_CREATE } from "../../access_control/types";
 import { getSettingListSize, getSettingRowsPerPage } from "../../access_control/users/functions";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import TextUrlField from "../../commons/custom_fields/TextUrlField";
-import { has_instance_permission } from "../../commons/functions";
+import { is_superuser } from "../../commons/functions";
 import ListHeader from "../../commons/layout/ListHeader";
 import { Webhook } from "../types";
 import WebhookCreate from "./WebhookCreate";
@@ -35,11 +34,7 @@ const listFilters = [
     />,
 ];
 
-const ListActions = () => (
-    <TopToolbar>
-        {has_instance_permission(PERMISSION_GLOBAL_WEBHOOK_CREATE) && <WebhookCreate product={null} />}
-    </TopToolbar>
-);
+const ListActions = () => <TopToolbar>{is_superuser() && <WebhookCreate product={null} />}</TopToolbar>;
 
 const WebhookList = () => {
     localStorage.removeItem("webhookembeddedlist");

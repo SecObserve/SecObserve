@@ -20,7 +20,7 @@ class TestAuthorizationInstancePermissions(TestAuthorizationBase):
             role=Instance_Roles.Reader,
         )
         detail_url = f"{URL}{instance_permission.pk}/"
-        post_data = {"user": 2, "area": Instance_Areas.Global_Webhooks, "role": Instance_Roles.Maintainer}
+        post_data = {"user": 2, "area": Instance_Areas.VEX, "role": Instance_Roles.Maintainer}
 
         # Users see only their own instance permissions
         expected_data = "{'count': 1, 'next': None, 'previous': None, 'results': [{'id': 1, 'user_data': {'id': 3, 'username': 'db_internal_read', 'first_name': '', 'last_name': '', 'full_name': 'db_internal_read', 'email': '', 'is_active': True, 'is_superuser': False, 'is_external': False, 'is_service_account': False, 'instance_role': None, 'setting_theme': 'light', 'setting_list_size': 'medium', 'setting_package_info_preference': 'open/source/insights', 'setting_metrics_timespan': 'Week', 'setting_rows_per_page': 25, 'setting_hidden_observation_columns': '', 'permissions': [<Permissions.Product_Create: 1104>, <Permissions.Product_Group_Create: 1004>], 'oidc_groups_hash': '', 'is_oidc_user': False, 'date_joined': '2022-12-07T20:25:06+01:00', 'has_password': False}, 'area': 2, 'role': 1, 'user': 3}]}"

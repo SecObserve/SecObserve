@@ -8,9 +8,6 @@ from application.authorization.api.permissions_base import (
     check_object_permission,
     check_post_permission,
 )
-from application.authorization.services.authorization import (
-    user_has_instance_permission,
-)
 from application.authorization.services.roles_permissions import Permissions
 from application.core.models import Product
 from application.notifications.models import Webhook_Delivery
@@ -53,7 +50,7 @@ class UserHasWebhookPermission(BasePermission):
 
         # A webhook without product is global
         if not (request.data.get("product") if isinstance(request.data, dict) else None):
-            return user_has_instance_permission(Permissions.Global_Webhook_Create)
+            return bool(request.user and request.user.is_superuser)
 
         return check_post_permission(request, Product, "product", Permissions.Webhook_Create)
 

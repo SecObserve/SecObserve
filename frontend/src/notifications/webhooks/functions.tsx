@@ -2,29 +2,20 @@ import { Typography } from "@mui/material";
 import { FC } from "react";
 import { BooleanInput, SelectArrayInput, SelectInput, TextArrayField, useRecordContext } from "react-admin";
 
-import {
-    PERMISSION_GLOBAL_WEBHOOK_DELETE,
-    PERMISSION_GLOBAL_WEBHOOK_EDIT,
-    PERMISSION_WEBHOOK_DELETE,
-    PERMISSION_WEBHOOK_EDIT,
-} from "../../access_control/types";
+import { PERMISSION_WEBHOOK_DELETE, PERMISSION_WEBHOOK_EDIT } from "../../access_control/types";
 import TextUrlField from "../../commons/custom_fields/TextUrlField";
 import { validate_required, validate_required_255, validate_required_2048 } from "../../commons/custom_validators";
-import { has_instance_permission } from "../../commons/functions";
+import { is_superuser } from "../../commons/functions";
 import { TextInputWide } from "../../commons/layout/themes";
 import { OBSERVATION_SEVERITY_CHOICES } from "../../core/types";
 import { WEBHOOK_EVENT_TYPE_CHOICES, Webhook } from "../types";
 
 // Global webhooks (no product) are superuser-only, like in the backend
 export const canEditWebhook = (webhook: Webhook | undefined) =>
-    webhook?.product
-        ? !!webhook.product_data?.permissions?.includes(PERMISSION_WEBHOOK_EDIT)
-        : has_instance_permission(PERMISSION_GLOBAL_WEBHOOK_EDIT);
+    webhook?.product ? !!webhook.product_data?.permissions?.includes(PERMISSION_WEBHOOK_EDIT) : is_superuser();
 
 export const canDeleteWebhook = (webhook: Webhook | undefined) =>
-    webhook?.product
-        ? !!webhook.product_data?.permissions?.includes(PERMISSION_WEBHOOK_DELETE)
-        : has_instance_permission(PERMISSION_GLOBAL_WEBHOOK_DELETE);
+    webhook?.product ? !!webhook.product_data?.permissions?.includes(PERMISSION_WEBHOOK_DELETE) : is_superuser();
 
 const get_event_type_name = (event_type: string) =>
     WEBHOOK_EVENT_TYPE_CHOICES.find((choice) => choice.id === event_type)?.name ?? event_type;

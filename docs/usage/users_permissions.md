@@ -43,7 +43,7 @@ There are some general permissions based on the user's type:
 |                             |          |          |           |
 | Import VEX documents        | - ^3)^   | -        | X         |
 | Manage VEX counters         | - ^3)^   | -        | X         |
-| Manage global webhooks      | - ^3)^   | -        | X         |
+| Manage global webhooks      | -        | -        | X         |
 |                             |          |          |           |
 | Manage Settings             | -        | -        | X         |
 | Reset JWT secret            | -        | -        | X         |
@@ -62,7 +62,6 @@ Superusers can delegate some of their tasks to other users with instance permiss
 |----------------------------|----------------------------------------------|-----------------------------------------------------------|
 | General Rules              | - ^1)^                                       | Create, edit, approve, simulate, evaluate and delete General Rules |
 | VEX documents and counters | View imported VEX documents ^1)^             | Import and delete VEX documents, manage VEX counters |
-| Global webhooks            | View global webhooks and their deliveries    | Create, edit, test, redeliver and delete global webhooks, rotate their secrets |
 
 **^1)^** All users can view General Rules and VEX counters anyway, so there is no *Reader* role for General Rules.
 
@@ -73,7 +72,6 @@ Superusers can delegate some of their tasks to other users with instance permiss
 * External users cannot have instance permissions. A user with instance permissions cannot be made external until they are removed.
 * Superusers have all instance permissions.
 * General Rules and imported VEX documents change observations of **all** products, including products the user is not a member of. Only give *Maintainer* for these areas to users who are trusted with that.
-* Global webhooks get the events of **all** products: even a *Reader* sees their payloads, and a *Maintainer* can send them to any URL. Only give a role for this area to users who may see the data of all products.
 * A user sees changed instance permissions in the user interface after opening the dashboard or signing in again.
 
 
@@ -89,7 +87,7 @@ Superusers can delegate some of their tasks to other users with instance permiss
 * Owner is not available as instance role.
 * Only service accounts can have an instance role.
 * A Maintainer instance role can also configure the designated approvers of every product, like a Maintainer of that product.
-* The instance role does not cover data without a product (general rules, imported VEX documents, VEX counters, global webhooks) and settings, they stay with superusers or need an [instance permission](#instance-permissions). It does not make the service account a member of the products, e.g. it receives no product notifications.
+* The instance role does not cover data without a product (general rules, imported VEX documents, VEX counters, global webhooks) and settings. Global webhooks and settings stay with superusers, the others need an [instance permission](#instance-permissions). It does not make the service account a member of the products, e.g. it receives no product notifications.
 * Otherwise a service account behaves like any other user: it is internal or external, can be a superuser if needed, and can be a member of products, product groups and authorization groups.
 
 ## Authorization groups

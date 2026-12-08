@@ -104,4 +104,4 @@ class TestUserListSerializer(BaseTestCase):
     def test_get_user_permission_superuser_detail_with_instance_permissions(self):
         permissions = UserSerializer().get_permissions(self.user_admin)
         self.assertEqual([Permissions.Product_Create, Permissions.Product_Group_Create], permissions[:2])
-        self.assertIn(Permissions.Global_Webhook_Create, permissions)
+        self.assertIn(Permissions.VEX_Document_Import, permissions)

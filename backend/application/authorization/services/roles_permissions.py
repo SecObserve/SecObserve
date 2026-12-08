@@ -26,7 +26,6 @@ class Instance_Roles(IntEnum):
 class Instance_Areas(IntEnum):
     General_Rules = 1
     VEX = 2
-    Global_Webhooks = 3
 
 
 class Permissions(IntEnum):
@@ -116,11 +115,6 @@ class Permissions(IntEnum):
     VEX_Counter_Edit = 8202
     VEX_Counter_Delete = 8203
     VEX_Counter_Create = 8204
-
-    Global_Webhook_View = 8301
-    Global_Webhook_Edit = 8302
-    Global_Webhook_Delete = 8303
-    Global_Webhook_Create = 8304
 
     @classmethod
     def has_value(cls, value: int) -> bool:
@@ -437,17 +431,6 @@ def get_instance_roles_with_permissions() -> dict[Instance_Areas, dict[Instance_
                 Permissions.VEX_Counter_Edit,
                 Permissions.VEX_Counter_Delete,
                 Permissions.VEX_Counter_Create,
-            },
-        },
-        Instance_Areas.Global_Webhooks: {
-            Instance_Roles.Reader: {
-                Permissions.Global_Webhook_View,
-            },
-            Instance_Roles.Maintainer: {
-                Permissions.Global_Webhook_View,
-                Permissions.Global_Webhook_Edit,
-                Permissions.Global_Webhook_Delete,
-                Permissions.Global_Webhook_Create,
             },
         },
     }

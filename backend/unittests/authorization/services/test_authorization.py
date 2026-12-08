@@ -346,13 +346,6 @@ class TestAuthorization(BaseTestCase):
         self.assertFalse(user_has_permission(Webhook(), Permissions.Webhook_View, self.user_internal))
         self.assertTrue(user_has_permission(Webhook(), Permissions.Webhook_Delete, self.user_admin))
 
-    def test_user_has_permission_webhook_global_instance_permission(self):
-        user = User.objects.create(username="global_webhook_reader")
-        Instance_Permission.objects.create(user=user, area=Instance_Areas.Global_Webhooks, role=Instance_Roles.Reader)
-        self.assertTrue(user_has_permission(Webhook(), Permissions.Webhook_View, user))
-        self.assertFalse(user_has_permission(Webhook(), Permissions.Webhook_Edit, user))
-        self.assertFalse(user_has_permission(Webhook(), Permissions.Webhook_Delete, user))
-
     # --- Instance permissions ---
 
     def test_get_instance_permissions_superuser(self):
@@ -360,8 +353,7 @@ class TestAuthorization(BaseTestCase):
         self.assertIn(Permissions.General_Rule_Approval, permissions)
         self.assertIn(Permissions.VEX_Document_Import, permissions)
         self.assertIn(Permissions.VEX_Counter_Delete, permissions)
-        self.assertIn(Permissions.Global_Webhook_Create, permissions)
-        self.assertEqual(14, len(permissions))
+        self.assertEqual(10, len(permissions))
 
     def test_get_instance_permissions_no_user(self):
         with patch("application.authorization.services.authorization.get_current_user", return_value=None):
@@ -385,7 +377,6 @@ class TestAuthorization(BaseTestCase):
         )
         self.assertTrue(user_has_instance_permission(Permissions.VEX_Document_View, user))
         self.assertFalse(user_has_instance_permission(Permissions.VEX_Counter_Edit, user))
-        self.assertFalse(user_has_instance_permission(Permissions.Global_Webhook_View, user))
 
     # --- VEX_Base ---
 

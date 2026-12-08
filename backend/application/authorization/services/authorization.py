@@ -102,8 +102,9 @@ def user_has_permission(  # pylint: disable=too-many-return-statements,too-many-
         return user_has_permission(obj.product, permission, user)
 
     if isinstance(obj, Webhook) and permission in Permissions.get_webhook_permissions():
+        # Global webhooks are for superusers only, they have been handled above
         if obj.product is None:
-            return user_has_instance_permission(GLOBAL_WEBHOOK_PERMISSIONS[permission], user)
+            return False
         return user_has_permission(obj.product, permission, user)
 
     if isinstance(obj, VEX_Base) and permission in Permissions.get_vex_permissions():
@@ -128,14 +129,6 @@ def user_has_permission(  # pylint: disable=too-many-return-statements,too-many-
     raise NoAuthorizationImplementedError(
         f"No authorization implemented for class {type(obj).__name__} and permission {permission}"
     )
-
-
-GLOBAL_WEBHOOK_PERMISSIONS = {
-    Permissions.Webhook_View: Permissions.Global_Webhook_View,
-    Permissions.Webhook_Edit: Permissions.Global_Webhook_Edit,
-    Permissions.Webhook_Delete: Permissions.Global_Webhook_Delete,
-    Permissions.Webhook_Create: Permissions.Global_Webhook_Create,
-}
 
 
 def get_instance_permissions(user: User = None) -> set[Permissions]:
