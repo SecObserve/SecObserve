@@ -32,11 +32,13 @@ class TestAuthorizationVEXDocuments(TestAuthorizationBase):
 
         def check(expected_read: int, expected_maintain: int) -> None:
             self._test_api(APITest("db_internal_read", "get", document_url, None, expected_read, None))
+            self._test_api(APITest("db_internal_read", "head", document_url, None, expected_read, None))
             self._test_api(APITest("db_internal_read", "get", statement_url, None, expected_read, None))
             # The JSON body is rejected as unsupported media type, but only after the permission check
             self._test_api(APITest("db_internal_read", "post", import_url, {}, expected_maintain, None))
 
         self._test_api(APITest("db_admin", "get", document_url, None, 200, None))
+        self._test_api(APITest("db_admin", "head", document_url, None, 200, None))
         check(403, 403)
 
         instance_permission = Instance_Permission.objects.create(

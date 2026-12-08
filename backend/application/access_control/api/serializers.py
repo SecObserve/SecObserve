@@ -382,8 +382,6 @@ class AuthorizationGroupMemberSerializer(ModelSerializer):
 
 
 class InstancePermissionSerializer(ModelSerializer):
-    user_data = UserListSerializer(source="user", read_only=True)
-
     class Meta:
         model = Instance_Permission
         fields = "__all__"

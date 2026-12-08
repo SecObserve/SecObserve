@@ -1,5 +1,5 @@
 from django.contrib.auth.models import AnonymousUser
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
@@ -27,7 +27,7 @@ GENERAL_RULE_ACTION_PERMISSIONS = {
 
 class UserHasGeneralRulePermission(BasePermission):
     def has_permission(self, request: Request, view: APIView) -> bool:
-        if request.method == "GET":
+        if request.method in SAFE_METHODS:
             return True
 
         if not request.user:

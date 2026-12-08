@@ -313,7 +313,6 @@ class InstancePermissionFilter(FilterSet):
     ordering = OrderingFilter(
         # tuple-mapping retains order
         fields=(
-            ("user__full_name", "user_data.full_name"),
             ("area", "area"),
             ("role", "role"),
         ),

@@ -1,5 +1,5 @@
 from django.contrib.auth.models import AnonymousUser
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
@@ -31,6 +31,8 @@ VEX_COUNTER_METHOD_PERMISSIONS = {
 
 VEX_DOCUMENT_METHOD_PERMISSIONS = {
     "GET": Permissions.VEX_Document_View,
+    "HEAD": Permissions.VEX_Document_View,
+    "OPTIONS": Permissions.VEX_Document_View,
     "POST": Permissions.VEX_Document_Import,
     "DELETE": Permissions.VEX_Document_Delete,
 }
@@ -38,7 +40,7 @@ VEX_DOCUMENT_METHOD_PERMISSIONS = {
 
 class UserHasVEXCounterPermission(BasePermission):
     def has_permission(self, request: Request, view: APIView) -> bool:
-        if request.method == "GET":
+        if request.method in SAFE_METHODS:
             return True
 
         return _has_method_permission(request, VEX_COUNTER_METHOD_PERMISSIONS)
