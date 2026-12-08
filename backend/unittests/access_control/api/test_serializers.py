@@ -105,3 +105,10 @@ class TestUserListSerializer(BaseTestCase):
         permissions = UserSerializer().get_permissions(self.user_admin)
         self.assertEqual([Permissions.Product_Create, Permissions.Product_Group_Create], permissions[:2])
         self.assertIn(Permissions.VEX_Document_Import, permissions)
+
+    @patch("application.access_control.api.serializers.get_current_user")
+    def test_get_user_permission_other_user_without_instance_permissions(self, mock):
+        mock.return_value = self.user_internal
+
+        permissions = UserSerializer().get_permissions(self.user_admin)
+        self.assertEqual([Permissions.Product_Create, Permissions.Product_Group_Create], permissions)

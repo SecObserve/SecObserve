@@ -10,7 +10,11 @@ import {
 
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import { is_superuser } from "../../commons/functions";
-import { INSTANCE_PERMISSION_AREA_CHOICES, INSTANCE_PERMISSION_ROLE_CHOICES } from "../types";
+import {
+    INSTANCE_PERMISSION_AREA_CHOICES,
+    INSTANCE_PERMISSION_ROLE_CHOICES,
+    getInstancePermissionRoleChoices,
+} from "../types";
 import { getSettingListSize, getSettingRowsPerPage } from "../users/functions";
 import InstancePermissionDelete from "./InstancePermissionDelete";
 import InstancePermissionEdit from "./InstancePermissionEdit";
@@ -49,7 +53,9 @@ const InstancePermissionEmbeddedList = ({ user }: InstancePermissionEmbeddedList
                             <WithRecord
                                 render={(instance_permission) => (
                                     <Stack direction="row" spacing={4}>
-                                        <InstancePermissionEdit />
+                                        {getInstancePermissionRoleChoices(instance_permission.area).length > 1 && (
+                                            <InstancePermissionEdit />
+                                        )}
                                         <InstancePermissionDelete instance_permission={instance_permission} />
                                     </Stack>
                                 )}

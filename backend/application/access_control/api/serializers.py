@@ -219,6 +219,10 @@ class UserSerializer(UserListSerializer):
 
     # Instance permissions need a query, so only the single user gets them, not every row of a list
     def get_permissions(self, obj: User) -> list[Permissions]:
+        user = get_current_user()
+        # Like has_instance_permissions, other users' instance permissions are only shown to superusers
+        if user and not user.is_superuser and user.pk != obj.pk:
+            return _get_user_permissions(obj)
         return _get_user_permissions(obj) + sorted(get_instance_permissions(obj))
 
     def get_full_name(self, obj: User) -> str:
