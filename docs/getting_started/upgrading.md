@@ -10,6 +10,12 @@
 
 * There will be specific upgrade instructions if necessary, e.g. when there are new configuration parameters.
 
+## Release 1.69.0
+
+**Notable changes**
+
+* Since 2026-12-08, cvss-bt no longer commits cvss-bt.csv to its repository and publishes it only as an asset of its daily releases. The old URL returns 404, so the periodic task Import EPSS and cvss-bt fails on every instance. This has been fixed with this release.
+
 ## Release 1.68.0
 
 **Notable changes**

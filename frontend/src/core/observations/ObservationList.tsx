@@ -155,7 +155,14 @@ const ObservationList = () => {
             <ListHeader
                 icon={observations.icon}
                 title="Observations"
-                actions={<ListExportMenu resource="observations" title="Observations" pivotTable />}
+                actions={
+                    <ListExportMenu
+                        resource="observations"
+                        title="Observations"
+                        pivotTable
+                        reportEntity="observations"
+                    />
+                }
             />
             <ListView
                 pagination={<CustomPagination />}

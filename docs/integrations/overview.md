@@ -70,9 +70,9 @@
 
     ---
 
-    Observations and licenses of a product or product group can be exported to CSV or MS Excel files.
+    Observations and licenses of a product or product group can be exported to CSV or MS Excel files. Exports can be saved as reports to run them again.
 
-    [:octicons-arrow-right-24: Export of observations](observations_export.md)
+    [:octicons-arrow-right-24: Exports and reports](../usage/exports_reports.md)
 
 -   :material-exclamation-thick:{ .lg .middle } __Issues__
 

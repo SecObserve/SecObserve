@@ -1,6 +1,6 @@
 [project]
 name = "SecObserve"
-version = "1.68.0"
+version = "1.69.0"
 description = "SecObserve is an open source vulnerability management system for software development and cloud environments."
 license = "BSD-3-Clause"
 authors = [{ name = "Stefan Fleckenstein" }]
@@ -75,7 +75,7 @@ inflect = "7.6.0"  # https://github.com/jaraco/inflect
 validators = "0.36.0"  # https://github.com/python-validators/validators
 py-ocsf-models = "0.10.0"  # https://github.com/prowler-cloud/py-ocsf-models
 spdx-tools = "0.8.5"  # https://github.com/spdx/tools-python
-cyclonedx-python-lib = "11.13.0"  # https://github.com/CycloneDX/cyclonedx-python-lib
+cyclonedx-python-lib = "11.14.0"  # https://github.com/CycloneDX/cyclonedx-python-lib
 licenselynx = "2.4.0"  # https://github.com/licenselynx/licenselynx
 regopy = "1.5.2"  # https://microsoft.github.io/rego-cpp/#python-example
 simplejson = "4.3.0"
@@ -91,7 +91,7 @@ django-silk = { version = "5.6.0", optional = true }  # https://github.com/jazzb
 
 # Unittest dependencies
 # ------------------------------------------------------------------------------
-coverage = { version = "7.17.5", optional = true }  # https://github.com/nedbat/coveragepy
+coverage = { version = "7.18.0", optional = true }  # https://github.com/nedbat/coveragepy
 django-coverage-plugin = { version = "3.2.2", optional = true }  # https://github.com/nedbat/django_coverage_plugin
 
 # Code quality dependencies
@@ -100,7 +100,7 @@ flake8 = { version = "7.5.0", optional = true }  # https://github.com/PyCQA/flak
 flake8-isort = { version = "7.1.0", optional = true }  # https://github.com/gforcada/flake8-isort
 Flake8-pyproject = { version = "1.2.4", optional = true }  # https://github.com/john-hen/Flake8-pyproject
 black = { version = "26.10.1", optional = true }  # https://github.com/psf/black
-pylint = { version = "4.1.4", optional = true }  # https://github.com/pylint-dev/pylint
+pylint = { version = "4.1.5", optional = true }  # https://github.com/pylint-dev/pylint
 pylint-django = { version = "2.8.0", optional = true }  # https://github.com/PyCQA/pylint-django
 mypy = { version = "2.4.1", optional = true }  # https://github.com/python/mypy
 django-stubs = { version = "6.1.2", optional = true }  # https://github.com/typeddjango/django-stubs
@@ -191,7 +191,7 @@ type = "layers"
 layers = [
     "application.background_tasks : application.scancodeio",
     "application.import_observations",
-    "application.vex | application.epss | application.metrics",
+    "application.vex | application.epss | application.metrics | application.reports",
     "application.core : application.audit_trail : application.issue_tracker : application.licenses : application.notifications : application.rules",
     "application.access_control : application.authorization",
     "application.commons",
@@ -239,6 +239,7 @@ containers = [
     "application.licenses",
     "application.metrics",
     "application.notifications",
+    "application.reports",
     "application.rules",
     "application.scancodeio",
     "application.vex",
