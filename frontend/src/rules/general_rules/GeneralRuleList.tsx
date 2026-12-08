@@ -61,14 +61,6 @@ function get_rule_url(rule_id: number): string {
     return `#/general_rules/${rule_id}/show`;
 }
 
-const BulkActionButtons = () => {
-    return (
-        <Fragment>
-            {has_instance_permission(PERMISSION_GENERAL_RULE_DELETE) && <BulkDeleteButton mutationMode="pessimistic" />}
-        </Fragment>
-    );
-};
-
 const ListActions = () => {
     return <TopToolbar>{has_instance_permission(PERMISSION_GENERAL_RULE_CREATE) && <CreateButton />}</TopToolbar>;
 };
@@ -89,7 +81,11 @@ const GeneralRuleList = () => {
                 <Datagrid
                     size={getSettingListSize()}
                     rowClick={false}
-                    bulkActionButtons={has_instance_permission(PERMISSION_GENERAL_RULE_DELETE) && <BulkActionButtons />}
+                    bulkActionButtons={
+                        has_instance_permission(PERMISSION_GENERAL_RULE_DELETE) && (
+                            <BulkDeleteButton mutationMode="pessimistic" />
+                        )
+                    }
                 >
                     <RuleNameURLField source="name" />
                     <ChipField source="type" />
