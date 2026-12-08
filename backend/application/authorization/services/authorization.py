@@ -151,7 +151,7 @@ def get_instance_permissions(user: User = None) -> set[Permissions]:
 
     permissions: set[Permissions] = set()
     for area, role in Instance_Permission.objects.filter(user=user).values_list("area", "role"):
-        if Instance_Areas.has_value(area) and Instance_Roles.has_value(role):
+        if area in Instance_Areas and role in Instance_Roles:
             permissions |= instance_roles_with_permissions[Instance_Areas(area)].get(Instance_Roles(role), set())
     return permissions
 

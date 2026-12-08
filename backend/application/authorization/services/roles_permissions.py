@@ -22,27 +22,11 @@ class Instance_Roles(IntEnum):
     Reader = 1
     Maintainer = 2
 
-    @classmethod
-    def has_value(cls, value: int) -> bool:
-        try:
-            Instance_Roles(value)
-            return True
-        except ValueError:
-            return False
-
 
 class Instance_Areas(IntEnum):
     General_Rules = 1
     VEX = 2
     Global_Webhooks = 3
-
-    @classmethod
-    def has_value(cls, value: int) -> bool:
-        try:
-            Instance_Areas(value)
-            return True
-        except ValueError:
-            return False
 
 
 class Permissions(IntEnum):

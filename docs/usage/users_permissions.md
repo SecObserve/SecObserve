@@ -73,6 +73,7 @@ Superusers can delegate some of their tasks to other users with instance permiss
 * External users cannot have instance permissions. A user with instance permissions cannot be made external until they are removed.
 * Superusers have all instance permissions.
 * General Rules and imported VEX documents change observations of **all** products, including products the user is not a member of. Only give *Maintainer* for these areas to users who are trusted with that.
+* Global webhooks get the events of **all** products: even a *Reader* sees their payloads, and a *Maintainer* can send them to any URL. Only give a role for this area to users who may see the data of all products.
 * A user sees changed instance permissions in the user interface after opening the dashboard or signing in again.
 
 

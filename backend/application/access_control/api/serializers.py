@@ -144,9 +144,6 @@ def _get_user_permissions(user: User = None) -> list[Permissions]:
         permissions.append(Permissions.Product_Create)
         permissions.append(Permissions.Product_Group_Create)
 
-    if user:
-        permissions.extend(sorted(get_instance_permissions(user)))
-
     return permissions
 
 
@@ -219,6 +216,10 @@ class UserSerializer(UserListSerializer):
             data.pop("notification_slack_webhook", None)
 
         return data
+
+    # Instance permissions need a query, so only the single user gets them, not every row of a list
+    def get_permissions(self, obj: User) -> list[Permissions]:
+        return _get_user_permissions(obj) + sorted(get_instance_permissions(obj))
 
     def get_full_name(self, obj: User) -> str:
         return obj.full_name
@@ -384,12 +385,12 @@ class InstancePermissionSerializer(ModelSerializer):
         fields = "__all__"
 
     def validate_area(self, area: int) -> int:
-        if not Instance_Areas.has_value(area):
+        if area not in Instance_Areas:
             raise ValidationError(f"Area {area} does not exist")
         return area
 
     def validate_role(self, role: int) -> int:
-        if not Instance_Roles.has_value(role):
+        if role not in Instance_Roles:
             raise ValidationError(f"Role {role} does not exist")
         return role
 
