@@ -132,6 +132,7 @@ The settings of the section `Notifications` are described in more detail in [Not
 | `Statuses for observation title notifications` | An observation title is notified when an observation has one of these statuses. If the list is empty, the 3 active statuses `Open`, `Affected` and `In review` are used. |
 | `Minimum priority for observation title notifications` | An observation title is notified when an observation has at least this priority. |
 | `Parser type for observation title notifications` | An observation title is notified when the parser used for the observation has this type. |
+| `Email all users who are added as members` | Every user who is added as member to a product or product group gets an email, without opting in for it in their [notification settings](../usage/notifications.md#the-settings). Switched off by default. |
 
 !!! note
 

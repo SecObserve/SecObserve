@@ -125,6 +125,9 @@ class Settings(Model, DirtyFieldsMixin):
         validators=[MinValueValidator(1), MaxValueValidator(99)], null=True
     )
     observation_title_notification_parser_type = CharField(max_length=16, choices=Parser_Type.TYPE_CHOICES, blank=True)
+    member_added_notification_all_users = BooleanField(
+        default=False, help_text="Email every user who is added as a member, without their opt-in"
+    )
 
     background_product_metrics_interval_minutes = IntegerField(
         default=5,
