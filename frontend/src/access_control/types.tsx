@@ -11,6 +11,7 @@ export const INSTANCE_ROLE_CHOICES = ROLE_CHOICES.filter((role) => role.id !== 5
 export const INSTANCE_PERMISSION_AREA_CHOICES = [
     { id: 1, name: "General Rules" },
     { id: 2, name: "VEX documents and counters" },
+    { id: 3, name: "Background tasks" },
 ];
 
 export const INSTANCE_PERMISSION_ROLE_CHOICES = [
@@ -107,3 +108,6 @@ export const PERMISSION_VEX_DOCUMENT_IMPORT = 8103;
 export const PERMISSION_VEX_COUNTER_EDIT = 8202;
 export const PERMISSION_VEX_COUNTER_DELETE = 8203;
 export const PERMISSION_VEX_COUNTER_CREATE = 8204;
+
+export const PERMISSION_BACKGROUND_TASK_VIEW = 8301;
+export const PERMISSION_BACKGROUND_TASK_RUN = 8302;

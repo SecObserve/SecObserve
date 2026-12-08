@@ -26,6 +26,7 @@ class Instance_Roles(IntEnum):
 class Instance_Areas(IntEnum):
     General_Rules = 1
     VEX = 2
+    Background_Tasks = 3
 
 
 class Permissions(IntEnum):
@@ -115,6 +116,9 @@ class Permissions(IntEnum):
     VEX_Counter_Edit = 8202
     VEX_Counter_Delete = 8203
     VEX_Counter_Create = 8204
+
+    Background_Task_View = 8301
+    Background_Task_Run = 8302
 
     @classmethod
     def has_value(cls, value: int) -> bool:
@@ -431,6 +435,15 @@ def get_instance_roles_with_permissions() -> dict[Instance_Areas, dict[Instance_
                 Permissions.VEX_Counter_Edit,
                 Permissions.VEX_Counter_Delete,
                 Permissions.VEX_Counter_Create,
+            },
+        },
+        Instance_Areas.Background_Tasks: {
+            Instance_Roles.Reader: {
+                Permissions.Background_Task_View,
+            },
+            Instance_Roles.Maintainer: {
+                Permissions.Background_Task_View,
+                Permissions.Background_Task_Run,
             },
         },
     }

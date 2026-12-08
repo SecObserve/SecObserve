@@ -46,6 +46,8 @@ There are some general permissions based on the user's type:
 | Manage global webhooks      | -        | -        | X         |
 |                             |          |          |           |
 | Manage Settings             | -        | -        | X         |
+| Monitor background tasks    | - ^3)^   | -        | X         |
+| Run periodic tasks          | - ^3)^   | -        | X         |
 | Reset JWT secret            | -        | -        | X         |
 
 **^1)^** Not for OIDC users and service accounts
@@ -62,6 +64,7 @@ Superusers can delegate some of their tasks to other users with instance permiss
 |----------------------------|----------------------------------------------|-----------------------------------------------------------|
 | General Rules              | - ^1)^                                       | Create, edit, approve, simulate, evaluate and delete General Rules |
 | VEX documents and counters | View imported VEX documents ^1)^             | Import and delete VEX documents, manage VEX counters |
+| Background tasks           | View statistics and periodic task history   | Also run periodic tasks                                   |
 
 **^1)^** All users can view General Rules and VEX counters anyway, so there is no *Reader* role for General Rules.
 

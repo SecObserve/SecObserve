@@ -1,3 +1,8 @@
+from application.access_control.models import Instance_Permission, User
+from application.authorization.services.roles_permissions import (
+    Instance_Areas,
+    Instance_Roles,
+)
 from unittests.authorization.api.test_authorization import (
     APITest,
     TestAuthorizationBase,
@@ -26,3 +31,29 @@ class TestAuthorizationPeriodicTasks(TestAuthorizationBase):
         self._test_api(APITest("db_admin", "post", "/api/periodic_tasks/run/", post_data, 400, None))
 
         self._test_api(APITest("db_internal_write", "post", "/api/periodic_tasks/run/", post_data, 403, None))
+
+    def test_authorization_periodic_tasks_instance_permission(self):
+        # An unknown task is rejected with 400 after the permission check, so nothing is run
+        post_data = {"task": "Unknown task"}
+
+        def check(expected_read: int, expected_run: int) -> None:
+            self._test_api(APITest("db_internal_read", "get", "/api/periodic_tasks/1/", None, expected_read, None))
+            self._test_api(
+                APITest("db_internal_read", "get", "/api/periodic_tasks/registered_tasks/", None, expected_read, None)
+            )
+            self._test_api(
+                APITest("db_internal_read", "post", "/api/periodic_tasks/run/", post_data, expected_run, None)
+            )
+
+        check(403, 403)
+
+        instance_permission = Instance_Permission.objects.create(
+            user=User.objects.get(username="db_internal_read"),
+            area=Instance_Areas.Background_Tasks,
+            role=Instance_Roles.Reader,
+        )
+        check(200, 403)
+
+        instance_permission.role = Instance_Roles.Maintainer
+        instance_permission.save()
+        check(200, 400)

@@ -353,7 +353,8 @@ class TestAuthorization(BaseTestCase):
         self.assertIn(Permissions.General_Rule_Approval, permissions)
         self.assertIn(Permissions.VEX_Document_Import, permissions)
         self.assertIn(Permissions.VEX_Counter_Delete, permissions)
-        self.assertEqual(10, len(permissions))
+        self.assertIn(Permissions.Background_Task_Run, permissions)
+        self.assertEqual(12, len(permissions))
 
     def test_get_instance_permissions_no_user(self):
         with patch("application.authorization.services.authorization.get_current_user", return_value=None):
@@ -365,6 +366,7 @@ class TestAuthorization(BaseTestCase):
 
         Instance_Permission.objects.create(user=user, area=Instance_Areas.General_Rules, role=Instance_Roles.Maintainer)
         Instance_Permission.objects.create(user=user, area=Instance_Areas.VEX, role=Instance_Roles.Reader)
+        Instance_Permission.objects.create(user=user, area=Instance_Areas.Background_Tasks, role=Instance_Roles.Reader)
         self.assertEqual(
             {
                 Permissions.General_Rule_Edit,
@@ -372,11 +374,13 @@ class TestAuthorization(BaseTestCase):
                 Permissions.General_Rule_Create,
                 Permissions.General_Rule_Approval,
                 Permissions.VEX_Document_View,
+                Permissions.Background_Task_View,
             },
             get_instance_permissions(user),
         )
         self.assertTrue(user_has_instance_permission(Permissions.VEX_Document_View, user))
         self.assertFalse(user_has_instance_permission(Permissions.VEX_Counter_Edit, user))
+        self.assertFalse(user_has_instance_permission(Permissions.Background_Task_Run, user))
 
     # --- VEX_Base ---
 

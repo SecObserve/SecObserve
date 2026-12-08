@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { DashboardMenuItem, MenuItemLink, MenuProps, useSidebarState } from "react-admin";
 
 import administration from "../../access_control/access_control_administration";
-import { PERMISSION_VEX_DOCUMENT_VIEW } from "../../access_control/types";
+import { PERMISSION_BACKGROUND_TASK_VIEW, PERMISSION_VEX_DOCUMENT_VIEW } from "../../access_control/types";
 import audit_trail from "../../audit_trail";
 import background_tasks_administration from "../../background_tasks/background_tasks_administration";
 import components from "../../core/components";
@@ -200,7 +200,7 @@ const Menu = ({ dense = false }: MenuProps) => {
                         dense={dense}
                     />
                 )}
-                {is_superuser() && (
+                {has_instance_permission(PERMISSION_BACKGROUND_TASK_VIEW) && (
                     <MenuItemLink
                         to="/background_tasks/statistics"
                         state={{ _scrollToTop: true }}
