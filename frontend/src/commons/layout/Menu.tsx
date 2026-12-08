@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { DashboardMenuItem, MenuItemLink, MenuProps, useSidebarState } from "react-admin";
 
 import administration from "../../access_control/access_control_administration";
+import { PERMISSION_GLOBAL_WEBHOOK_VIEW, PERMISSION_VEX_DOCUMENT_VIEW } from "../../access_control/types";
 import audit_trail from "../../audit_trail";
 import background_tasks_administration from "../../background_tasks/background_tasks_administration";
 import components from "../../core/components";
@@ -32,6 +33,7 @@ import {
     feature_audit_trail,
     feature_license_management,
     feature_vex_enabled,
+    has_instance_permission,
     is_superuser,
     useSettingsSnapshot,
 } from "../functions";
@@ -155,7 +157,7 @@ const Menu = ({ dense = false }: MenuProps) => {
                         leftIcon={<openvex.icon />}
                         dense={dense}
                     />
-                    {is_superuser() && (
+                    {has_instance_permission(PERMISSION_VEX_DOCUMENT_VIEW) && (
                         <MenuItemLink
                             to="/vex/vex_documents"
                             state={{ _scrollToTop: true }}
@@ -230,7 +232,7 @@ const Menu = ({ dense = false }: MenuProps) => {
                     leftIcon={<general_rules.icon />}
                     dense={dense}
                 />
-                {is_superuser() && (
+                {has_instance_permission(PERMISSION_GLOBAL_WEBHOOK_VIEW) && (
                     <MenuItemLink
                         to="/webhooks"
                         state={{ _scrollToTop: true }}

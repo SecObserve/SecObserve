@@ -8,6 +8,21 @@ export const ROLE_CHOICES = [
 
 export const INSTANCE_ROLE_CHOICES = ROLE_CHOICES.filter((role) => role.id !== 5);
 
+export const INSTANCE_PERMISSION_AREA_CHOICES = [
+    { id: 1, name: "General Rules" },
+    { id: 2, name: "VEX documents and counters" },
+    { id: 3, name: "Global webhooks" },
+];
+
+export const INSTANCE_PERMISSION_ROLE_CHOICES = [
+    { id: 1, name: "Reader" },
+    { id: 2, name: "Maintainer" },
+];
+
+// All users can view General Rules, so Reader would grant nothing
+export const getInstancePermissionRoleChoices = (area: number | undefined) =>
+    area === 1 ? INSTANCE_PERMISSION_ROLE_CHOICES.filter((role) => role.id !== 1) : INSTANCE_PERMISSION_ROLE_CHOICES;
+
 export const PERMISSION_PRODUCT_GROUP_VIEW = 1001;
 export const PERMISSION_PRODUCT_GROUP_EDIT = 1002;
 export const PERMISSION_PRODUCT_GROUP_DELETE = 1003;
@@ -80,3 +95,21 @@ export const PERMISSION_CONCLUDED_LICENSE_VIEW = 7001;
 export const PERMISSION_CONCLUDED_LICENSE_EDIT = 7002;
 export const PERMISSION_CONCLUDED_LICENSE_DELETE = 7003;
 export const PERMISSION_CONCLUDED_LICENSE_CREATE = 7004;
+
+export const PERMISSION_GENERAL_RULE_EDIT = 8002;
+export const PERMISSION_GENERAL_RULE_DELETE = 8003;
+export const PERMISSION_GENERAL_RULE_CREATE = 8004;
+export const PERMISSION_GENERAL_RULE_APPROVAL = 8005;
+
+export const PERMISSION_VEX_DOCUMENT_VIEW = 8101;
+export const PERMISSION_VEX_DOCUMENT_DELETE = 8102;
+export const PERMISSION_VEX_DOCUMENT_IMPORT = 8103;
+
+export const PERMISSION_VEX_COUNTER_EDIT = 8202;
+export const PERMISSION_VEX_COUNTER_DELETE = 8203;
+export const PERMISSION_VEX_COUNTER_CREATE = 8204;
+
+export const PERMISSION_GLOBAL_WEBHOOK_VIEW = 8301;
+export const PERMISSION_GLOBAL_WEBHOOK_EDIT = 8302;
+export const PERMISSION_GLOBAL_WEBHOOK_DELETE = 8303;
+export const PERMISSION_GLOBAL_WEBHOOK_CREATE = 8304;

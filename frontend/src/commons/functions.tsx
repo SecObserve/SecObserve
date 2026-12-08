@@ -542,6 +542,12 @@ export const is_superuser = () => {
     return user && JSON.parse(user).is_superuser;
 };
 
+// Superusers get all instance permissions from the backend
+export const has_instance_permission = (permission: number) => {
+    const user = localStorage.getItem("user");
+    return !!user && !!JSON.parse(user).permissions?.includes(permission);
+};
+
 export const is_external = () => {
     const user = localStorage.getItem("user");
     return user && JSON.parse(user).is_external;

@@ -18,6 +18,33 @@ class Roles(IntEnum):
             return False
 
 
+class Instance_Roles(IntEnum):
+    Reader = 1
+    Maintainer = 2
+
+    @classmethod
+    def has_value(cls, value: int) -> bool:
+        try:
+            Instance_Roles(value)
+            return True
+        except ValueError:
+            return False
+
+
+class Instance_Areas(IntEnum):
+    General_Rules = 1
+    VEX = 2
+    Global_Webhooks = 3
+
+    @classmethod
+    def has_value(cls, value: int) -> bool:
+        try:
+            Instance_Areas(value)
+            return True
+        except ValueError:
+            return False
+
+
 class Permissions(IntEnum):
     Product_Group_View = 1001
     Product_Group_Edit = 1002
@@ -92,6 +119,24 @@ class Permissions(IntEnum):
     Concluded_License_Edit = 7002
     Concluded_License_Delete = 7003
     Concluded_License_Create = 7004
+
+    General_Rule_Edit = 8002
+    General_Rule_Delete = 8003
+    General_Rule_Create = 8004
+    General_Rule_Approval = 8005
+
+    VEX_Document_View = 8101
+    VEX_Document_Delete = 8102
+    VEX_Document_Import = 8103
+
+    VEX_Counter_Edit = 8202
+    VEX_Counter_Delete = 8203
+    VEX_Counter_Create = 8204
+
+    Global_Webhook_View = 8301
+    Global_Webhook_Edit = 8302
+    Global_Webhook_Delete = 8303
+    Global_Webhook_Create = 8304
 
     @classmethod
     def has_value(cls, value: int) -> bool:
@@ -382,6 +427,44 @@ def get_roles_with_permissions() -> dict[Roles, set[Permissions]]:
             Permissions.Concluded_License_Edit,
             Permissions.Concluded_License_Create,
             Permissions.Concluded_License_Delete,
+        },
+    }
+
+
+def get_instance_roles_with_permissions() -> dict[Instance_Areas, dict[Instance_Roles, set[Permissions]]]:
+    return {
+        # All users can view General Rules and VEX counters, so there are no view permissions for them
+        Instance_Areas.General_Rules: {
+            Instance_Roles.Maintainer: {
+                Permissions.General_Rule_Edit,
+                Permissions.General_Rule_Delete,
+                Permissions.General_Rule_Create,
+                Permissions.General_Rule_Approval,
+            },
+        },
+        Instance_Areas.VEX: {
+            Instance_Roles.Reader: {
+                Permissions.VEX_Document_View,
+            },
+            Instance_Roles.Maintainer: {
+                Permissions.VEX_Document_View,
+                Permissions.VEX_Document_Delete,
+                Permissions.VEX_Document_Import,
+                Permissions.VEX_Counter_Edit,
+                Permissions.VEX_Counter_Delete,
+                Permissions.VEX_Counter_Create,
+            },
+        },
+        Instance_Areas.Global_Webhooks: {
+            Instance_Roles.Reader: {
+                Permissions.Global_Webhook_View,
+            },
+            Instance_Roles.Maintainer: {
+                Permissions.Global_Webhook_View,
+                Permissions.Global_Webhook_Edit,
+                Permissions.Global_Webhook_Delete,
+                Permissions.Global_Webhook_Create,
+            },
         },
     }
 

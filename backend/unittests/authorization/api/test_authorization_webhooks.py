@@ -1,6 +1,11 @@
 import uuid
 from unittest.mock import patch
 
+from application.access_control.models import Instance_Permission, User
+from application.authorization.services.roles_permissions import (
+    Instance_Areas,
+    Instance_Roles,
+)
 from application.core.models import Product
 from application.notifications.models import Webhook, Webhook_Delivery
 from application.notifications.services.webhook_send import Webhook_Send_Result
@@ -118,3 +123,37 @@ class TestAuthorizationWebhooks(TestAuthorizationBase):
         self._test_api(APITest("db_internal_write", "delete", f"{webhooks}{group.pk}/", None, 404, NO_WEBHOOK))
         self._test_api(APITest("db_internal_write", "delete", url, None, 204, None))
         self._test_api(APITest("db_admin", "delete", f"{webhooks}{global_webhook.pk}/", None, 204, None))
+
+    @patch("application.notifications.api.views.kick_webhooks")
+    @patch("application.notifications.api.views.send_webhook_request", return_value=Webhook_Send_Result(204, ""))
+    def test_authorization_global_webhooks_instance_permission(self, mock_send, mock_kick):
+        global_webhook = _webhook(None)
+        delivery_global = _delivery(global_webhook)
+        url = f"/api/webhooks/{global_webhook.pk}/"
+        delivery_url = f"/api/webhook_deliveries/{delivery_global.pk}/"
+        post_data = {"name": "new", "url": "https://example.com/new", "event_types": ["import.completed"]}
+
+        self._test_api(APITest("db_internal_read", "get", url, None, 404, NO_WEBHOOK))
+
+        instance_permission = Instance_Permission.objects.create(
+            user=User.objects.get(username="db_internal_read"),
+            area=Instance_Areas.Global_Webhooks,
+            role=Instance_Roles.Reader,
+        )
+        self._test_api(APITest("db_internal_read", "get", url, None, 200, None))
+        self._test_api(APITest("db_internal_read", "get", delivery_url, None, 200, None))
+        self._test_api(APITest("db_internal_read", "post", "/api/webhooks/", post_data, 403, NO_PERMISSION))
+        self._test_api(APITest("db_internal_read", "patch", url, {"name": "x"}, 403, NO_PERMISSION))
+        self._test_api(APITest("db_internal_read", "post", f"{url}send_test/", None, 403, NO_PERMISSION))
+        self._test_api(APITest("db_internal_read", "post", f"{delivery_url}redeliver/", None, 403, NO_PERMISSION))
+        self._test_api(APITest("db_internal_read", "delete", url, None, 403, NO_PERMISSION))
+        self._test_api(APITest("db_internal_write", "get", url, None, 404, NO_WEBHOOK, True))
+
+        instance_permission.role = Instance_Roles.Maintainer
+        instance_permission.save()
+        self._test_api(APITest("db_internal_read", "post", "/api/webhooks/", post_data, 201, None))
+        self._test_api(APITest("db_internal_read", "patch", url, {"name": "x"}, 200, None))
+        self._test_api(APITest("db_internal_read", "post", f"{url}send_test/", None, 200, None))
+        self._test_api(APITest("db_internal_read", "post", f"{url}rotate_secret/", None, 200, None))
+        self._test_api(APITest("db_internal_read", "post", f"{delivery_url}redeliver/", None, 204, None))
+        self._test_api(APITest("db_internal_read", "delete", url, None, 204, None))

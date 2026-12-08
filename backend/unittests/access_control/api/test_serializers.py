@@ -88,9 +88,16 @@ class TestUserListSerializer(BaseTestCase):
         permissions = _get_user_permissions(self.user_internal)
         self.assertEqual([Permissions.Product_Create, Permissions.Product_Group_Create], permissions)
 
+    @patch("application.access_control.api.serializers.get_instance_permissions")
     @patch("application.access_control.api.serializers.get_current_user")
-    def test_get_user_permission_external(self, mock):
+    def test_get_user_permission_external(self, mock, mock_instance_permissions):
         mock.return_value = self.user_external
+        mock_instance_permissions.return_value = set()
 
         permissions = _get_user_permissions()
         self.assertEqual([], permissions)
+
+    def test_get_user_permission_superuser(self):
+        permissions = _get_user_permissions(self.user_admin)
+        self.assertEqual([Permissions.Product_Create, Permissions.Product_Group_Create], permissions[:2])
+        self.assertIn(Permissions.Global_Webhook_Create, permissions)

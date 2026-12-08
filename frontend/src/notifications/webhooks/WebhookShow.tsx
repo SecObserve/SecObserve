@@ -17,8 +17,9 @@ import {
     useRefresh,
 } from "react-admin";
 
+import { PERMISSION_GLOBAL_WEBHOOK_VIEW } from "../../access_control/types";
 import { DateField } from "../../commons/custom_fields/DateField";
-import { is_superuser } from "../../commons/functions";
+import { has_instance_permission } from "../../commons/functions";
 import { httpClient } from "../../commons/ra-data-django-rest-framework";
 import { Webhook } from "../types";
 import WebhookDelete from "./WebhookDelete";
@@ -101,10 +102,12 @@ const ShowActions = () => {
     const webhook = useRecordContext<Webhook>();
     const redirect = useRedirect();
 
-    // Navigation follows the list the webhook was opened from. Only superusers see the list
+    // Navigation follows the list the webhook was opened from. Only users who can see global webhooks see the list
     // in the administration menu, all others come from the webhooks tab of a product (group).
     const product = webhook?.product_data;
-    const fromProduct = !!product && (!!localStorage.getItem("webhookembeddedlist") || !is_superuser());
+    const fromProduct =
+        !!product &&
+        (!!localStorage.getItem("webhookembeddedlist") || !has_instance_permission(PERMISSION_GLOBAL_WEBHOOK_VIEW));
     const filter = fromProduct ? { product: Number(product.id) } : undefined;
     const storeKey = fromProduct ? "webhooks.embedded" : "webhooks.list";
 

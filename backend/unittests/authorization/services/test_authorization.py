@@ -6,6 +6,7 @@ from rest_framework.exceptions import PermissionDenied
 from application.access_control.models import (
     Authorization_Group,
     Authorization_Group_Member,
+    Instance_Permission,
     User,
 )
 from application.authorization.services.authorization import (
@@ -13,11 +14,18 @@ from application.authorization.services.authorization import (
     PermissionDoesNotExistError,
     RoleDoesNotExistError,
     get_highest_user_role,
+    get_instance_permissions,
     role_has_permission,
+    user_has_instance_permission,
     user_has_permission,
     user_has_permission_or_403,
 )
-from application.authorization.services.roles_permissions import Permissions, Roles
+from application.authorization.services.roles_permissions import (
+    Instance_Areas,
+    Instance_Roles,
+    Permissions,
+    Roles,
+)
 from application.core.models import (
     Product,
     Product_Authorization_Group_Member,
@@ -337,6 +345,47 @@ class TestAuthorization(BaseTestCase):
     def test_user_has_permission_webhook_global(self):
         self.assertFalse(user_has_permission(Webhook(), Permissions.Webhook_View, self.user_internal))
         self.assertTrue(user_has_permission(Webhook(), Permissions.Webhook_Delete, self.user_admin))
+
+    def test_user_has_permission_webhook_global_instance_permission(self):
+        user = User.objects.create(username="global_webhook_reader")
+        Instance_Permission.objects.create(user=user, area=Instance_Areas.Global_Webhooks, role=Instance_Roles.Reader)
+        self.assertTrue(user_has_permission(Webhook(), Permissions.Webhook_View, user))
+        self.assertFalse(user_has_permission(Webhook(), Permissions.Webhook_Edit, user))
+        self.assertFalse(user_has_permission(Webhook(), Permissions.Webhook_Delete, user))
+
+    # --- Instance permissions ---
+
+    def test_get_instance_permissions_superuser(self):
+        permissions = get_instance_permissions(self.user_admin)
+        self.assertIn(Permissions.General_Rule_Approval, permissions)
+        self.assertIn(Permissions.VEX_Document_Import, permissions)
+        self.assertIn(Permissions.VEX_Counter_Delete, permissions)
+        self.assertIn(Permissions.Global_Webhook_Create, permissions)
+        self.assertEqual(14, len(permissions))
+
+    def test_get_instance_permissions_no_user(self):
+        with patch("application.authorization.services.authorization.get_current_user", return_value=None):
+            self.assertEqual(set(), get_instance_permissions())
+
+    def test_get_instance_permissions_per_area_and_role(self):
+        user = User.objects.create(username="delegate")
+        self.assertEqual(set(), get_instance_permissions(user))
+
+        Instance_Permission.objects.create(user=user, area=Instance_Areas.General_Rules, role=Instance_Roles.Maintainer)
+        Instance_Permission.objects.create(user=user, area=Instance_Areas.VEX, role=Instance_Roles.Reader)
+        self.assertEqual(
+            {
+                Permissions.General_Rule_Edit,
+                Permissions.General_Rule_Delete,
+                Permissions.General_Rule_Create,
+                Permissions.General_Rule_Approval,
+                Permissions.VEX_Document_View,
+            },
+            get_instance_permissions(user),
+        )
+        self.assertTrue(user_has_instance_permission(Permissions.VEX_Document_View, user))
+        self.assertFalse(user_has_instance_permission(Permissions.VEX_Counter_Edit, user))
+        self.assertFalse(user_has_instance_permission(Permissions.Global_Webhook_View, user))
 
     # --- VEX_Base ---
 

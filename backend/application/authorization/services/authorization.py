@@ -2,11 +2,14 @@ from typing import Any, Optional
 
 from rest_framework.exceptions import PermissionDenied
 
-from application.access_control.models import User
+from application.access_control.models import Instance_Permission, User
 from application.access_control.services.current_user import get_current_user
 from application.authorization.services.roles_permissions import (
+    Instance_Areas,
+    Instance_Roles,
     Permissions,
     Roles,
+    get_instance_roles_with_permissions,
     get_roles_with_permissions,
 )
 from application.core.models import (
@@ -99,9 +102,8 @@ def user_has_permission(  # pylint: disable=too-many-return-statements,too-many-
         return user_has_permission(obj.product, permission, user)
 
     if isinstance(obj, Webhook) and permission in Permissions.get_webhook_permissions():
-        # Global webhooks are for superusers only, they have been handled above
         if obj.product is None:
-            return False
+            return user_has_instance_permission(GLOBAL_WEBHOOK_PERMISSIONS[permission], user)
         return user_has_permission(obj.product, permission, user)
 
     if isinstance(obj, VEX_Base) and permission in Permissions.get_vex_permissions():
@@ -126,6 +128,36 @@ def user_has_permission(  # pylint: disable=too-many-return-statements,too-many-
     raise NoAuthorizationImplementedError(
         f"No authorization implemented for class {type(obj).__name__} and permission {permission}"
     )
+
+
+GLOBAL_WEBHOOK_PERMISSIONS = {
+    Permissions.Webhook_View: Permissions.Global_Webhook_View,
+    Permissions.Webhook_Edit: Permissions.Global_Webhook_Edit,
+    Permissions.Webhook_Delete: Permissions.Global_Webhook_Delete,
+    Permissions.Webhook_Create: Permissions.Global_Webhook_Create,
+}
+
+
+def get_instance_permissions(user: User = None) -> set[Permissions]:
+    if user is None:
+        user = get_current_user()
+
+    if user is None:
+        return set()
+
+    instance_roles_with_permissions = get_instance_roles_with_permissions()
+    if user.is_superuser:
+        return set().union(*(roles[Instance_Roles.Maintainer] for roles in instance_roles_with_permissions.values()))
+
+    permissions: set[Permissions] = set()
+    for area, role in Instance_Permission.objects.filter(user=user).values_list("area", "role"):
+        if Instance_Areas.has_value(area) and Instance_Roles.has_value(role):
+            permissions |= instance_roles_with_permissions[Instance_Areas(area)].get(Instance_Roles(role), set())
+    return permissions
+
+
+def user_has_instance_permission(permission: Permissions, user: User = None) -> bool:
+    return permission in get_instance_permissions(user)
 
 
 def user_has_permission_or_403(obj: Any, permission: Permissions, user: User = None) -> None:
