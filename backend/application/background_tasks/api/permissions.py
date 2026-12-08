@@ -1,5 +1,5 @@
 from django.contrib.auth.models import AnonymousUser
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
@@ -15,8 +15,6 @@ class UserHasBackgroundTaskPermission(BasePermission):
             return False
 
         permission = (
-            Permissions.Background_Task_Run
-            if getattr(view, "action", None) == "run"
-            else Permissions.Background_Task_View
+            Permissions.Background_Task_View if request.method in SAFE_METHODS else Permissions.Background_Task_Run
         )
         return user_has_instance_permission(permission, request.user)

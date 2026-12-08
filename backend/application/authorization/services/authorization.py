@@ -140,7 +140,7 @@ def get_instance_permissions(user: User = None) -> set[Permissions]:
 
     instance_roles_with_permissions = get_instance_roles_with_permissions()
     if user.is_superuser:
-        return set().union(*(roles[Instance_Roles.Maintainer] for roles in instance_roles_with_permissions.values()))
+        return set().union(*(p for roles in instance_roles_with_permissions.values() for p in roles.values()))
 
     permissions: set[Permissions] = set()
     for area, role in Instance_Permission.objects.filter(user=user).values_list("area", "role"):
