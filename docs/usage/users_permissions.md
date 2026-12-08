@@ -75,7 +75,7 @@ Superusers can delegate some of their tasks to other users with instance permiss
 * External users cannot have instance permissions. A user with instance permissions cannot be made external until they are removed.
 * Superusers have all instance permissions.
 * General Rules and imported VEX documents change observations of **all** products, including products the user is not a member of. Only give *Maintainer* for these areas to users who are trusted with that.
-* A user sees changed instance permissions in the user interface after opening the dashboard or signing in again.
+* A user sees changed instance permissions in the user interface within 5 minutes, when the browser window gets the focus again or after reloading the page.
 
 
 ## Service accounts
