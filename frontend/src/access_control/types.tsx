@@ -9,9 +9,9 @@ export const ROLE_CHOICES = [
 export const INSTANCE_ROLE_CHOICES = ROLE_CHOICES.filter((role) => role.id !== 5);
 
 export const INSTANCE_PERMISSION_AREA_CHOICES = [
-    { id: 1, name: "General Rules" },
-    { id: 2, name: "VEX documents and counters" },
-    { id: 3, name: "Background tasks" },
+    { id: 10, name: "Background tasks" },
+    { id: 20, name: "General Rules" },
+    { id: 30, name: "VEX documents and counters" },
 ];
 
 export const INSTANCE_PERMISSION_ROLE_CHOICES = [
@@ -21,7 +21,7 @@ export const INSTANCE_PERMISSION_ROLE_CHOICES = [
 
 // All users can view General Rules, so Reader would grant nothing
 export const getInstancePermissionRoleChoices = (area: number | undefined) =>
-    area === 1 ? INSTANCE_PERMISSION_ROLE_CHOICES.filter((role) => role.id !== 1) : INSTANCE_PERMISSION_ROLE_CHOICES;
+    area === 20 ? INSTANCE_PERMISSION_ROLE_CHOICES.filter((role) => role.id !== 1) : INSTANCE_PERMISSION_ROLE_CHOICES;
 
 export const PERMISSION_PRODUCT_GROUP_VIEW = 1001;
 export const PERMISSION_PRODUCT_GROUP_EDIT = 1002;

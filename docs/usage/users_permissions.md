@@ -62,9 +62,9 @@ Superusers can delegate some of their tasks to other users with instance permiss
 
 | Area                       | Reader                                       | Maintainer                                                |
 |----------------------------|----------------------------------------------|-----------------------------------------------------------|
+| Background tasks           | View statistics and periodic task history   | Also run periodic tasks                                   |
 | General Rules              | - ^1)^                                       | Create, edit, approve, simulate, evaluate and delete General Rules |
 | VEX documents and counters | View imported VEX documents                  | Import and delete VEX documents, manage VEX counters |
-| Background tasks           | View statistics and periodic task history   | Also run periodic tasks                                   |
 
 **^1)^** All users can view General Rules and VEX counters anyway, so there is no *Reader* role for General Rules.
 

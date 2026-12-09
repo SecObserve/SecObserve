@@ -24,9 +24,9 @@ class Instance_Roles(IntEnum):
 
 
 class Instance_Areas(IntEnum):
-    General_Rules = 1
-    VEX = 2
-    Background_Tasks = 3
+    Background_Tasks = 10
+    General_Rules = 20
+    VEX = 30
 
 
 class Permissions(IntEnum):

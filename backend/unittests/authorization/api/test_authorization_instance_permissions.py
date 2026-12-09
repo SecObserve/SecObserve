@@ -24,7 +24,7 @@ class TestAuthorizationInstancePermissions(TestAuthorizationBase):
 
         # Users see only their own instance permissions
         expected_data = (
-            "{'count': 1, 'next': None, 'previous': None, 'results': [{'id': 1, 'area': 2, 'role': 1, 'user': 3}]}"
+            "{'count': 1, 'next': None, 'previous': None, 'results': [{'id': 1, 'area': 30, 'role': 1, 'user': 3}]}"
         )
         self._test_api(APITest("db_internal_read", "get", URL, None, 200, expected_data))
         self._test_api(APITest("db_internal_read", "get", detail_url, None, 200, None))
