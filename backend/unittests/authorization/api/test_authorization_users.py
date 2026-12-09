@@ -355,6 +355,10 @@ class TestAuthorizationUsers(TestAuthorizationBase):
         self.assertEqual(200, response.status_code)
         self.assertNotIn("db_internal_read", [user["username"] for user in response.data["results"]])
 
+        for url in ["/api/users/2/", "/api/user_names/2/"]:
+            response = APIClient().get(f"{url}?has_instance_permissions=false&ordering=has_instance_permissions")
+            self.assertEqual(200, response.status_code)
+
     def test_authorization_user_names(self):
         expected_data = "{'count': 5, 'next': None, 'previous': None, 'results': [{'id': 1, 'username': 'db_admin', 'full_name': 'db_admin'}, {'id': 2, 'username': 'db_internal_write', 'full_name': 'db_internal_write'}, {'id': 3, 'username': 'db_internal_read', 'full_name': 'db_internal_read'}, {'id': 4, 'username': 'db_external', 'full_name': 'db_external'}, {'id': 6, 'username': 'db_product_group_user', 'full_name': 'db_product_group_user'}]}"
         self._test_api(APITest("db_admin", "get", "/api/user_names/", None, 200, expected_data))

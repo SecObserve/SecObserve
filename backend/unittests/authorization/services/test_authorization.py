@@ -382,6 +382,12 @@ class TestAuthorization(BaseTestCase):
         self.assertFalse(user_has_instance_permission(Permissions.VEX_Counter_Edit, user))
         self.assertFalse(user_has_instance_permission(Permissions.Background_Task_Run, user))
 
+    def test_get_instance_permissions_external_and_product_api_token(self):
+        for username, is_external in [("external_delegate", True), ("-product-1-api_token-", False)]:
+            user = User.objects.create(username=username, is_external=is_external)
+            Instance_Permission.objects.create(user=user, area=Instance_Areas.VEX, role=Instance_Roles.Reader)
+            self.assertEqual(set(), get_instance_permissions(user))
+
     # --- VEX_Base ---
 
     def test_user_has_permission_vex_base_wrong_permission(self):

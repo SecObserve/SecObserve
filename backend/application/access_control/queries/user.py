@@ -39,7 +39,11 @@ def get_users() -> QuerySet[User]:
 
     users = User.objects.all().order_by("id")
 
-    if user.is_superuser or not user.is_external:
+    if user.is_superuser:
+        # The UserFilter filters and orders by has_instance_permissions for superusers
+        return users.annotate(has_instance_permissions=Exists(Instance_Permission.objects.filter(user=OuterRef("pk"))))
+
+    if not user.is_external:
         return users
 
     product_members = get_product_members()

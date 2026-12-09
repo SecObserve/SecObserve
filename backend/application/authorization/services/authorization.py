@@ -142,6 +142,10 @@ def get_instance_permissions(user: User = None) -> set[Permissions]:
     if user.is_superuser:
         return set().union(*(p for roles in instance_roles_with_permissions.values() for p in roles.values()))
 
+    # A user can become external at OIDC login, product API token users must never have instance permissions
+    if user.is_external or user.username.startswith("-product-"):
+        return set()
+
     permissions: set[Permissions] = set()
     for area, role in Instance_Permission.objects.filter(user=user).values_list("area", "role"):
         if area in Instance_Areas and role in Instance_Roles:
