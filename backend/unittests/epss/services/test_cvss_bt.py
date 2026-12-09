@@ -133,7 +133,7 @@ class TestCVSS_BT(BaseTestCase):
         _, changed = import_cvss_bt()
 
         mock_requests_get.assert_called_with(
-            "https://raw.githubusercontent.com/t0sche/cvss-bt/refs/heads/main/cvss-bt.csv", timeout=300, stream=True
+            "https://github.com/t0sche/cvss-bt/releases/latest/download/cvss-bt.csv", timeout=300, stream=True
         )
 
         self.assertEqual(9, Exploit_Information.objects.count())

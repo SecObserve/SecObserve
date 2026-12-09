@@ -2,17 +2,17 @@
 
 ## Installing the chart
 
-The chart can be installed from the OCI repository using `helm install secobserve --version 2.0.0 oci://ghcr.io/SecObserve/charts/secobserve`.
+The chart can be installed from the OCI repository using `helm install secobserve --version 2.0.1 oci://ghcr.io/SecObserve/charts/secobserve`.
 
 The chart is signed with [cosign](https://docs.sigstore.dev/cosign/). The signature can be verified with:
 
 ```bash
-cosign verify ghcr.io/secobserve/charts/secobserve:2.0.0 \
+cosign verify ghcr.io/secobserve/charts/secobserve:2.0.1 \
   --certificate-identity-regexp '^https://github.com/SecObserve/SecObserve/\.github/workflows/release_helm_chart\.yaml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-![Version: 2.0.0](https://img.shields.io/badge/Version-2.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.68.0](https://img.shields.io/badge/AppVersion-1.68.0-informational?style=flat-square)
+![Version: 2.0.1](https://img.shields.io/badge/Version-2.0.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.69.0](https://img.shields.io/badge/AppVersion-1.69.0-informational?style=flat-square)
 
 A Helm chart to deploy SecObserve, an open-source vulnerability and license management system
 designed for software development teams and cloud-native environments.
