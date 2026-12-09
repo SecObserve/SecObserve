@@ -2,6 +2,7 @@ import { Box, FormControl, FormControlLabel, FormGroup, Grid, Switch, Typography
 import { useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 
+import { feature_email } from "../../commons/functions";
 import { httpClient } from "../../commons/ra-data-django-rest-framework";
 import { Product, ProductGroup } from "../../core/types";
 import { NOTIFICATION_SETTINGS, NotificationSetting, ProductNotification, ProductNotificationPair } from "../types";
@@ -19,6 +20,11 @@ const ProductNotificationSettings = ({ product, is_product_group }: ProductNotif
     const [pair, setPair] = useState<ProductNotificationPair | null>(null);
     const notify = useNotify();
     const product_id = product?.id;
+    // "Added as member" is email only, and a product can be overridden only after the user was added to it
+    const default_settings = NOTIFICATION_SETTINGS.filter(
+        (setting) => setting.source !== "member_added" || feature_email()
+    );
+    const override_settings = NOTIFICATION_SETTINGS.filter((setting) => setting.source !== "member_added");
 
     useEffect(() => {
         let outdated = false;
@@ -125,7 +131,7 @@ const ProductNotificationSettings = ({ product, is_product_group }: ProductNotif
                     These settings are used as your defaults for products until you override them.
                 </Typography>
                 <FormGroup>
-                    {NOTIFICATION_SETTINGS.map((setting) => (
+                    {default_settings.map((setting) => (
                         <FormControlLabel
                             key={setting.source}
                             control={
@@ -157,7 +163,7 @@ const ProductNotificationSettings = ({ product, is_product_group }: ProductNotif
                         {parent_is_product_group ? "Product group settings" : "User default settings"}
                     </Typography>
                     <FormGroup>
-                        {NOTIFICATION_SETTINGS.map((setting) => (
+                        {override_settings.map((setting) => (
                             <FormControlLabel
                                 key={setting.source}
                                 control={<Switch checked={is_enabled(parent, setting)} disabled />}
@@ -186,7 +192,7 @@ const ProductNotificationSettings = ({ product, is_product_group }: ProductNotif
                         {is_product_group ? "Product group settings" : "Product settings"}
                     </Typography>
                     <FormGroup>
-                        {NOTIFICATION_SETTINGS.map((setting) => (
+                        {override_settings.map((setting) => (
                             <FormControlLabel
                                 key={setting.source}
                                 control={
