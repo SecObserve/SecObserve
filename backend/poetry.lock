@@ -3781,15 +3781,15 @@ typing_extensions = ">=4.14.0"
 
 [[package]]
 name = "types-pymysql"
-version = "1.2.4.20261122"
+version = "1.2.4.20261204"
 description = "Typing stubs for PyMySQL"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
 markers = "extra == \"code-quality\""
 files = [
-    {file = "types_pymysql-1.2.4.20261122-py3-none-any.whl", hash = "sha256:e37bd5b3e187973e983e29a8d522bd9e3d71569d1c2abab24374745fe2696f7e"},
-    {file = "types_pymysql-1.2.4.20261122.tar.gz", hash = "sha256:fcd8a185893a81358154647645f2990d8fef45a31c7bc99446f57bb54c891418"},
+    {file = "types_pymysql-1.2.4.20261204-py3-none-any.whl", hash = "sha256:b991a45794c98aa48d125895758c7f5d6c068b71237a239857b4c52e199487c6"},
+    {file = "types_pymysql-1.2.4.20261204.tar.gz", hash = "sha256:922ea05e4ba25e4ef6023933085642e209294c17626d3addc80bcd42c11e172e"},
 ]
 
 [[package]]
@@ -4015,4 +4015,4 @@ unittests = ["coverage", "django-coverage-plugin", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "b9b34697cd9f14e54f128a8388cd2a282b168ce66c3b253040f19a8428744f8d"
+content-hash = "7a8c5e8e5e84f3a2c5305e29791f7927a5a5e9ff20bf4c47d729e3b9056f833d"
