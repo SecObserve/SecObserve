@@ -1,3 +1,4 @@
+import re
 from typing import Any, Optional, Tuple
 
 import jsonpickle
@@ -132,6 +133,21 @@ class BaseScanner:
 
         jsonpickle.set_encoder_options("json", ensure_ascii=False)
 
+        settings = Settings.load()
+        # Internal components are not sent to the external services, but their observations
+        # from earlier scans are resolved, so the empty scan is processed as well
+        internal_patterns = [
+            re.compile(pattern.strip(), re.IGNORECASE)
+            for pattern in settings.internal_components.splitlines()
+            if pattern.strip()
+        ]
+        if internal_patterns:
+            license_components = [
+                license_component
+                for license_component in license_components
+                if not any(pattern.match(license_component.component_purl) for pattern in internal_patterns)
+            ]
+
         scan_result = self._do_scan(license_components, product, branch)
 
         observations, scanner = self.parser.get_observations(data=scan_result, product=product, branch=branch)
@@ -155,7 +171,7 @@ class BaseScanner:
             kubernetes_resource_name="",
             imported_observations=observations,
         )
-        numbers: Tuple[int, int, int] = _process_data(import_parameters, Settings.load())
+        numbers: Tuple[int, int, int] = _process_data(import_parameters, settings)
 
         Vulnerability_Check.objects.update_or_create(
             product=product,
