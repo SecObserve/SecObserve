@@ -12,11 +12,12 @@ import {
 } from "react-admin";
 import { Link } from "react-router-dom";
 
+import { PERMISSION_VEX_DOCUMENT_VIEW } from "../../access_control/types";
 import { getResolvedSettingTheme } from "../../access_control/users/functions";
 import { DateField } from "../../commons/custom_fields/DateField";
 import { ProductReferenceField } from "../../commons/custom_fields/ProductReferenceField";
 import TextUrlField from "../../commons/custom_fields/TextUrlField";
-import { is_superuser } from "../../commons/functions";
+import { has_instance_permission } from "../../commons/functions";
 import { useLinkStyles } from "../../commons/layout/themes";
 
 const ObservationsShowAside = () => {
@@ -85,7 +86,7 @@ const MetaData = () => {
                                 sx={{ "& a": { textDecoration: "none" } }}
                             />
                         )}
-                        {is_superuser() && observation.vex_statement != null && (
+                        {has_instance_permission(PERMISSION_VEX_DOCUMENT_VIEW) && observation.vex_statement != null && (
                             <ReferenceField
                                 source="vex_statement"
                                 reference="vex/vex_statements"

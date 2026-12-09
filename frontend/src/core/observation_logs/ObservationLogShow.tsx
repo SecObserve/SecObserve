@@ -19,11 +19,11 @@ import {
     useRecordContext,
 } from "react-admin";
 
-import { PERMISSION_OBSERVATION_LOG_APPROVAL } from "../../access_control/types";
+import { PERMISSION_OBSERVATION_LOG_APPROVAL, PERMISSION_VEX_DOCUMENT_VIEW } from "../../access_control/types";
 import { DateField } from "../../commons/custom_fields/DateField";
 import MarkdownField from "../../commons/custom_fields/MarkdownField";
 import { SeverityField } from "../../commons/custom_fields/SeverityField";
-import { is_superuser } from "../../commons/functions";
+import { has_instance_permission } from "../../commons/functions";
 import {
     ASSESSMENT_STATUS_NEEDS_APPROVAL,
     ASSESSMENT_STATUS_REJECTED,
@@ -197,17 +197,18 @@ export const ObservationLogComponent = () => {
                                     />
                                 </Labeled>
                             )}
-                            {is_superuser() && observation_log.vex_statement != null && (
-                                <Labeled label="VEX statement">
-                                    <ReferenceField
-                                        source="vex_statement"
-                                        reference="vex/vex_statements"
-                                        label="VEX statement"
-                                        link="show"
-                                        sx={{ "& a": { textDecoration: "none" } }}
-                                    />
-                                </Labeled>
-                            )}
+                            {has_instance_permission(PERMISSION_VEX_DOCUMENT_VIEW) &&
+                                observation_log.vex_statement != null && (
+                                    <Labeled label="VEX statement">
+                                        <ReferenceField
+                                            source="vex_statement"
+                                            reference="vex/vex_statements"
+                                            label="VEX statement"
+                                            link="show"
+                                            sx={{ "& a": { textDecoration: "none" } }}
+                                        />
+                                    </Labeled>
+                                )}
                             <Labeled>
                                 <MarkdownField content={observation_log.comment} label="Comment" />
                             </Labeled>

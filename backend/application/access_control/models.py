@@ -183,3 +183,20 @@ class API_Token_Multiple(Model):
             "user",
             "name",
         )
+
+
+class Instance_Permission(Model):
+    user = ForeignKey(User, on_delete=CASCADE, related_name="instance_permissions")
+    area = IntegerField()
+    role = IntegerField()
+
+    class Meta:
+        verbose_name = "Instance permission"
+        verbose_name_plural = "Instance permissions"
+        unique_together = (
+            "user",
+            "area",
+        )
+
+    def __str__(self) -> str:
+        return f"{self.user} / {self.area} / {self.role}"

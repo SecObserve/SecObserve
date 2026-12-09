@@ -5,6 +5,7 @@ from application.access_control.api.views import (
     AuthorizationGroupMemberViewSet,
     AuthorizationGroupNameViewSet,
     AuthorizationGroupViewSet,
+    InstancePermissionViewSet,
     UserNameViewSet,
     UserViewSet,
 )
@@ -84,6 +85,7 @@ router.register("users", UserViewSet, basename="users")
 router.register("user_names", UserNameViewSet, basename="user_names")
 router.register("authorization_groups", AuthorizationGroupViewSet, basename="authorization_groups")
 router.register("authorization_group_names", AuthorizationGroupNameViewSet, basename="authorization_group_names")
+router.register("instance_permissions", InstancePermissionViewSet, basename="instance_permissions")
 router.register(
     "authorization_group_members",
     AuthorizationGroupMemberViewSet,

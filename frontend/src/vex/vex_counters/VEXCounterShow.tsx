@@ -2,7 +2,8 @@ import { Stack, Typography } from "@mui/material";
 import { EditButton, NumberField, PrevNextButtons, Show, SimpleShowLayout, TextField, TopToolbar } from "react-admin";
 
 import vex_counters from ".";
-import { is_superuser } from "../../commons/functions";
+import { PERMISSION_VEX_COUNTER_EDIT } from "../../access_control/types";
+import { has_instance_permission } from "../../commons/functions";
 
 const ShowActions = () => {
     return (
@@ -13,7 +14,7 @@ const ShowActions = () => {
                     sort={{ field: "document_id_prefix", order: "ASC" }}
                     storeKey="vex_counters.list"
                 />
-                {is_superuser() && <EditButton />}
+                {has_instance_permission(PERMISSION_VEX_COUNTER_EDIT) && <EditButton />}
             </Stack>
         </TopToolbar>
     );

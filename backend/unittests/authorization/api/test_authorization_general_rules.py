@@ -1,7 +1,14 @@
+from application.access_control.models import Instance_Permission, User
+from application.authorization.services.roles_permissions import (
+    Instance_Areas,
+    Instance_Roles,
+)
 from unittests.authorization.api.test_authorization import (
     APITest,
     TestAuthorizationBase,
 )
+
+NO_PERMISSION = "{'message': 'You do not have permission to perform this action.'}"
 
 
 class TestAuthorizationGeneralRules(TestAuthorizationBase):
@@ -110,3 +117,32 @@ class TestAuthorizationGeneralRules(TestAuthorizationBase):
 
         expected_data = "None"
         self._test_api(APITest("db_admin", "delete", "/api/general_rules/3/", None, 204, expected_data))
+
+    def test_authorization_general_rules_instance_permission(self):
+        post_data = {"name": "string", "parser": 1}
+        self._test_api(APITest("db_internal_read", "post", "/api/general_rules/", post_data, 403, NO_PERMISSION))
+        self._test_api(APITest("db_internal_read", "patch", "/api/general_rules/3/", {"name": "x"}, 403, NO_PERMISSION))
+        self._test_api(APITest("db_internal_read", "post", "/api/general_rules/3/simulate/", None, 403, NO_PERMISSION))
+
+        Instance_Permission.objects.create(
+            user=User.objects.get(username="db_internal_read"),
+            area=Instance_Areas.General_Rules,
+            role=Instance_Roles.Maintainer,
+        )
+
+        self._test_api(APITest("db_internal_read", "post", "/api/general_rules/", post_data, 201, None))
+        self._test_api(APITest("db_internal_read", "patch", "/api/general_rules/3/", {"name": "x"}, 200, None))
+        self._test_api(APITest("db_internal_read", "post", "/api/general_rules/3/simulate/", None, 200, None))
+        self._test_api(APITest("db_internal_read", "post", "/api/general_rules/3/evaluate/", None, 202, None))
+        self._test_api(
+            APITest(
+                "db_internal_read",
+                "patch",
+                "/api/general_rules/3/approval/",
+                {"approval_status": "Approved"},
+                400,
+                None,
+            )
+        )
+        self._test_api(APITest("db_internal_write", "post", "/api/general_rules/", post_data, 403, NO_PERMISSION))
+        self._test_api(APITest("db_internal_read", "delete", "/api/general_rules/3/", None, 204, None))

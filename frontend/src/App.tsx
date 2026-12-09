@@ -324,6 +324,7 @@ const AdminApp = () => {
             <Resource name="vulnerability_checks" options={{ label: "Vulnerability Checks" }} />
             <Resource name="api_configurations" options={{ label: "API Configurations" }} />
             <Resource name="product_members" options={{ label: "User Members" }} />
+            <Resource name="instance_permissions" options={{ label: "Instance Permissions" }} />
             <Resource name="product_authorization_group_members" options={{ label: "Authorization Group Members" }} />
         </Admin>
     );
