@@ -69,6 +69,9 @@ from application.import_observations.models import Api_Configuration
 from application.issue_tracker.types import Issue_Tracker
 from application.licenses.models import License_Component, License_Policy
 from application.licenses.queries.license_policy import get_license_policies
+from application.notifications.services.send_notifications_product_member import (
+    send_member_added_notification,
+)
 from application.rules.models import Rule
 from application.rules.types import Rule_Status
 
@@ -804,6 +807,11 @@ class ProductMemberSerializer(ModelSerializer):
                 raise ValidationError("You are not permitted to change the Owner role")
 
         return attrs
+
+    def create(self, validated_data: dict) -> Product_Member:
+        product_member = super().create(validated_data)
+        send_member_added_notification(product_member.user, product_member.product, Roles(product_member.role))
+        return product_member
 
 
 class ProductAuthorizationGroupMemberSerializer(ModelSerializer):

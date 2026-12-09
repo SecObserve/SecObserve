@@ -1,6 +1,8 @@
 import { Stack } from "@mui/material";
 import {
     AutocompleteArrayInput,
+    BooleanField,
+    BooleanInput,
     Labeled,
     NumberField,
     NumberInput,
@@ -129,6 +131,13 @@ export const NotificationsInputs = () => (
             choices={SCANNER_TYPE_CHOICES}
             sx={{ width: "27em" }}
         />
+        {feature_email() && (
+            <BooleanInput
+                source="member_added_notification_all_users"
+                label="Email all users who are added as members"
+                helperText="Email every user who is added as a member, without their opt-in"
+            />
+        )}
     </>
 );
 
@@ -202,6 +211,11 @@ export const NotificationsFields = () => {
             {settings.observation_title_notification_parser_type && (
                 <Labeled label="Parser type for observation title notifications">
                     <TextField source="observation_title_notification_parser_type" />
+                </Labeled>
+            )}
+            {feature_email() && (
+                <Labeled label="Email all users who are added as members">
+                    <BooleanField source="member_added_notification_all_users" />
                 </Labeled>
             )}
         </Stack>

@@ -94,8 +94,10 @@ For users that log in via [OIDC](../integrations/oidc_authentication.md) the ema
 | **Assessment approval receipt** | An assessment has been approved or rejected | Only the author of the assessment is notified |
 | **Product rule to be reviewed** | A product [rule](rule_engine.md) has been created or changed and needs approval | The user needs the permission to approve product rules and is not the author of the rule |
 | **Product rule approval receipt** | A product rule has been approved or rejected | Only the author of the rule is notified |
+| **Added as member** | Someone else has added the user as member to the product or product group | Only sent by email, the email channel of the user has to be active. It can only be set in the default settings, because a product or product group can only be overridden after the user has been added to it. |
 
 All settings are switched off by default, so a user who never changes them is never notified.
+The only exception is **Added as member**: an administrator can switch on `Email all users who are added as members` in the [settings](../getting_started/configuration.md#notifications), then every user with an active email channel gets this email, whatever their own settings are.
 
 ### Where the settings are made
 
