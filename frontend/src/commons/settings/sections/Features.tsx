@@ -8,12 +8,14 @@ import {
     NumberInput,
     RadioButtonGroupInput,
     TextField,
+    TextInput,
     useRecordContext,
 } from "react-admin";
 
 import {
     validate_0_999999,
     validate_255,
+    validate_2048,
     validate_required_0_001_100,
     validate_required_255,
 } from "../../custom_validators";
@@ -24,6 +26,7 @@ import { VEX_JUSTIFICATION_TYPE_CHOICES } from "../../types";
 export const transformFeatures = (data: any) => {
     data.vulnerablecode_base_url ??= "";
     data.vulnerablecode_api_key ??= "";
+    data.internal_components ??= "";
     data.scancodeio_base_url ??= "";
     data.scancodeio_api_key ??= "";
     data.scancodeio_webhook_base_url ??= "";
@@ -32,7 +35,7 @@ export const transformFeatures = (data: any) => {
 export const FeaturesInputs = () => (
     <>
         <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={3}>
+            <Grid size={4}>
                 <Stack spacing={2}>
                     <BooleanInput
                         source="feature_vex"
@@ -58,7 +61,7 @@ export const FeaturesInputs = () => (
             </Grid>
         </Grid>
         <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={3}>
+            <Grid size={4}>
                 <Stack spacing={2}>
                     <BooleanInput
                         source="feature_disable_user_login"
@@ -81,7 +84,7 @@ export const FeaturesInputs = () => (
             </Grid>
         </Grid>
         <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={3}>
+            <Grid size={4}>
                 <Stack spacing={2}>
                     <BooleanInput
                         source="feature_automatic_vulnerablecode_scanning"
@@ -114,7 +117,21 @@ export const FeaturesInputs = () => (
             </Grid>
         </Grid>
         <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={3}>
+            <Grid size={4}>
+                <Stack spacing={2} sx={{ marginBottom: 3 }}>
+                    <TextInput
+                        fullWidth
+                        source="internal_components"
+                        label="Internal components"
+                        helperText="Regular expressions for purls of components not sent to OSV and VulnerableCode, one per line"
+                        multiline
+                        validate={validate_2048}
+                    />
+                </Stack>
+            </Grid>
+        </Grid>
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
                 <Stack spacing={2}>
                     <BooleanInput source="feature_scancodeio_integration" label="Enable ScanCode.io integration" />
                 </Stack>
@@ -149,7 +166,7 @@ export const FeaturesInputs = () => (
             </Grid>
         </Grid>
         <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={3}>
+            <Grid size={4}>
                 <Stack spacing={2}>
                     <BooleanInput source="feature_exploit_information" label="Enable exploit enrichment from cvss-bt" />
                 </Stack>
@@ -173,7 +190,7 @@ export const FeaturesInputs = () => (
             </Grid>
         </Grid>
         <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={3}>
+            <Grid size={4}>
                 <Stack spacing={2}>
                     <BooleanInput
                         source="feature_apply_rules_after_epss_import"
@@ -216,7 +233,7 @@ export const FeaturesInputs = () => (
             </Grid>
         </Grid>
         <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={3}>
+            <Grid size={4}>
                 <Stack spacing={2}>
                     <BooleanInput
                         source="feature_cross_scanner_deduplication"
@@ -322,6 +339,15 @@ export const FeaturesFields = () => {
                     </Stack>
                 </Grid>
             </Grid>
+            {settings.internal_components && (
+                <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                    <Grid size={6}>
+                        <Labeled label="Internal components, not sent to OSV and VulnerableCode">
+                            <TextField source="internal_components" sx={{ whiteSpace: "pre-line" }} />
+                        </Labeled>
+                    </Grid>
+                </Grid>
+            )}
             <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
                 <Grid size={3}>
                     <Stack spacing={2}>

@@ -251,6 +251,12 @@ class Settings(Model, DirtyFieldsMixin):
         validators=[MinValueValidator(0), MaxValueValidator(999999)],
         help_text="Time to live for VulnerableCode cache in hours",
     )
+    internal_components = TextField(
+        max_length=2048,
+        blank=True,
+        help_text="Regular expressions for purls of internal components, one per line, "
+        "which are not sent to OSV and VulnerableCode",
+    )
     feature_scancodeio_integration = BooleanField(default=False, help_text="Enable ScanCode.io integration")
     scancodeio_base_url = CharField(
         max_length=255,
