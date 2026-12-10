@@ -74,6 +74,7 @@ Every request has the same envelope, for example:
       "priority": null,
       "vulnerability_id": "CVE-2021-23337",
       "component": "lodash:4.17.15",
+      "component_purl": "pkg:npm/lodash@4.17.15",
       "branch": "main",
       "service": null,
       "scanner": "Trivy",
