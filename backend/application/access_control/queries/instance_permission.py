@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.db.models.query import QuerySet
 
 from application.access_control.models import Instance_Permission
@@ -9,8 +10,8 @@ def get_instance_permission_list() -> QuerySet[Instance_Permission]:
     if user is None:
         return Instance_Permission.objects.none()
 
-    instance_permissions = Instance_Permission.objects.select_related("user").order_by("id")
+    instance_permissions = Instance_Permission.objects.select_related("user", "authorization_group").order_by("id")
     if user.is_superuser:
         return instance_permissions
 
-    return instance_permissions.filter(user=user)
+    return instance_permissions.filter(Q(user=user) | Q(authorization_group__users=user))

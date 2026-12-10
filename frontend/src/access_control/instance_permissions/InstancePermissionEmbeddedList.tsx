@@ -20,12 +20,13 @@ import InstancePermissionDelete from "./InstancePermissionDelete";
 import InstancePermissionEdit from "./InstancePermissionEdit";
 
 type InstancePermissionEmbeddedListProps = {
-    user: any;
+    user?: any;
+    authorization_group?: any;
 };
 
-const InstancePermissionEmbeddedList = ({ user }: InstancePermissionEmbeddedListProps) => {
+const InstancePermissionEmbeddedList = ({ user, authorization_group }: InstancePermissionEmbeddedListProps) => {
     const listContext = useListController({
-        filter: { user: Number(user.id) },
+        filter: user ? { user: Number(user.id) } : { authorization_group: Number(authorization_group.id) },
         perPage: getSettingRowsPerPage(),
         resource: "instance_permissions",
         sort: { field: "area", order: "ASC" },

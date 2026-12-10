@@ -1,5 +1,6 @@
 from typing import Any, Optional
 
+from django.db.models import Q
 from rest_framework.exceptions import PermissionDenied
 
 from application.access_control.models import Instance_Permission, User
@@ -147,7 +148,9 @@ def get_instance_permissions(user: User = None) -> set[Permissions]:
         return set()
 
     permissions: set[Permissions] = set()
-    for area, role in Instance_Permission.objects.filter(user=user).values_list("area", "role"):
+    for area, role in Instance_Permission.objects.filter(Q(user=user) | Q(authorization_group__users=user)).values_list(
+        "area", "role"
+    ):
         if area in Instance_Areas and role in Instance_Roles:
             permissions |= instance_roles_with_permissions[Instance_Areas(area)].get(Instance_Roles(role), set())
     return permissions
