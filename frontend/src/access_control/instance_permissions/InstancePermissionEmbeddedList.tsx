@@ -19,10 +19,8 @@ import { getSettingListSize, getSettingRowsPerPage } from "../users/functions";
 import InstancePermissionDelete from "./InstancePermissionDelete";
 import InstancePermissionEdit from "./InstancePermissionEdit";
 
-type InstancePermissionEmbeddedListProps = {
-    user?: any;
-    authorization_group?: any;
-};
+type InstancePermissionEmbeddedListProps =
+    { user: any; authorization_group?: never } | { user?: never; authorization_group: any };
 
 const InstancePermissionEmbeddedList = ({ user, authorization_group }: InstancePermissionEmbeddedListProps) => {
     const listContext = useListController({

@@ -69,7 +69,7 @@ Superusers can delegate some of their tasks to other users with instance permiss
 **^1)^** All users can view General Rules and VEX counters anyway, so there is no *Reader* role for General Rules.
 
 * Only superusers manage instance permissions, in the section *Instance Permissions* of a user or an authorization group.
-* Only superusers can change or delete an authorization group with instance permissions and its members, the managers of the group cannot.
+* Only superusers can change or delete an authorization group that has instance permissions, or change its members; the group's managers cannot.
 * Users see their own instance permissions on their user page and the instance permissions of their authorization groups on the page of the authorization group.
 * The list of users shows which users have instance permissions of their own and can be filtered by it.
 * A user or an authorization group can have one role per area. A user gets the permissions of all their roles, their own and those of their authorization groups.

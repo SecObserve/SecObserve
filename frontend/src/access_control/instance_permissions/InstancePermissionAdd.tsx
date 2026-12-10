@@ -8,10 +8,8 @@ import { validate_required } from "../../commons/custom_validators";
 import { AutocompleteInputWide } from "../../commons/layout/themes";
 import { INSTANCE_PERMISSION_AREA_CHOICES, getInstancePermissionRoleChoices } from "../types";
 
-type InstancePermissionAddProps = {
-    user?: any;
-    authorization_group?: any;
-};
+type InstancePermissionAddProps =
+    { user: any; authorization_group?: never } | { user?: never; authorization_group: any };
 
 const InstancePermissionAdd = ({ user, authorization_group }: InstancePermissionAddProps) => {
     const [open, setOpen] = useState(false);
