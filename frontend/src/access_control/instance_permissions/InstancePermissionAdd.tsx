@@ -8,11 +8,10 @@ import { validate_required } from "../../commons/custom_validators";
 import { AutocompleteInputWide } from "../../commons/layout/themes";
 import { INSTANCE_PERMISSION_AREA_CHOICES, getInstancePermissionRoleChoices } from "../types";
 
-type InstancePermissionAddProps = {
-    user: any;
-};
+type InstancePermissionAddProps =
+    { user: any; authorization_group?: never } | { user?: never; authorization_group: any };
 
-const InstancePermissionAdd = ({ user }: InstancePermissionAddProps) => {
+const InstancePermissionAdd = ({ user, authorization_group }: InstancePermissionAddProps) => {
     const [open, setOpen] = useState(false);
     const [create, { isPending }] = useCreate();
     const refresh = useRefresh();
@@ -27,7 +26,14 @@ const InstancePermissionAdd = ({ user }: InstancePermissionAddProps) => {
     const instance_permission_create = async (data: any) => {
         create(
             "instance_permissions",
-            { data: { user: user.id, area: data.area, role: data.role } },
+            {
+                data: {
+                    user: user?.id,
+                    authorization_group: authorization_group?.id,
+                    area: data.area,
+                    role: data.role,
+                },
+            },
             {
                 onSuccess: () => {
                     setOpen(false);

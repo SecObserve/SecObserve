@@ -71,6 +71,10 @@ def _has_manage_permission(request: Request, authorization_group: Authorization_
     if user and user.is_superuser:
         return True
 
+    # Otherwise managers could give the group's instance permissions to anybody
+    if authorization_group.instance_permissions.exists():
+        return False
+
     try:
         authorization_group_member = Authorization_Group_Member.objects.get(
             authorization_group=authorization_group, user=user

@@ -320,7 +320,7 @@ class InstancePermissionFilter(FilterSet):
 
     class Meta:
         model = Instance_Permission
-        fields = ["user", "area", "role"]
+        fields = ["user", "authorization_group", "area", "role"]
 
 
 class ApiTokenFilter(FilterSet):
