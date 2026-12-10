@@ -308,11 +308,18 @@ class AuthorizationGroupSerializer(ModelSerializer):
     has_product_group_members = SerializerMethodField()
     has_product_members = SerializerMethodField()
     has_users = SerializerMethodField()
+    has_instance_permissions = SerializerMethodField()
     is_manager = SerializerMethodField()
 
     class Meta:
         model = Authorization_Group
         exclude = ["users"]
+
+    def get_has_instance_permissions(self, obj: Authorization_Group) -> bool:
+        user = get_current_user()
+        if user is not None and user.is_external:
+            return False
+        return obj.instance_permissions.exists()
 
     def get_has_product_group_members(self, obj: Authorization_Group) -> bool:
         return Product_Authorization_Group_Member.objects.filter(
@@ -328,6 +335,9 @@ class AuthorizationGroupSerializer(ModelSerializer):
         return Authorization_Group_Member.objects.filter(authorization_group=obj).exists()
 
     def get_is_manager(self, obj: Authorization_Group) -> bool:
+        # Only superusers can manage authorization groups with instance permissions
+        if obj.instance_permissions.exists():
+            return False
         user = get_current_user()
         return Authorization_Group_Member.objects.filter(authorization_group=obj, user=user, is_manager=True).exists()
 
@@ -398,14 +408,18 @@ class InstancePermissionSerializer(ModelSerializer):
 
     def validate(self, attrs: dict) -> dict:
         self.instance: Instance_Permission
-        if self.instance is not None and (
-            ("user" in attrs and attrs["user"] != self.instance.user)
-            or ("area" in attrs and attrs["area"] != self.instance.area)
+        if self.instance is not None and any(
+            field in attrs and attrs[field] != getattr(self.instance, field)
+            for field in ("user", "authorization_group", "area")
         ):
-            raise ValidationError("User and area cannot be changed")
+            raise ValidationError("User, authorization group and area cannot be changed")
 
-        if self.instance is None and attrs["user"].is_external:
-            raise ValidationError("External users cannot have instance permissions")
+        if self.instance is None:
+            # Both are nullable, so DRF defaults them to None on create
+            if (attrs["user"] is None) == (attrs["authorization_group"] is None):
+                raise ValidationError("Either user or authorization group must be set")
+            if attrs["user"] and attrs["user"].is_external:
+                raise ValidationError("External users cannot have instance permissions")
 
         # Both fields are required on create, a partial update takes the missing ones from the instance
         area = Instance_Areas(attrs["area"] if "area" in attrs else self.instance.area)

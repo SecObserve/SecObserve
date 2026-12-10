@@ -17,6 +17,8 @@ import { is_superuser } from "../../commons/functions";
 import { useStyles } from "../../commons/layout/themes";
 import UserProductAuthorizationGroupMemberEmbeddedList from "../../core/product_authorization_group_members/UserProductAuthorizationGroupMemberEmbeddedList";
 import AuthorizationGroupMemberEmbeddedList from "../authorization_group_members/AuthorizationGroupMemberEmbeddedList";
+import InstancePermissionAdd from "../instance_permissions/InstancePermissionAdd";
+import InstancePermissionEmbeddedList from "../instance_permissions/InstancePermissionEmbeddedList";
 
 const ShowActions = () => {
     const authorization_group = useRecordContext();
@@ -64,6 +66,23 @@ const AuthorizationGroupComponent = () => {
                         </Typography>
                         <AuthorizationGroupMemberEmbeddedList authorization_group={authorization_group} />
                     </Paper>
+                    {(is_superuser() || authorization_group.has_instance_permissions) && (
+                        <Accordion sx={{ marginBottom: 2, padding: 0 }} disableGutters>
+                            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                                <Typography variant="h6">Instance Permissions</Typography>
+                            </AccordionSummary>
+                            <AccordionDetails>
+                                <Stack spacing={1} sx={{ width: "100%" }}>
+                                    {is_superuser() && (
+                                        <Box>
+                                            <InstancePermissionAdd authorization_group={authorization_group} />
+                                        </Box>
+                                    )}
+                                    <InstancePermissionEmbeddedList authorization_group={authorization_group} />
+                                </Stack>
+                            </AccordionDetails>
+                        </Accordion>
+                    )}
                     {authorization_group.has_product_group_members && (
                         <Accordion sx={{ marginBottom: 2, padding: 0 }} disableGutters>
                             <AccordionSummary expandIcon={<ExpandMoreIcon />}>

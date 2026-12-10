@@ -58,7 +58,7 @@ There are some general permissions based on the user's type:
 
 ## Instance permissions
 
-Superusers can delegate some of their tasks to other users with instance permissions. An instance permission gives a user a role for one area of the whole SecObserve instance:
+Superusers can delegate some of their tasks to other users with instance permissions. An instance permission gives a user or an [authorization group](#authorization-groups) a role for one area of the whole SecObserve instance:
 
 | Area                       | Reader                                       | Maintainer                                                |
 |----------------------------|----------------------------------------------|-----------------------------------------------------------|
@@ -68,13 +68,14 @@ Superusers can delegate some of their tasks to other users with instance permiss
 
 **^1)^** All users can view General Rules and VEX counters anyway, so there is no *Reader* role for General Rules.
 
-* Only superusers manage instance permissions, in the section *Instance Permissions* of a user.
-* Users see their own instance permissions on their user page.
-* The list of users shows which users have instance permissions and can be filtered by it.
-* A user can have one role per area.
-* External users cannot have instance permissions. A user with instance permissions cannot be made external until they are removed.
+* Only superusers manage instance permissions, in the section *Instance Permissions* of a user or an authorization group.
+* Only superusers can change or delete an authorization group that has instance permissions, or change its members; the group's managers cannot.
+* Users see their own instance permissions on their user page and the instance permissions of their authorization groups on the page of the authorization group.
+* The list of users shows which users have instance permissions of their own and can be filtered by it.
+* A user or an authorization group can have one role per area. A user gets the permissions of all their roles, their own and those of their authorization groups.
+* External users cannot have instance permissions. A user with instance permissions cannot be made external until they are removed. External members of an authorization group don't get its instance permissions.
 * Superusers have all instance permissions.
-* General Rules and imported VEX documents change observations of **all** products, including products the user is not a member of. Only give *Maintainer* for these areas to users who are trusted with that.
+* General Rules and imported VEX documents change observations of **all** products, including products the user is not a member of. Only give *Maintainer* for these areas to users who are trusted with that. If an authorization group is mapped to an OIDC group, everybody who can change the members of that group in the user directory controls who gets its instance permissions.
 * A user sees changed instance permissions in the user interface within 5 minutes, when the browser window gets the focus again or after reloading the page.
 
 

@@ -7,6 +7,7 @@ from django.db.models import (
     CASCADE,
     BooleanField,
     CharField,
+    CheckConstraint,
     DateField,
     ForeignKey,
     Index,
@@ -14,6 +15,7 @@ from django.db.models import (
     IntegerField,
     ManyToManyField,
     Model,
+    Q,
     TextField,
 )
 from encrypted_model_fields.fields import EncryptedCharField
@@ -186,7 +188,10 @@ class API_Token_Multiple(Model):
 
 
 class Instance_Permission(Model):
-    user = ForeignKey(User, on_delete=CASCADE, related_name="instance_permissions")
+    user = ForeignKey(User, on_delete=CASCADE, related_name="instance_permissions", null=True)
+    authorization_group = ForeignKey(
+        Authorization_Group, on_delete=CASCADE, related_name="instance_permissions", null=True
+    )
     area = IntegerField()
     role = IntegerField()
 
@@ -194,9 +199,16 @@ class Instance_Permission(Model):
         verbose_name = "Instance permission"
         verbose_name_plural = "Instance permissions"
         unique_together = (
-            "user",
-            "area",
+            ("user", "area"),
+            ("authorization_group", "area"),
         )
+        constraints = [
+            CheckConstraint(
+                condition=Q(user__isnull=False, authorization_group__isnull=True)
+                | Q(user__isnull=True, authorization_group__isnull=False),
+                name="instance_permission_user_xor_authorization_group",
+            )
+        ]
 
     def __str__(self) -> str:
-        return f"{self.user} / {self.area} / {self.role}"
+        return f"{self.user or self.authorization_group} / {self.area} / {self.role}"
