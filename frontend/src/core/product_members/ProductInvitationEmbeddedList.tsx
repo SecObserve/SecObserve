@@ -33,18 +33,25 @@ const getChipColor = (status: string): "default" | "primary" | "warning" => {
     return "default";
 };
 
-const ResendButton = ({ invitation }: { invitation: any }) => {
+type InvitationActionButtonProps = {
+    invitation: any;
+    action: "resend" | "revoke";
+    label: string;
+    message: string;
+};
+
+const InvitationActionButton = ({ invitation, action, label, message }: InvitationActionButtonProps) => {
     const refresh = useRefresh();
     const notify = useNotify();
 
-    const resend = () => {
-        httpClient(window.__RUNTIME_CONFIG__.API_BASE_URL + "/product_invitations/" + invitation.id + "/resend/", {
+    const runAction = () => {
+        httpClient(`${window.__RUNTIME_CONFIG__.API_BASE_URL}/product_invitations/${invitation.id}/${action}/`, {
             method: "PATCH",
             body: JSON.stringify({}),
         })
             .then(() => {
                 refresh();
-                notify("Invitation resent", { type: "success" });
+                notify(message, { type: "success" });
             })
             .catch((error) => {
                 notify(error.message, { type: "warning" });
@@ -52,29 +59,8 @@ const ResendButton = ({ invitation }: { invitation: any }) => {
     };
 
     return (
-        <Chip label="Resend" onClick={resend} size="small" variant="outlined" sx={{ marginRight: "8px" }} clickable />
+        <Chip label={label} onClick={runAction} size="small" variant="outlined" sx={{ marginRight: "8px" }} clickable />
     );
-};
-
-const RevokeButton = ({ invitation }: { invitation: any }) => {
-    const refresh = useRefresh();
-    const notify = useNotify();
-
-    const revoke = () => {
-        httpClient(window.__RUNTIME_CONFIG__.API_BASE_URL + "/product_invitations/" + invitation.id + "/revoke/", {
-            method: "PATCH",
-            body: JSON.stringify({}),
-        })
-            .then(() => {
-                refresh();
-                notify("Invitation revoked", { type: "success" });
-            })
-            .catch((error) => {
-                notify(error.message, { type: "warning" });
-            });
-    };
-
-    return <Chip label="Revoke" onClick={revoke} size="small" variant="outlined" clickable />;
 };
 
 type ProductInvitationEmbeddedListProps = {
@@ -129,8 +115,18 @@ const ProductInvitationEmbeddedList = ({ product }: ProductInvitationEmbeddedLis
                                 render={(invitation: any) =>
                                     invitation.status === INVITATION_STATUS_PENDING && (
                                         <>
-                                            <ResendButton invitation={invitation} />
-                                            <RevokeButton invitation={invitation} />
+                                            <InvitationActionButton
+                                                invitation={invitation}
+                                                action="resend"
+                                                label="Resend"
+                                                message="Invitation resent"
+                                            />
+                                            <InvitationActionButton
+                                                invitation={invitation}
+                                                action="revoke"
+                                                label="Revoke"
+                                                message="Invitation revoked"
+                                            />
                                         </>
                                     )
                                 }

@@ -83,7 +83,7 @@ class UserHasProductInvitationPermission(BasePermission):
             object_to_check=obj,
             get_permission=Permissions.Product_Member_View,
             put_permission=Permissions.Product_Member_Edit,
-            delete_permission=Permissions.Product_Member_Delete,
+            delete_permission=None,
         )
 
 

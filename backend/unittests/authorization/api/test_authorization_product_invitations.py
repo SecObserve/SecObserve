@@ -176,6 +176,30 @@ class TestAuthorizationProductInvitations(TestAuthorizationBase):
         )
         mock_send_email.assert_not_called()
 
+        # Invitations cannot be updated or deleted, only resent or revoked
+        self._test_api(
+            APITest(
+                "db_internal_write",
+                "patch",
+                f"/api/product_invitations/{invitation_1_id}/",
+                {"role": 2},
+                405,
+                None,
+                no_second_user=True,
+            )
+        )
+        self._test_api(
+            APITest(
+                "db_internal_write",
+                "delete",
+                f"/api/product_invitations/{invitation_1_id}/",
+                None,
+                405,
+                None,
+                no_second_user=True,
+            )
+        )
+
         # Resend the invitation email, created and expires_at must stay unchanged
         before = Product_Invitation.objects.get(pk=invitation_1_id)
         self._test_api(

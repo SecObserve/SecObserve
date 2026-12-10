@@ -38,30 +38,21 @@ class ProductInvitationSerializer(ModelSerializer):
         validators: list = []
 
     def validate(self, attrs: dict) -> dict:
-        self.instance: Product_Invitation
         data_product: Optional[Product] = attrs.get("product")
 
         current_user = get_current_user()
 
-        if self.instance is None:
-            if data_product is None:
-                raise ValidationError("Product must be set")
-            if attrs.get("email") is None:
-                raise ValidationError("Email must be set")
+        if data_product is None:
+            raise ValidationError("Product must be set")
+        if attrs.get("email") is None:
+            raise ValidationError("Email must be set")
 
-            # An existing user who is not a member yet is added when the invitation is created
-            user = get_user_by_email(attrs["email"])
-            if user and get_product_member(data_product, user):
-                raise ValidationError({"email": "The user with this email address is already a member of the product."})
+        # An existing user who is not a member yet is added when the invitation is created
+        user = get_user_by_email(attrs["email"])
+        if user and get_product_member(data_product, user):
+            raise ValidationError({"email": "The user with this email address is already a member of the product."})
 
-            highest_user_role = get_highest_user_role(data_product, current_user)
-        else:
-            if data_product and data_product != self.instance.product:
-                raise ValidationError("Product cannot be changed")
-            if attrs.get("email") and attrs["email"] != self.instance.email:
-                raise ValidationError("Email cannot be changed")
-
-            highest_user_role = get_highest_user_role(self.instance.product, current_user)
+        highest_user_role = get_highest_user_role(data_product, current_user)
 
         if highest_user_role != Roles.Owner and not (current_user and current_user.is_superuser):
             if attrs.get("role") == Roles.Owner:

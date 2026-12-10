@@ -11,7 +11,7 @@ from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_sche
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.filters import SearchFilter
-from rest_framework.mixins import ListModelMixin, RetrieveModelMixin
+from rest_framework.mixins import CreateModelMixin, ListModelMixin, RetrieveModelMixin
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -510,7 +510,8 @@ class ProductAuthorizationGroupMemberViewSet(ModelViewSet):
         return get_product_authorization_group_members().select_related("product").select_related("authorization_group")
 
 
-class ProductInvitationViewSet(ModelViewSet):
+# No update and no delete: resend and revoke are the only changes of an invitation
+class ProductInvitationViewSet(GenericViewSet, CreateModelMixin, ListModelMixin, RetrieveModelMixin):
     serializer_class = ProductInvitationSerializer
     filterset_class = ProductInvitationFilter
     permission_classes = (IsAuthenticated, UserHasProductInvitationPermission)
