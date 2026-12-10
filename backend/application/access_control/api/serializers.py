@@ -335,6 +335,9 @@ class AuthorizationGroupSerializer(ModelSerializer):
         return Authorization_Group_Member.objects.filter(authorization_group=obj).exists()
 
     def get_is_manager(self, obj: Authorization_Group) -> bool:
+        # Only superusers can manage authorization groups with instance permissions
+        if Instance_Permission.objects.filter(authorization_group=obj).exists():
+            return False
         user = get_current_user()
         return Authorization_Group_Member.objects.filter(authorization_group=obj, user=user, is_manager=True).exists()
 

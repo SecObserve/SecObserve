@@ -139,6 +139,19 @@ class TestAuthorizationInstancePermissions(TestAuthorizationBase):
             APITest("db_external", "get", URL, None, 200, "{'count': 0, 'next': None, 'previous': None, 'results': []}")
         )
 
+        # db_internal_write manages the group, but must not hand out its instance permissions
+        self._test_api(
+            APITest(
+                "db_internal_write",
+                "post",
+                "/api/authorization_group_members/",
+                {"authorization_group": 3, "user": 6, "is_manager": False},
+                403,
+                NO_PERMISSION,
+            )
+        )
+        self._test_api(APITest("db_internal_write", "delete", group_url, None, 403, NO_PERMISSION))
+
         self._test_api(
             APITest(
                 "db_internal_read", "post", URL, {"authorization_group": 1, "area": 10, "role": 1}, 403, NO_PERMISSION
