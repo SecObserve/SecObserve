@@ -129,6 +129,16 @@ class TestAuthorizationInstancePermissions(TestAuthorizationBase):
         self._test_api(APITest("db_internal_read", "get", "/api/periodic_tasks/", None, 200, None))
         self._test_api(APITest("db_product_group_user", "get", "/api/periodic_tasks/", None, 403, NO_PERMISSION))
 
+        # External members neither get nor see the instance permissions of their authorization groups
+        instance_permission.authorization_group.users.add(User.objects.get(username="db_external"))
+        group_url = f"/api/authorization_groups/{instance_permission.authorization_group.pk}/"
+        expected_group = "{{'id': 3, 'has_product_group_members': False, 'has_product_members': False, 'has_users': True, 'has_instance_permissions': {}, 'is_manager': False, 'name': 'non_oidc_group', 'oidc_group': ''}}"
+        self._test_api(APITest("db_internal_read", "get", group_url, None, 200, expected_group.format(True)))
+        self._test_api(APITest("db_external", "get", group_url, None, 200, expected_group.format(False)))
+        self._test_api(
+            APITest("db_external", "get", URL, None, 200, "{'count': 0, 'next': None, 'previous': None, 'results': []}")
+        )
+
         self._test_api(
             APITest(
                 "db_internal_read", "post", URL, {"authorization_group": 1, "area": 10, "role": 1}, 403, NO_PERMISSION

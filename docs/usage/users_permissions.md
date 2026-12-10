@@ -74,7 +74,7 @@ Superusers can delegate some of their tasks to other users with instance permiss
 * A user or an authorization group can have one role per area. A user gets the permissions of all their roles, their own and those of their authorization groups.
 * External users cannot have instance permissions. A user with instance permissions cannot be made external until they are removed. External members of an authorization group don't get its instance permissions.
 * Superusers have all instance permissions.
-* General Rules and imported VEX documents change observations of **all** products, including products the user is not a member of. Only give *Maintainer* for these areas to users who are trusted with that.
+* General Rules and imported VEX documents change observations of **all** products, including products the user is not a member of. Only give *Maintainer* for these areas to users who are trusted with that. If an authorization group is mapped to an OIDC group, everybody who can change the members of that group in the user directory controls who gets its instance permissions.
 * A user sees changed instance permissions in the user interface within 5 minutes, when the browser window gets the focus again or after reloading the page.
 
 

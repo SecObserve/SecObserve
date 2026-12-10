@@ -33,4 +33,12 @@ class Migration(migrations.Migration):
             name="instance_permission",
             unique_together={("authorization_group", "area"), ("user", "area")},
         ),
+        migrations.AddConstraint(
+            model_name="instance_permission",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("authorization_group__isnull", True), ("user__isnull", False))
+                | models.Q(("authorization_group__isnull", False), ("user__isnull", True)),
+                name="instance_permission_user_xor_authorization_group",
+            ),
+        ),
     ]

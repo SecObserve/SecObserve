@@ -14,4 +14,8 @@ def get_instance_permission_list() -> QuerySet[Instance_Permission]:
     if user.is_superuser:
         return instance_permissions
 
+    if user.is_external:
+        # External members don't get the instance permissions of their authorization groups
+        return instance_permissions.filter(user=user)
+
     return instance_permissions.filter(Q(user=user) | Q(authorization_group__users=user))

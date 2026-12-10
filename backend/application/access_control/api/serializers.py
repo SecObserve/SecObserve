@@ -316,6 +316,9 @@ class AuthorizationGroupSerializer(ModelSerializer):
         exclude = ["users"]
 
     def get_has_instance_permissions(self, obj: Authorization_Group) -> bool:
+        user = get_current_user()
+        if user is not None and user.is_external:
+            return False
         return Instance_Permission.objects.filter(authorization_group=obj).exists()
 
     def get_has_product_group_members(self, obj: Authorization_Group) -> bool:
