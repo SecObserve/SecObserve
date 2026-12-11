@@ -237,6 +237,9 @@ def audit_post_save(  # pylint: disable=too-many-arguments
     # Fixtures are loaded raw
     if raw or tracked_model.is_ignored(instance):
         return
+    # Django saves only the password when it rehashes it at login, this is not a change of the password
+    if update_fields == frozenset({"password"}):
+        return
 
     product = tracked_model.get_product(instance)
 

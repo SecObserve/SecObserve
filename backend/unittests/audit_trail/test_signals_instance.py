@@ -90,6 +90,16 @@ class TestInstanceAuditTrailSignals(BaseTestCase):
         self.assertEqual(self.user, event.user)
         self.assertEqual("Audit User", event.user_full_name)
 
+    def test_password_rehash_not_recorded(self) -> None:
+        user = User.objects.create(username="rehash_user")
+        Instance_Audit_Event.objects.all().delete()
+
+        # Like Django's check_password() when it rehashes an outdated hash
+        user.set_password("password")
+        user.save(update_fields=["password"])
+
+        self.assertEqual([], self._events())
+
     def test_user_deletion_records_only_user(self) -> None:
         user = User.objects.create(username="deleted_user")
         group = Authorization_Group.objects.create(name="group")
