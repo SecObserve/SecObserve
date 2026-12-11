@@ -1,8 +1,11 @@
 from datetime import timedelta
 from datetime import timezone as datetime_timezone
 from os import path
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from django.test import override_settings
 from django.utils import timezone
 
 from application.access_control.models import User
@@ -227,6 +230,22 @@ class TestCVSS_BT(BaseTestCase):
             result = import_cvss_bt()
 
         self.assertEqual(("Error: First row of cvss-bt CSV is not valid.", []), result)
+
+    @patch("application.epss.services.cvss_bt.requests.get")
+    def test_import_cvss_bt_offline(self, mock_requests_get) -> None:
+        with open(path.dirname(__file__) + "/files/cvss_bt.csv", encoding="utf-8") as in_file:
+            header = in_file.readline()
+        row = "CVE-2025-0001,9.0,HIGH,,2.0,10,HIGH,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H,,,,True,,,,,\n"
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "cvss-bt.csv").write_text(header + row, encoding="utf-8")
+
+            result = import_cvss_bt()
+
+        self.assertEqual(
+            ("Imported 1 exploit information entries.\nApplied exploit information to 0 observations.", []), result
+        )
+        mock_requests_get.assert_not_called()
+        self.assertTrue(Exploit_Information.objects.get(cve="CVE-2025-0001").cisa_kev)
 
     def test_apply_exploit_information_observations_without_query_per_observation(self) -> None:
         parser = Parser(name="Parser", type=Parser_Type.TYPE_OTHER, source=Parser_Source.SOURCE_OTHER)

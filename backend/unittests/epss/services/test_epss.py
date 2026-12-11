@@ -2,9 +2,12 @@ import gzip
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import call, patch
 
 from django.core.management import call_command
+from django.test import override_settings
 
 from application.core.models import Observation
 from application.core.types import Status
@@ -204,3 +207,15 @@ class TestImportEPSS(BaseTestCase):
         self.assertEqual(Decimal("0.72606"), epss_score.epss_percentile)
         self.assertEqual(2, EPSS_Score.objects.count())
         self.assertEqual(date(2026, 10, 6), EPSS_Status.load().score_date)
+
+    @patch("application.epss.services.epss.requests.get")
+    def test_import_epss_offline(self, mock_requests_get):
+        content = "cve,epss,percentile\nCVE-2020-0001,0.00383,0.72606\n"
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "epss_scores-current.csv.gz").write_bytes(gzip.compress(content.encode()))
+
+            message = import_epss()
+
+        self.assertEqual("Imported 1 EPSS scores.", message)
+        mock_requests_get.assert_not_called()
+        self.assertEqual(Decimal("0.00383"), EPSS_Score.objects.get(cve="CVE-2020-0001").epss_score)

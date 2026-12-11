@@ -6,6 +6,7 @@ from typing import Any, Optional
 import requests
 import yaml
 
+from application.commons.services.offline_data import get_offline_data_path
 from application.licenses.models import License
 
 logger = logging.getLogger("secobserve.licenses")
@@ -71,15 +72,20 @@ def import_choosealicense() -> str:
 
 
 def _get_files() -> tuple[dict[str, str], str]:
-    response = requests.get(CHOOSEALICENSE_ARCHIVE_URL, timeout=60)
-    response.raise_for_status()
-    if len(response.content) > MAX_ARCHIVE_SIZE:
+    path = get_offline_data_path("choosealicense.tar.gz")
+    if path:
+        archive_content = path.read_bytes()
+    else:
+        response = requests.get(CHOOSEALICENSE_ARCHIVE_URL, timeout=60)
+        response.raise_for_status()
+        archive_content = response.content
+    if len(archive_content) > MAX_ARCHIVE_SIZE:
         raise ValueError("choosealicense.com archive is too large")
 
     license_files: dict[str, str] = {}
     rules_file = ""
     # The archive is only read in memory, nothing is extracted to the file system
-    with tarfile.open(fileobj=BytesIO(response.content), mode="r:gz") as archive:
+    with tarfile.open(fileobj=BytesIO(archive_content), mode="r:gz") as archive:
         for member in archive.getmembers():
             if not member.isfile() or member.size > MAX_FILE_SIZE:
                 continue

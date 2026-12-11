@@ -1,5 +1,9 @@
 from json import dumps
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
+
+from django.test import override_settings
 
 from application.audit_trail.models import Instance_Audit_Event
 from application.licenses.models import License, License_Group
@@ -86,6 +90,20 @@ class TestImportScancodeLicensedb(BaseTestCase):
                 )
             ],
         )
+
+    @patch("application.licenses.services.license_group.requests.get")
+    def test_import_scancode_licensedb_offline(self, mock_get):
+        index = [{"license_key": "test-group-1", "category": "Test Offline", "spdx_license_key": "Test-Group-1"}]
+        spdx_license = License.objects.create(spdx_id="Test-Group-1", name="Test Group 1")
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "scancode-licensedb").mkdir()
+            Path(directory, "scancode-licensedb", "index.json").write_text(dumps(index), encoding="utf-8")
+
+            import_scancode_licensedb(enrich_licenses=False)
+
+        mock_get.assert_not_called()
+        license_group = License_Group.objects.get(name="Test Offline (ScanCode LicenseDB)")
+        self.assertEqual([spdx_license], list(license_group.licenses.all()))
 
 
 class TestCopyLicenseGroup(BaseTestCase):

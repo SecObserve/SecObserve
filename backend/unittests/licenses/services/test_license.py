@@ -1,5 +1,9 @@
 from json import dumps
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
+
+from django.test import override_settings
 
 from application.licenses.models import License
 from application.licenses.services.license import import_licenses
@@ -66,3 +70,13 @@ class TestImportLicenses(BaseTestCase):
         result = import_licenses()
 
         self.assertEqual("Licenses updated: 0, licenses created: 0", result)
+
+    @patch("application.licenses.services.license.requests.get")
+    def test_import_licenses_offline(self, mock_get):
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "licenses.json").write_bytes(_response([_spdx_license("Test-License-1", "Test 1")]).content)
+
+            result = import_licenses()
+
+        self.assertEqual("Licenses updated: 0, licenses created: 1", result)
+        mock_get.assert_not_called()

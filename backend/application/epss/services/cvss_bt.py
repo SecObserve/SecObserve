@@ -1,5 +1,6 @@
 import csv
 import logging
+from collections.abc import Iterator
 from typing import Any, Optional
 
 import requests
@@ -8,6 +9,7 @@ from cvss.exceptions import CVSSError
 from django.utils import timezone
 
 from application.commons.models import Settings
+from application.commons.services.offline_data import get_offline_data_path
 from application.core.models import Observation, Product
 from application.core.services.observation import (
     get_current_severity,
@@ -43,17 +45,7 @@ EXPLOIT_INFORMATION_FIELDS = (
 
 
 def import_cvss_bt() -> tuple[str, list[int]]:
-    response = requests.get(  # nosec B113
-        # This is a false positive, there is a timeout of 5 minutes
-        # cvss-bt publishes its CSV in daily releases only, this URL redirects to the asset of the latest release
-        "https://github.com/t0sche/cvss-bt/releases/latest/download/cvss-bt.csv",
-        timeout=5 * 60,
-        stream=True,
-    )
-    response.raise_for_status()
-
-    line = (line.decode("utf-8") for line in response.iter_lines())
-    reader = csv.reader(line, delimiter=",", quotechar='"')
+    reader = csv.reader(_get_lines(), delimiter=",", quotechar='"')
 
     first_row = True
     counter = 0
@@ -111,6 +103,24 @@ def import_cvss_bt() -> tuple[str, list[int]]:
         f"Imported {num_exploit_informations} exploit information entries.\n"
         + f"Applied exploit information to {len(changed)} observations."
     ), changed
+
+
+def _get_lines() -> Iterator[str]:
+    path = get_offline_data_path("cvss-bt.csv")
+    if path:
+        with open(path, encoding="utf-8", newline="") as file:
+            yield from file
+        return
+
+    response = requests.get(  # nosec B113
+        # This is a false positive, there is a timeout of 5 minutes
+        # cvss-bt publishes its CSV in daily releases only, this URL redirects to the asset of the latest release
+        "https://github.com/t0sche/cvss-bt/releases/latest/download/cvss-bt.csv",
+        timeout=5 * 60,
+        stream=True,
+    )
+    response.raise_for_status()
+    yield from (line.decode("utf-8") for line in response.iter_lines())
 
 
 def _check_first_row(row: list[str]) -> bool:

@@ -4,10 +4,11 @@ import re
 from collections.abc import Iterator, Sequence
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Any, Optional
 
 import requests
 
+from application.commons.services.offline_data import get_offline_data_path
 from application.core.models import Observation
 from application.core.types import Status
 from application.epss.models import EPSS_Score, EPSS_Status
@@ -46,14 +47,17 @@ def batched_cve_observations(fields: Sequence[str], batch_size: int = BATCH_SIZE
 
 
 def import_epss() -> str:
-    response = requests.get(
-        "https://epss.cyentia.com/epss_scores-current.csv.gz",
-        timeout=60,
-        stream=True,
-    )
-    response.raise_for_status()
-    # Like response.content, undo a Content-Encoding of the HTTP response
-    response.raw.decode_content = True
+    source: Any = get_offline_data_path("epss_scores-current.csv.gz")
+    if not source:
+        response = requests.get(
+            "https://epss.cyentia.com/epss_scores-current.csv.gz",
+            timeout=60,
+            stream=True,
+        )
+        response.raise_for_status()
+        # Like response.content, undo a Content-Encoding of the HTTP response
+        response.raw.decode_content = True
+        source = response.raw
 
     EPSS_Score.objects.all().delete()
 
@@ -61,7 +65,7 @@ def import_epss() -> str:
     scores = []
     num_epss_scores = 0
     # Decompressed while it is downloaded, to not hold the whole file in memory
-    with gzip.open(response.raw, "rt") as lines:
+    with gzip.open(source, "rt") as lines:
         for line in lines:
             decoded_line = line.rstrip("\r\n")
 

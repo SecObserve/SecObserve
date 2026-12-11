@@ -2,6 +2,7 @@ from json import loads
 
 import requests
 
+from application.commons.services.offline_data import get_offline_data_path
 from application.licenses.models import License, License_Group, License_Group_Member
 from application.licenses.services.license_scancode import enrich_licenses_from_scancode
 
@@ -25,9 +26,14 @@ def copy_license_group(source_license_group: License_Group, name: str) -> Licens
 def import_scancode_licensedb(enrich_licenses: bool = True) -> str:
     category_licenses: dict[str, list[License]] = {}
 
-    response = requests.get("https://scancode-licensedb.aboutcode.org/index.json", timeout=60, stream=True)
-    response.raise_for_status()
-    data = loads(response.content)
+    path = get_offline_data_path("scancode-licensedb/index.json")
+    if path:
+        content = path.read_bytes()
+    else:
+        response = requests.get("https://scancode-licensedb.aboutcode.org/index.json", timeout=60, stream=True)
+        response.raise_for_status()
+        content = response.content
+    data = loads(content)
 
     for db_license in data:
         category = db_license.get("category")

@@ -1,8 +1,11 @@
 import tarfile
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
 import requests
+from django.test import override_settings
 
 from application.licenses.models import License
 from application.licenses.services.license_choosealicense import (
@@ -118,6 +121,17 @@ class TestImportChoosealicense(BaseTestCase):
         self.assertEqual([LIABILITY], self.license_1.choosealicense_limitations)
         self.license_2.refresh_from_db()
         self.assertEqual("", self.license_2.choosealicense_key)
+
+    def test_import_offline(self):
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "choosealicense.tar.gz").write_bytes(_archive(self.files))
+
+            result = import_choosealicense()
+
+        self.assertIn("choosealicense.com: licenses updated: 1, cleared: 0", result)
+        self.mock_get.assert_not_called()
+        self.license_1.refresh_from_db()
+        self.assertEqual("First license.", self.license_1.choosealicense_description)
 
     def test_import_unchanged(self):
         import_choosealicense()

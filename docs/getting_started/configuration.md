@@ -54,6 +54,7 @@ A part of the configuration is done with environment variables, which need to be
 | `OSV_MAX_THREADS`      | optional    | Maximum number of concurrent connections per process used when fetching vulnerability data from `api.osv.dev`, shared by all OSV scans running at the same time in that process. With `HUEY_WORKER_TYPE` set to `process`, every worker process has its own limit, so the background tasks can open up to `HUEY_WORKERS * OSV_MAX_THREADS` connections, 96 with the defaults. Default is `32`. Lower it if the OSV API returns connection resets or SSL errors under load. |
 | `OSV_SCAN_RETRIES`     | optional    | Number of retries of the automatic OSV scan of a product after a transient error, like a connection error, an HTTP status 429 or 5xx from `api.osv.dev` or a lost database connection. Default is `2`. |
 | `OSV_SCAN_RETRY_DELAY` | optional    | Seconds before the first retry of the automatic OSV scan of a product, each further retry waits twice as long. Default is `300`. |
+| `OFFLINE_DATA_DIR`     | optional    | Directory from which the background tasks read the EPSS, exploit and license data instead of downloading it from the internet, see [Installations without internet access](#installations-without-internet-access). Default is empty, which means the data is downloaded. |
 | `WEBHOOK_RETRY_DELAYS` | optional    | Seconds between delivery attempts of an outbound webhook and the steps of the endpoint backoff, separated by commas. The number of attempts is the count plus one. Default is `60,300,1800,7200,21600`. |
 | `WEBHOOK_TIMEOUT` | optional    | Connect and read timeout of an outbound webhook request in seconds. Default is `10`. |
 | `WEBHOOK_FAILURE_ALERT_THRESHOLD` | optional    | Consecutive failures of an outbound webhook before the alert is sent and before permanent failures pause the endpoint. Default is `5`. |
@@ -61,6 +62,39 @@ A part of the configuration is done with environment variables, which need to be
 | `WEBHOOK_ALLOWED_NETWORKS` | optional    | Comma separated CIDRs that outbound webhooks may reach although they are private. Webhooks to a host that resolves only into these networks may use http. Default is empty. |
 | `TIME_ZONE`            | optional    | [IANA time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) of the server, e.g. `Asia/Ho_Chi_Minh`. Default is `CET`. Dates that the server calculates, like the day of the metrics or the expiry date of a risk acceptance, are in this time zone, as are the times in the exports to Excel and CSV and the hours of the background tasks, see [Time zone of the background tasks](#time-zone-of-the-background-tasks). The backend does not start if the value is not a valid time zone. |
 
+#### Installations without internet access
+
+The background tasks download [EPSS scores](../integrations/epss.md), [exploit information](../integrations/exploit_information.md) and [license data](../integrations/license_data.md) from the internet. When the backend cannot reach the internet, e.g. in an air-gapped environment, a job outside of SecObserve can download these files into a directory, which is mounted into the backend container. Its path is set in `OFFLINE_DATA_DIR`. If it is set, all the data is read from this directory and nothing is downloaded. A missing file lets the respective background task fail.
+
+| File in `OFFLINE_DATA_DIR`           | Source |
+|--------------------------------------|--------|
+| `epss_scores-current.csv.gz`         | `https://epss.cyentia.com/epss_scores-current.csv.gz` |
+| `cvss-bt.csv`                        | `https://github.com/t0sche/cvss-bt/releases/latest/download/cvss-bt.csv` |
+| `licenses.json`                      | `https://raw.githubusercontent.com/spdx/license-list-data/refs/heads/main/json/licenses.json` |
+| `scancode-licensedb/index.json`      | `https://scancode-licensedb.aboutcode.org/index.json` |
+| `scancode-licensedb/<license>.json`  | `https://scancode-licensedb.aboutcode.org/<license>.json`, one file for each entry of `index.json` |
+| `choosealicense.tar.gz`              | `https://codeload.github.com/github/choosealicense.com/tar.gz/refs/heads/gh-pages` |
+
+An example script to fill the directory, which needs `curl` and `jq`:
+
+```bash
+#!/bin/sh
+set -e
+cd /data/secobserve
+
+curl -fsSL -o epss_scores-current.csv.gz https://epss.cyentia.com/epss_scores-current.csv.gz
+curl -fsSL -o cvss-bt.csv https://github.com/t0sche/cvss-bt/releases/latest/download/cvss-bt.csv
+curl -fsSL -o licenses.json https://raw.githubusercontent.com/spdx/license-list-data/refs/heads/main/json/licenses.json
+curl -fsSL -o choosealicense.tar.gz https://codeload.github.com/github/choosealicense.com/tar.gz/refs/heads/gh-pages
+
+mkdir -p scancode-licensedb
+curl -fsSL -o scancode-licensedb/index.json https://scancode-licensedb.aboutcode.org/index.json
+jq -r '.[] | .json // (.license_key + ".json")' scancode-licensedb/index.json | while read -r file; do
+    curl -fsSL -o "scancode-licensedb/$file" "https://scancode-licensedb.aboutcode.org/$file"
+done
+```
+
+The data upstream changes daily, so the job should run every day, finished before the background tasks start that import the data. With the Helm chart, the directory can be mounted with `backend.volumes` and `backend.volumeMounts`, and `OFFLINE_DATA_DIR` is set in `backend.env`.
 
 #### Frontend
 

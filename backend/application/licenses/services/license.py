@@ -2,6 +2,7 @@ from json import loads
 
 import requests
 
+from application.commons.services.offline_data import get_offline_data_path
 from application.licenses.models import License
 
 
@@ -10,14 +11,19 @@ def import_licenses() -> str:
     licenses_updated = 0
     licenses_created = 0
 
-    response = requests.get(
-        "https://raw.githubusercontent.com/spdx/license-list-data/refs/heads/main/json/licenses.json",
-        timeout=60,
-        stream=True,
-    )
-    response.raise_for_status()
+    path = get_offline_data_path("licenses.json")
+    if path:
+        content = path.read_bytes()
+    else:
+        response = requests.get(
+            "https://raw.githubusercontent.com/spdx/license-list-data/refs/heads/main/json/licenses.json",
+            timeout=60,
+            stream=True,
+        )
+        response.raise_for_status()
+        content = response.content
 
-    data = loads(response.content)
+    data = loads(content)
     licenses = data["licenses"]
     for spdx_license in licenses:
         spdx_id = spdx_license["licenseId"]
