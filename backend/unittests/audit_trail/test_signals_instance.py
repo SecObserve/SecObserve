@@ -61,6 +61,8 @@ class TestInstanceAuditTrailSignals(BaseTestCase):
         user.save()
         # Preferences only, no event
         user.setting_list_size = "small"
+        user.notification_slack_active = True
+        user.notification_slack_webhook = "https://hooks.slack.com/secret"
         user.save()
         user.is_superuser = True
         user.save()

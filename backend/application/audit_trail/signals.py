@@ -128,8 +128,13 @@ TRACKED_MODELS = {
             "setting_metrics_timespan",
             "setting_rows_per_page",
             "setting_hidden_observation_columns",
+            "notification_ms_teams_webhook",
+            "notification_slack_webhook",
+            "notification_email_active",
+            "notification_ms_teams_active",
+            "notification_slack_active",
         },
-        masked_fields={"password", "notification_ms_teams_webhook", "notification_slack_webhook"},
+        masked_fields={"password"},
         # Product API token users are recorded with the API token in the product audit trail
         is_ignored=_is_product_api_token_user,
     ),
@@ -337,7 +342,11 @@ def _create_audit_event(
 ) -> None:
     create_audit_event(
         product=product,
-        object_type=(tracked_model.instance_object_type if not product else None) or tracked_model.object_type,
+        object_type=(
+            tracked_model.instance_object_type
+            if not product and tracked_model.instance_object_type
+            else tracked_model.object_type
+        ),
         object_id=instance.pk,
         object_name=tracked_model.get_name(instance),
         action=action,

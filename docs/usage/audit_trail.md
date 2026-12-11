@@ -54,7 +54,7 @@ The instance audit trail records changes that are not related to a Product. Even
 
 | Object type | Remarks |
 |-------------|---------|
-| User | Personal preferences like the theme or the list size are not recorded. Users of Product API tokens are recorded in the audit trail of the Product. |
+| User | Personal preferences like the theme, the list size or the notification settings are not recorded. Users of Product API tokens are recorded in the audit trail of the Product. |
 | Authorization group | Includes the users added or removed by the OpenID Connect group synchronization |
 | Authorization group member | |
 | API token | API tokens of users, only created and revoked |
