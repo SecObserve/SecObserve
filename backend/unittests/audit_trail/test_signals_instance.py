@@ -11,6 +11,7 @@ from application.access_control.models import (
     JWT_Secret,
     User,
 )
+from application.access_control.services.oidc_authentication import OIDCAuthentication
 from application.access_control.services.user_api_token import (
     create_user_api_token,
     revoke_user_api_token,
@@ -133,6 +134,24 @@ class TestInstanceAuditTrailSignals(BaseTestCase):
                 .order_by("id")
                 .values_list("object_name", "action")
             ),
+        )
+
+    @patch.dict("os.environ", {"OIDC_GROUPS": "groups"})
+    def test_oidc_group_synchronization_records_only_real_changes(self) -> None:
+        old_group = Authorization_Group.objects.create(name="old_group", oidc_group="old")
+        Authorization_Group.objects.create(name="other_group", oidc_group="other")
+        Authorization_Group.objects.create(name="new_group", oidc_group="new")
+        old_group.users.add(self.user)
+        Instance_Audit_Event.objects.all().delete()
+
+        OIDCAuthentication()._synchronize_groups(self.user, {"groups": ["new"]})
+
+        self.assertEqual(
+            [
+                ("Authorization group", "old_group", "Changed", {"users": {"removed": ["audit_user"]}}),
+                ("Authorization group", "new_group", "Changed", {"users": {"added": ["audit_user"]}}),
+            ],
+            self._events(),
         )
 
     def test_authorization_group(self) -> None:
