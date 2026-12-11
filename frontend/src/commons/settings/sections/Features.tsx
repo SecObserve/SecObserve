@@ -254,6 +254,20 @@ export const FeaturesInputs = () => (
                         helperText="Days before risk acceptance expires, 0 means no expiry"
                         sx={{ marginBottom: 2 }}
                     />
+                    <FormDataConsumer>
+                        {({ formData }) =>
+                            formData.feature_audit_trail && (
+                                <NumberInput
+                                    source="audit_trail_retention_months"
+                                    label="Audit trail retention (months)"
+                                    min={0}
+                                    step={1}
+                                    validate={validate_0_999999}
+                                    helperText="Months before audit events are deleted, 0 means keep forever"
+                                />
+                            )
+                        }
+                    </FormDataConsumer>
                 </Stack>
             </Grid>
         </Grid>
@@ -438,6 +452,9 @@ export const FeaturesFields = () => {
                     <Stack spacing={2}>
                         <Labeled label="Risk acceptance expiry (days)">
                             <NumberField source="risk_acceptance_expiry_days" />
+                        </Labeled>
+                        <Labeled label="Audit trail retention (months)">
+                            <NumberField source="audit_trail_retention_months" />
                         </Labeled>
                         <Labeled label="Full text search activated">
                             <BooleanField source="feature_full_text_search" />

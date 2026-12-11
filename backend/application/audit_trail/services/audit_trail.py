@@ -1,6 +1,9 @@
+import logging
+from datetime import timedelta
 from typing import Any, Optional
 
 from django.db.models import Field
+from django.utils import timezone
 
 from application.access_control.services.current_user import get_current_user
 from application.audit_trail.models import Instance_Audit_Event, Product_Audit_Event
@@ -10,6 +13,9 @@ from application.core.models import Product
 MASKED_VALUE = "***"
 MAX_VALUE_LENGTH = 255
 MAX_LIST_LENGTH = 20
+BULK_BATCH_SIZE = 1000
+
+logger = logging.getLogger("secobserve.audit_trail")
 
 
 def create_audit_event(  # pylint: disable=too-many-arguments, too-many-positional-arguments
@@ -111,3 +117,24 @@ def create_approval_audit_event(  # pylint: disable=too-many-arguments, too-many
     if rejection_remark:
         changes["rejection_remark"] = {"old": "", "new": rejection_remark}
     create_audit_event(product, object_type, object_id, object_name, approval_status, changes or None)
+
+
+def delete_old_audit_events() -> int:
+    retention_months = Settings.load().audit_trail_retention_months
+    if not retention_months:
+        return 0
+
+    # A month counts as 31 days, events are rather kept a few days longer than deleted too early
+    cutoff = timezone.now() - timedelta(days=retention_months * 31)
+
+    num_deleted_events = 0
+    for model in (Product_Audit_Event, Instance_Audit_Event):
+        old_events = model.objects.filter(created__lt=cutoff)
+        # Batches keep each delete short
+        while event_ids := list(old_events.values_list("pk", flat=True)[:BULK_BATCH_SIZE]):
+            num_deleted_events += model.objects.filter(pk__in=event_ids).delete()[0]
+
+    if num_deleted_events:
+        logger.info(f"Deleted {num_deleted_events} old audit events")  # pylint: disable=logging-fstring-interpolation
+
+    return num_deleted_events

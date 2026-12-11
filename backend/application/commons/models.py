@@ -319,6 +319,11 @@ class Settings(Model, DirtyFieldsMixin):
     feature_cross_scanner_deduplication = BooleanField(default=False)
     feature_show_product_header_chips = BooleanField(default=False)
     feature_audit_trail = BooleanField(default=True, help_text="Enable audit trail")
+    audit_trail_retention_months = IntegerField(
+        default=12,
+        validators=[MinValueValidator(0), MaxValueValidator(999999)],
+        help_text="Months before audit events are deleted, 0 means keep forever",
+    )
     # Only set by the management command full_text_search, which creates and drops the indexes as well
     feature_full_text_search = BooleanField(default=False)
 
