@@ -227,3 +227,13 @@ class TestImportEPSS(BaseTestCase):
                 import_epss()
 
         self.assertTrue(EPSS_Score.objects.filter(cve="CVE-2020-0001").exists())
+
+    def test_import_epss_offline_broken_file_keeps_scores(self):
+        EPSS_Score.objects.create(cve="CVE-2020-0001", epss_score=0.00383, epss_percentile=0.72606)
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "epss_scores-current.csv.gz").write_text("cve,epss,percentile\n", encoding="utf-8")
+
+            with self.assertRaises(gzip.BadGzipFile):
+                import_epss()
+
+        self.assertTrue(EPSS_Score.objects.filter(cve="CVE-2020-0001").exists())

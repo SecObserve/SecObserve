@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Optional, Union
 
 import requests
+from django.db import transaction
 from urllib3 import HTTPResponse
 
 from application.commons.services.offline_data import get_offline_data_path
@@ -64,9 +65,9 @@ def import_epss() -> str:
     counter = 0
     scores = []
     num_epss_scores = 0
-    # Decompressed while it is downloaded, to not hold the whole file in memory
-    with gzip.open(source, "rt") as lines:
-        # Only after gzip.open, which fails for a missing offline file before the scores are deleted
+    # A broken or truncated file must not leave the scores deleted or only partly imported
+    with transaction.atomic(), gzip.open(source, "rt") as lines:
+        # Decompressed while it is downloaded, to not hold the whole file in memory
         EPSS_Score.objects.all().delete()
 
         for line in lines:
@@ -95,8 +96,8 @@ def import_epss() -> str:
                     EPSS_Score.objects.bulk_create(scores)
                     counter = 0
                     scores = []
-    if scores:
-        EPSS_Score.objects.bulk_create(scores)
+        if scores:
+            EPSS_Score.objects.bulk_create(scores)
 
     return f"Imported {num_epss_scores} EPSS scores."
 
