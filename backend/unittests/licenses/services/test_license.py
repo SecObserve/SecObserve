@@ -27,7 +27,7 @@ def _spdx_license(spdx_id: str, name: str) -> dict:
 
 
 class TestImportLicenses(BaseTestCase):
-    @patch("application.licenses.services.license.requests.get")
+    @patch("application.commons.services.offline_data.requests.get")
     def test_import_licenses_create(self, mock_get):
         mock_get.return_value = _response([_spdx_license("Test-License-1", "Test License 1")])
 
@@ -40,7 +40,7 @@ class TestImportLicenses(BaseTestCase):
         self.assertTrue(license.is_osi_approved)
         self.assertFalse(license.is_deprecated)
 
-    @patch("application.licenses.services.license.requests.get")
+    @patch("application.commons.services.offline_data.requests.get")
     def test_import_licenses_update(self, mock_get):
         License.objects.create(
             spdx_id="Test-License-1",
@@ -56,7 +56,7 @@ class TestImportLicenses(BaseTestCase):
         self.assertEqual("Licenses updated: 1, licenses created: 0", result)
         self.assertEqual("Test License 1", License.objects.get(spdx_id="Test-License-1").name)
 
-    @patch("application.licenses.services.license.requests.get")
+    @patch("application.commons.services.offline_data.requests.get")
     def test_import_licenses_unchanged(self, mock_get):
         License.objects.create(
             spdx_id="Test-License-1",
@@ -71,7 +71,7 @@ class TestImportLicenses(BaseTestCase):
 
         self.assertEqual("Licenses updated: 0, licenses created: 0", result)
 
-    @patch("application.licenses.services.license.requests.get")
+    @patch("application.commons.services.offline_data.requests.get")
     def test_import_licenses_offline(self, mock_get):
         with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
             Path(directory, "licenses.json").write_bytes(_response([_spdx_license("Test-License-1", "Test 1")]).content)

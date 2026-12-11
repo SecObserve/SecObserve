@@ -16,7 +16,7 @@ from unittests.base_test_case import BaseTestCase
 
 class TestImportScancodeLicensedb(BaseTestCase):
     @patch("application.licenses.services.license_group.enrich_licenses_from_scancode")
-    @patch("application.licenses.services.license_group.requests.get")
+    @patch("application.commons.services.offline_data.requests.get")
     def test_import_scancode_licensedb(self, mock_get, mock_enrich):
         index = [
             {
@@ -44,7 +44,7 @@ class TestImportScancodeLicensedb(BaseTestCase):
         self.assertEqual([spdx_license], list(license_group.licenses.all()))
 
     @patch("application.licenses.services.license_group.enrich_licenses_from_scancode")
-    @patch("application.licenses.services.license_group.requests.get")
+    @patch("application.commons.services.offline_data.requests.get")
     def test_import_scancode_licensedb_without_enrichment(self, mock_get, mock_enrich):
         response = MagicMock()
         response.content = dumps([]).encode()
@@ -55,7 +55,7 @@ class TestImportScancodeLicensedb(BaseTestCase):
         self.assertEqual("License Groups from ScanCode LicenseDB imported", result)
         mock_enrich.assert_not_called()
 
-    @patch("application.licenses.services.license_group.requests.get")
+    @patch("application.commons.services.offline_data.requests.get")
     def test_import_scancode_licensedb_records_only_changes(self, mock_get):
         License.objects.create(spdx_id="License-A", name="License A")
         License.objects.create(spdx_id="License-B", name="License B")
@@ -91,7 +91,7 @@ class TestImportScancodeLicensedb(BaseTestCase):
             ],
         )
 
-    @patch("application.licenses.services.license_group.requests.get")
+    @patch("application.commons.services.offline_data.requests.get")
     def test_import_scancode_licensedb_offline(self, mock_get):
         index = [{"license_key": "test-group-1", "category": "Test Offline", "spdx_license_key": "Test-Group-1"}]
         spdx_license = License.objects.create(spdx_id="Test-Group-1", name="Test Group 1")

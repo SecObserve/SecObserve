@@ -92,7 +92,7 @@ class TestImportChoosealicense(BaseTestCase):
         super().setUp()
         # The patch is started here instead of decorating the class, because other test classes
         # change patch.TEST_PREFIX, which would make a class decorator patch setUpClass as well.
-        patcher = patch("application.licenses.services.license_choosealicense.requests.get")
+        patcher = patch("application.commons.services.offline_data.requests.get")
         self.addCleanup(patcher.stop)
         self.mock_get = patcher.start()
         self.mock_get.side_effect = self._get

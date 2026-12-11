@@ -94,7 +94,9 @@ download choosealicense.tar.gz https://codeload.github.com/github/choosealicense
 
 mkdir -p scancode-licensedb
 download scancode-licensedb/index.json https://scancode-licensedb.aboutcode.org/index.json
-jq -r '.[] | .json // (.license_key + ".json")' scancode-licensedb/index.json | while read -r file; do
+# Only plain file names, so that a broken or tampered index.json cannot write outside of the directory
+jq -r '.[] | .json // (.license_key + ".json") | select(test("^[A-Za-z0-9][A-Za-z0-9._+-]*$"))' \
+    scancode-licensedb/index.json | while read -r file; do
     # A missing detail file only fails the enrichment of the respective license
     download "scancode-licensedb/$file" "https://scancode-licensedb.aboutcode.org/$file" || echo "Skipped $file" >&2
 done
