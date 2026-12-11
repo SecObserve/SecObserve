@@ -6,6 +6,7 @@ from typing import Any, Optional
 import requests
 from cvss import CVSS3, CVSS4
 from cvss.exceptions import CVSSError
+from django.db import transaction
 from django.utils import timezone
 
 from application.commons.models import Settings
@@ -54,48 +55,50 @@ def import_cvss_bt() -> tuple[str, list[int]]:
 
     settings = Settings.load()
 
-    for row in reader:
-        if first_row:
-            if not _check_first_row(row):
-                return "Error: First row of cvss-bt CSV is not valid.", []
+    # A broken or truncated file must not leave the exploit information deleted or only partly imported
+    with transaction.atomic():
+        for row in reader:
+            if first_row:
+                if not _check_first_row(row):
+                    return "Error: First row of cvss-bt CSV is not valid.", []
 
-            Exploit_Information.objects.all().delete()
+                Exploit_Information.objects.all().delete()
 
-            first_row = False
-            continue
+                first_row = False
+                continue
 
-        if len(row) < 17:
-            logger.warning("Row has less than 17 elements: %s", row)
-            continue
+            if len(row) < 17:
+                logger.warning("Row has less than 17 elements: %s", row)
+                continue
 
-        cve = row[0]
-        cve_year = _get_year_from_cve(cve)
-        if cve_year is None:
-            continue
-        current_year = timezone.now().year
-        if cve_year <= current_year - settings.exploit_information_max_age_years:
-            continue
+            cve = row[0]
+            cve_year = _get_year_from_cve(cve)
+            if cve_year is None:
+                continue
+            current_year = timezone.now().year
+            if cve_year <= current_year - settings.exploit_information_max_age_years:
+                continue
 
-        exploit_information = Exploit_Information(
-            cve=cve,
-            base_cvss_vector=row[7],
-            cisa_kev=row[11].lower() == "true",
-            vulncheck_kev=row[12].lower() == "true",
-            exploitdb=row[13].lower() == "true",
-            metasploit=row[14].lower() == "true",
-            nuclei=row[15].lower() == "true",
-            poc_github=row[16].lower() == "true",
-        )
-        num_exploit_informations += 1
-        exploit_information_list.append(exploit_information)
-        counter += 1
-        if counter == 1000:
+            exploit_information = Exploit_Information(
+                cve=cve,
+                base_cvss_vector=row[7],
+                cisa_kev=row[11].lower() == "true",
+                vulncheck_kev=row[12].lower() == "true",
+                exploitdb=row[13].lower() == "true",
+                metasploit=row[14].lower() == "true",
+                nuclei=row[15].lower() == "true",
+                poc_github=row[16].lower() == "true",
+            )
+            num_exploit_informations += 1
+            exploit_information_list.append(exploit_information)
+            counter += 1
+            if counter == 1000:
+                Exploit_Information.objects.bulk_create(exploit_information_list)
+                counter = 0
+                exploit_information_list = []
+
+        if exploit_information_list:
             Exploit_Information.objects.bulk_create(exploit_information_list)
-            counter = 0
-            exploit_information_list = []
-
-    if exploit_information_list:
-        Exploit_Information.objects.bulk_create(exploit_information_list)
 
     changed = apply_exploit_information_observations(settings)
 

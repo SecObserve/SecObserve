@@ -4,12 +4,10 @@ import re
 from collections.abc import Iterator, Sequence
 from datetime import datetime
 from decimal import Decimal
-from pathlib import Path
-from typing import Optional, Union
+from typing import Any, Optional
 
 import requests
 from django.db import transaction
-from urllib3 import HTTPResponse
 
 from application.commons.services.offline_data import get_offline_data_path
 from application.core.models import Observation
@@ -50,7 +48,7 @@ def batched_cve_observations(fields: Sequence[str], batch_size: int = BATCH_SIZE
 
 
 def import_epss() -> str:
-    source: Optional[Union[Path, HTTPResponse]] = get_offline_data_path("epss_scores-current.csv.gz")
+    source: Any = get_offline_data_path("epss_scores-current.csv.gz")
     if not source:
         response = requests.get(
             "https://epss.cyentia.com/epss_scores-current.csv.gz",
@@ -65,9 +63,9 @@ def import_epss() -> str:
     counter = 0
     scores = []
     num_epss_scores = 0
-    # A broken or truncated file must not leave the scores deleted or only partly imported
+    # A broken or truncated file must not leave the scores deleted or only partly imported.
+    # Decompressed while it is downloaded, to not hold the whole file in memory.
     with transaction.atomic(), gzip.open(source, "rt") as lines:
-        # Decompressed while it is downloaded, to not hold the whole file in memory
         EPSS_Score.objects.all().delete()
 
         for line in lines:

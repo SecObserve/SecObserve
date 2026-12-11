@@ -81,8 +81,8 @@ def _get_files() -> tuple[dict[str, str], str]:
         response = requests.get(CHOOSEALICENSE_ARCHIVE_URL, timeout=60)
         response.raise_for_status()
         archive_content = response.content
-    if len(archive_content) > MAX_ARCHIVE_SIZE:
-        raise ValueError("choosealicense.com archive is too large")
+        if len(archive_content) > MAX_ARCHIVE_SIZE:
+            raise ValueError("choosealicense.com archive is too large")
 
     license_files: dict[str, str] = {}
     rules_file = ""
