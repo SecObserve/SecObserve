@@ -10,7 +10,7 @@ from application.access_control.api.views import (
     UserViewSet,
 )
 from application.audit_trail.api.views import (
-    InstanceAuditEventViewSet,
+    AuditEventViewSet,
     ProductAuditEventViewSet,
 )
 from application.background_tasks.api.views import PeriodicTaskViewSet
@@ -107,7 +107,7 @@ router.register(
     basename="product_authorization_group_members",
 )
 router.register("product_audit_events", ProductAuditEventViewSet, basename="product_audit_events")
-router.register("instance_audit_events", InstanceAuditEventViewSet, basename="instance_audit_events")
+router.register("audit_events", AuditEventViewSet, basename="audit_events")
 router.register("branches", BranchViewSet, basename="branches")
 router.register("branch_names", BranchNameViewSet, basename="branch_names")
 router.register("services", ServiceViewSet, basename="services")

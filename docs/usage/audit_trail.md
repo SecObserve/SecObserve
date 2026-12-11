@@ -46,7 +46,7 @@ When a Product is deleted, only the deletion of the Product itself is recorded, 
 
 The audit trail of a Product or Product Group can be found in the tab **Audit Trail** in its settings. It can be filtered by date, object type and name. Users need the role `Maintainer` or `Owner` for the Product to see the audit trail, see [Roles and permissions](users_permissions.md#roles-and-permissions).
 
-Superusers have an additional entry **Product Audit Trail** in the administration section of the navigation bar. It shows the events of all Products and Product Groups, including those that have been deleted, and can be filtered by Product and user as well.
+Superusers have an additional entry **Audit Trail** in the administration section of the navigation bar. With the switch **Scope** it shows all events, only the events of the [instance audit trail](#instance-audit-trail), or only the events of Products and Product Groups, including those that have been deleted. It can be filtered by Product and user as well. When filtering by Product, events of the instance audit trail are not shown.
 
 ## Instance audit trail
 
@@ -75,7 +75,7 @@ The instance audit trail records changes that are not related to a Product. Even
 
 When an object is deleted, only the deletion of the object itself is recorded, not the deletion of its members or items. For example, when a user is deleted, the deletion of their API tokens and authorization group memberships is not recorded. The deletion of their Product memberships is still recorded in the audit trail of each Product.
 
-The instance audit trail can be found with the entry **Instance Audit Trail** in the administration section of the navigation bar. Only superusers can see it.
+The instance audit trail can be found with the entry **Audit Trail** in the administration section of the navigation bar, with the scope `All` or `Instance`. Only superusers can see it.
 
 ## Events from before the audit trail
 

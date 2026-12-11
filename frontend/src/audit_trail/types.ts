@@ -51,3 +51,8 @@ export const INSTANCE_OBJECT_TYPE_CHOICES = [
     "VEX counter",
     "Settings",
 ].map((object_type) => ({ id: object_type, name: object_type }));
+
+export const ALL_OBJECT_TYPE_CHOICES = [
+    ...OBJECT_TYPE_CHOICES,
+    ...INSTANCE_OBJECT_TYPE_CHOICES.filter((choice) => !OBJECT_TYPE_CHOICES.some((other) => other.id === choice.id)),
+];
