@@ -9,6 +9,7 @@ from django.test import override_settings
 
 from application.licenses.models import License
 from application.licenses.services.license_choosealicense import (
+    _get_files,
     import_choosealicense,
 )
 from unittests.base_test_case import BaseTestCase
@@ -132,6 +133,14 @@ class TestImportChoosealicense(BaseTestCase):
         self.mock_get.assert_not_called()
         self.license_1.refresh_from_db()
         self.assertEqual("First license.", self.license_1.choosealicense_description)
+
+    def test_get_files_offline_too_large(self):
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "choosealicense.tar.gz").write_bytes(b"0" * 11)
+
+            with patch("application.licenses.services.license_choosealicense.MAX_ARCHIVE_SIZE", 10):
+                with self.assertRaisesRegex(ValueError, "too large"):
+                    _get_files()
 
     def test_import_unchanged(self):
         import_choosealicense()

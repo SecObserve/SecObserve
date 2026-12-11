@@ -64,7 +64,7 @@ A part of the configuration is done with environment variables, which need to be
 
 #### Installations without internet access
 
-The background tasks download [EPSS scores](../integrations/epss.md), [exploit information](../integrations/exploit_information.md) and [license data](../integrations/license_data.md) from the internet. When the backend cannot reach the internet, e.g. in an air-gapped environment, a job outside of SecObserve can download these files into a directory, which is mounted into the backend container. Its path is set in `OFFLINE_DATA_DIR`. If it is set, all the data is read from this directory and nothing is downloaded. A missing file lets the respective background task fail.
+The background tasks download [EPSS scores](../integrations/epss.md), [exploit information](../integrations/exploit_information.md) and [license data](../integrations/license_data.md) from the internet. When the backend cannot reach the internet, e.g. in an air-gapped environment, a job outside of SecObserve can download these files into a directory, which is mounted into the backend container. Its path is set in `OFFLINE_DATA_DIR`. If it is set, all this data is read from this directory and nothing of it is downloaded. A missing file lets the respective background task fail. [OSV scans](../integrations/osv_scan.md) and [VulnerableCode scans](../integrations/vulnerablecode_scan.md) are not covered, they still need to reach `api.osv.dev` or the VulnerableCode server.
 
 | File in `OFFLINE_DATA_DIR`           | Source |
 |--------------------------------------|--------|
@@ -84,8 +84,7 @@ cd /data/secobserve
 
 # Downloads into a temporary file first, so that SecObserve never reads a partially downloaded file
 download() {
-    curl -fsSL -o "$1.tmp" "$2"
-    mv "$1.tmp" "$1"
+    curl -fsSL -o "$1.tmp" "$2" && mv "$1.tmp" "$1"
 }
 
 download epss_scores-current.csv.gz https://epss.cyentia.com/epss_scores-current.csv.gz
@@ -96,7 +95,8 @@ download choosealicense.tar.gz https://codeload.github.com/github/choosealicense
 mkdir -p scancode-licensedb
 download scancode-licensedb/index.json https://scancode-licensedb.aboutcode.org/index.json
 jq -r '.[] | .json // (.license_key + ".json")' scancode-licensedb/index.json | while read -r file; do
-    download "scancode-licensedb/$file" "https://scancode-licensedb.aboutcode.org/$file"
+    # A missing detail file only fails the enrichment of the respective license
+    download "scancode-licensedb/$file" "https://scancode-licensedb.aboutcode.org/$file" || echo "Skipped $file" >&2
 done
 ```
 

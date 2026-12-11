@@ -4,9 +4,11 @@ import re
 from collections.abc import Iterator, Sequence
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Optional
+from pathlib import Path
+from typing import Optional, Union
 
 import requests
+from urllib3 import HTTPResponse
 
 from application.commons.services.offline_data import get_offline_data_path
 from application.core.models import Observation
@@ -47,7 +49,7 @@ def batched_cve_observations(fields: Sequence[str], batch_size: int = BATCH_SIZE
 
 
 def import_epss() -> str:
-    source: Any = get_offline_data_path("epss_scores-current.csv.gz")
+    source: Optional[Union[Path, HTTPResponse]] = get_offline_data_path("epss_scores-current.csv.gz")
     if not source:
         response = requests.get(
             "https://epss.cyentia.com/epss_scores-current.csv.gz",

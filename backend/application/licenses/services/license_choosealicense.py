@@ -74,6 +74,8 @@ def import_choosealicense() -> str:
 def _get_files() -> tuple[dict[str, str], str]:
     path = get_offline_data_path("choosealicense.tar.gz")
     if path:
+        if path.stat().st_size > MAX_ARCHIVE_SIZE:
+            raise ValueError("choosealicense.com archive is too large")
         archive_content = path.read_bytes()
     else:
         response = requests.get(CHOOSEALICENSE_ARCHIVE_URL, timeout=60)
