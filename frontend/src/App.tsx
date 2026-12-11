@@ -174,7 +174,7 @@ const AdminApp = () => {
             />
             <Resource name="webhook_deliveries" />
             <Resource
-                name="product_audit_events"
+                name="audit_events"
                 {...audit_trail} // nosemgrep: typescript.react.best-practice.react-props-spreading.react-props-spreading
                 // nosemgrep because the props are well defined in the import
                 options={{ label: "Audit Trail" }}

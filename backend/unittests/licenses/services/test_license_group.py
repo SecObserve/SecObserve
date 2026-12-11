@@ -1,8 +1,12 @@
 from json import dumps
 from unittest.mock import MagicMock, patch
 
+from application.audit_trail.models import Instance_Audit_Event
 from application.licenses.models import License, License_Group
-from application.licenses.services.license_group import import_scancode_licensedb
+from application.licenses.services.license_group import (
+    copy_license_group,
+    import_scancode_licensedb,
+)
 from unittests.base_test_case import BaseTestCase
 
 
@@ -46,3 +50,65 @@ class TestImportScancodeLicensedb(BaseTestCase):
 
         self.assertEqual("License Groups from ScanCode LicenseDB imported", result)
         mock_enrich.assert_not_called()
+
+    @patch("application.licenses.services.license_group.requests.get")
+    def test_import_scancode_licensedb_records_only_changes(self, mock_get):
+        License.objects.create(spdx_id="License-A", name="License A")
+        License.objects.create(spdx_id="License-B", name="License B")
+
+        def import_index(category_b: str) -> None:
+            index = [
+                {"category": "Permissive", "spdx_license_key": "License-A"},
+                {"category": category_b, "spdx_license_key": "License-B"},
+            ]
+            mock_get.return_value = MagicMock(content=dumps(index).encode())
+            import_scancode_licensedb(enrich_licenses=False)
+
+        import_index("Permissive")
+        Instance_Audit_Event.objects.all().delete()
+
+        # Same index, nothing has changed
+        import_index("Permissive")
+        self.assertFalse(Instance_Audit_Event.objects.exists())
+
+        # License B moves to another category
+        import_index("Copyleft")
+        self.assertEqual(
+            [
+                ("Permissive (ScanCode LicenseDB)", "Changed", {"licenses": {"removed": ["License-B"]}}),
+                ("Copyleft (ScanCode LicenseDB)", "Created"),
+                ("Copyleft (ScanCode LicenseDB)", "Changed", {"licenses": {"added": ["License-B"]}}),
+            ],
+            [
+                (name, action, changes) if action == "Changed" else (name, action)
+                for name, action, changes in Instance_Audit_Event.objects.order_by("id").values_list(
+                    "object_name", "action", "changes"
+                )
+            ],
+        )
+
+
+class TestCopyLicenseGroup(BaseTestCase):
+    def test_copy_license_group_records_licenses_in_one_event(self):
+        source = License_Group.objects.create(name="source")
+        source.licenses.add(
+            License.objects.create(spdx_id="License-A", name="License A"),
+            License.objects.create(spdx_id="License-B", name="License B"),
+        )
+        Instance_Audit_Event.objects.all().delete()
+
+        copy = copy_license_group(source, "copy")
+
+        self.assertEqual(["License-A", "License-B"], sorted(str(license) for license in copy.licenses.all()))
+        self.assertEqual(
+            [
+                ("copy", "Created", None),
+                ("copy", "Changed", {"licenses": {"added": ["License-A", "License-B"]}}),
+            ],
+            [
+                (name, action, changes if action == "Changed" else None)
+                for name, action, changes in Instance_Audit_Event.objects.order_by("id").values_list(
+                    "object_name", "action", "changes"
+                )
+            ],
+        )

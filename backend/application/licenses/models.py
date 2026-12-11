@@ -56,7 +56,7 @@ class License(Model):
         return self.spdx_id
 
 
-class License_Group(Model):
+class License_Group(Model, DirtyFieldsMixin):
     name = CharField(max_length=255, unique=True)
     description = TextField(max_length=2048, blank=True)
     is_public = BooleanField(default=False)
@@ -75,7 +75,7 @@ class License_Group(Model):
         return self.name
 
 
-class License_Group_Member(Model):
+class License_Group_Member(Model, DirtyFieldsMixin):
     license_group = ForeignKey(License_Group, related_name="license_group_members", on_delete=CASCADE)
     user = ForeignKey(User, related_name="license_group_members", on_delete=CASCADE)
     is_manager = BooleanField(default=False)
@@ -87,7 +87,7 @@ class License_Group_Member(Model):
         return f"{self.license_group} / {self.user}"
 
 
-class License_Group_Authorization_Group_Member(Model):
+class License_Group_Authorization_Group_Member(Model, DirtyFieldsMixin):
     license_group = ForeignKey(
         License_Group, related_name="license_group_authorization_group_members", on_delete=CASCADE
     )
@@ -218,7 +218,7 @@ class Concluded_License(Model):
         unique_together = ("product", "component_purl_type", "component_name", "component_version")
 
 
-class License_Policy(Model):
+class License_Policy(Model, DirtyFieldsMixin):
     parent = ForeignKey("self", on_delete=PROTECT, related_name="children", null=True, blank=True)
     name = CharField(max_length=255, unique=True)
     description = TextField(max_length=2048, blank=True)
@@ -238,7 +238,7 @@ class License_Policy(Model):
         return self.name
 
 
-class License_Policy_Item(Model):
+class License_Policy_Item(Model, DirtyFieldsMixin):
     license_policy = ForeignKey(License_Policy, related_name="license_policy_items", on_delete=CASCADE)
     license_group = ForeignKey(
         License_Group, related_name="license_policy_items", on_delete=PROTECT, blank=True, null=True
@@ -258,7 +258,7 @@ class License_Policy_Item(Model):
         return super().save(*args, **kwargs)
 
 
-class License_Policy_Member(Model):
+class License_Policy_Member(Model, DirtyFieldsMixin):
     license_policy = ForeignKey(License_Policy, related_name="license_policy_members", on_delete=CASCADE)
     user = ForeignKey(User, related_name="license_policy_members", on_delete=CASCADE)
     is_manager = BooleanField(default=False)
@@ -270,7 +270,7 @@ class License_Policy_Member(Model):
         return f"{self.license_policy} / {self.user}"
 
 
-class License_Policy_Authorization_Group_Member(Model):
+class License_Policy_Authorization_Group_Member(Model, DirtyFieldsMixin):
     license_policy = ForeignKey(
         License_Policy, related_name="license_policy_authorization_group_members", on_delete=CASCADE
     )

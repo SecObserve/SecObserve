@@ -27,4 +27,32 @@ export const OBJECT_TYPE_CHOICES = [
     "ScanCode.io project",
     "Webhook",
     "Assessment",
+    "API token",
 ].map((object_type) => ({ id: object_type, name: object_type }));
+
+// Mirrors backend/application/audit_trail/types.py
+export const INSTANCE_OBJECT_TYPE_CHOICES = [
+    "User",
+    "Authorization group",
+    "Authorization group member",
+    "API token",
+    "Instance permission",
+    "JWT secret",
+    "License group",
+    "License group member",
+    "License group authorization group member",
+    "License policy",
+    "License policy item",
+    "License policy member",
+    "License policy authorization group member",
+    "General rule",
+    "Global webhook",
+    "Imported VEX document",
+    "VEX counter",
+    "Settings",
+].map((object_type) => ({ id: object_type, name: object_type }));
+
+export const ALL_OBJECT_TYPE_CHOICES = [
+    ...OBJECT_TYPE_CHOICES,
+    ...INSTANCE_OBJECT_TYPE_CHOICES.filter((choice) => !OBJECT_TYPE_CHOICES.some((other) => other.id === choice.id)),
+];

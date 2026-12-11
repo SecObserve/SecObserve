@@ -2,6 +2,7 @@ import secrets
 import string
 from typing import Any
 
+from dirtyfields import DirtyFieldsMixin
 from django.contrib.auth.models import AbstractUser
 from django.db.models import (
     CASCADE,
@@ -36,7 +37,7 @@ class RowsPerPageChoices(IntegerChoices):
     HUNDRED = 100
 
 
-class User(AbstractUser):
+class User(AbstractUser, DirtyFieldsMixin):
     full_name = CharField(max_length=301, blank=True)
     is_external = BooleanField(default=False)
 
@@ -83,7 +84,7 @@ class User(AbstractUser):
         super().save(*args, **kwargs)
 
 
-class Authorization_Group(Model):
+class Authorization_Group(Model, DirtyFieldsMixin):
     name = CharField(max_length=255, unique=True)
     oidc_group = CharField(max_length=255, blank=True)
     users: ManyToManyField = ManyToManyField(
@@ -104,7 +105,7 @@ class Authorization_Group(Model):
         return self.name
 
 
-class Authorization_Group_Member(Model):
+class Authorization_Group_Member(Model, DirtyFieldsMixin):
     authorization_group = ForeignKey(Authorization_Group, on_delete=CASCADE)
     user = ForeignKey(User, on_delete=CASCADE)
     is_manager = BooleanField(default=False)
@@ -187,7 +188,7 @@ class API_Token_Multiple(Model):
         )
 
 
-class Instance_Permission(Model):
+class Instance_Permission(Model, DirtyFieldsMixin):
     user = ForeignKey(User, on_delete=CASCADE, related_name="instance_permissions", null=True)
     authorization_group = ForeignKey(
         Authorization_Group, on_delete=CASCADE, related_name="instance_permissions", null=True

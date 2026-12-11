@@ -3,45 +3,52 @@ from typing import Any, Optional
 from django.db.models import Field
 
 from application.access_control.services.current_user import get_current_user
-from application.audit_trail.models import Product_Audit_Event
+from application.audit_trail.models import Instance_Audit_Event, Product_Audit_Event
 from application.commons.models import Settings
 from application.core.models import Product
 
 MASKED_VALUE = "***"
 MAX_VALUE_LENGTH = 255
+MAX_LIST_LENGTH = 20
 
 
 def create_audit_event(  # pylint: disable=too-many-arguments, too-many-positional-arguments
-    product: Product,
+    product: Optional[Product],
     object_type: str,
     object_id: int,
     object_name: str,
     action: str,
     changes: Optional[dict] = None,
 ) -> None:
-    if not Settings.load().feature_audit_trail:
+    # Switching the audit trail off is recorded as well
+    if not Settings.load().feature_audit_trail and not (changes and "feature_audit_trail" in changes):
         return
 
     if changes:
         changes = {field: {key: _cut(value) for key, value in values.items()} for field, values in changes.items()}
     user = get_current_user()
-    Product_Audit_Event.objects.create(
-        product_id=product.pk,
-        product_name=product.name,
-        is_product_group=product.is_product_group,
-        user=user,
-        user_full_name=user.full_name if user else "",
-        object_type=object_type,
-        object_id=object_id,
-        object_name=object_name[:513],
-        action=action,
-        changes=changes,
-    )
+    event_values = {
+        "user": user,
+        "user_full_name": user.full_name if user else "",
+        "object_type": object_type,
+        "object_id": object_id,
+        "object_name": object_name[:513],
+        "action": action,
+        "changes": changes,
+    }
+    if product:
+        Product_Audit_Event.objects.create(
+            product_id=product.pk, product_name=product.name, is_product_group=product.is_product_group, **event_values
+        )
+    else:
+        Instance_Audit_Event.objects.create(**event_values)
 
 
 def _cut(value: Any) -> Any:
     if isinstance(value, str) and len(value) > MAX_VALUE_LENGTH:
         return value[:MAX_VALUE_LENGTH] + " ..."
+    if isinstance(value, list) and len(value) > MAX_LIST_LENGTH:
+        return value[:MAX_LIST_LENGTH] + [f"... and {len(value) - MAX_LIST_LENGTH} more"]
     return value
 
 
@@ -92,7 +99,7 @@ def _display_value(field: Field, value: Any) -> Any:
 
 
 def create_approval_audit_event(  # pylint: disable=too-many-arguments, too-many-positional-arguments
-    product: Product,
+    product: Optional[Product],
     object_type: str,
     object_id: int,
     object_name: str,

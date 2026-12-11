@@ -11,8 +11,7 @@ def copy_license_group(source_license_group: License_Group, name: str) -> Licens
         name=name, description=source_license_group.description, is_public=source_license_group.is_public
     )
 
-    for license_to_be_added in source_license_group.licenses.all():
-        new_license_group.licenses.add(license_to_be_added)
+    new_license_group.licenses.set(source_license_group.licenses.all())
 
     members = License_Group_Member.objects.filter(license_group=source_license_group)
     for member in members:
@@ -24,7 +23,7 @@ def copy_license_group(source_license_group: License_Group, name: str) -> Licens
 
 
 def import_scancode_licensedb(enrich_licenses: bool = True) -> str:
-    license_groups: dict[str, License_Group] = {}
+    category_licenses: dict[str, list[License]] = {}
 
     response = requests.get("https://scancode-licensedb.aboutcode.org/index.json", timeout=60, stream=True)
     response.raise_for_status()
@@ -36,32 +35,25 @@ def import_scancode_licensedb(enrich_licenses: bool = True) -> str:
         other_spdx_license_keys = db_license.get("other_spdx_license_keys", [])
 
         if category and spdx_license_key:
-            _add_license_to_group(license_groups, category, spdx_license_key)
-            for other_spdx_license_key in other_spdx_license_keys:
-                _add_license_to_group(license_groups, category, other_spdx_license_key)
+            for license_key in [spdx_license_key] + other_spdx_license_keys:
+                spdx_license = License.objects.filter(spdx_id=license_key).first()
+                if spdx_license:
+                    category_licenses.setdefault(category, []).append(spdx_license)
+
+    for category, licenses in category_licenses.items():
+        license_group, _ = License_Group.objects.get_or_create(
+            name=f"{category} (ScanCode LicenseDB)",
+            defaults={
+                "description": "**Do not edit!** "
+                + "Imported from [ScanCode LicenseDB](https://scancode-licensedb.aboutcode.org/) "
+                + "under the CC-BY-4.0 license and updated every 24 hours.",
+                "is_public": True,
+            },
+        )
+        # Only the differences are written, so that the audit trail records only licenses that changed their group
+        license_group.licenses.set(licenses)
 
     message = "License Groups from ScanCode LicenseDB imported"
     if enrich_licenses:
         message += "\n" + enrich_licenses_from_scancode(data)
     return message
-
-
-def _add_license_to_group(license_groups: dict[str, License_Group], category: str, spdx_license_key: str) -> None:
-    try:
-        spdx_license = License.objects.get(spdx_id=spdx_license_key)
-        license_group = license_groups.get(category)
-        if not license_group:
-            license_group, _ = License_Group.objects.get_or_create(
-                name=f"{category} (ScanCode LicenseDB)",
-                defaults={
-                    "description": "**Do not edit!** "
-                    + "Imported from [ScanCode LicenseDB](https://scancode-licensedb.aboutcode.org/) "
-                    + "under the CC-BY-4.0 license and updated every 24 hours.",
-                    "is_public": True,
-                },
-            )
-            license_groups[category] = license_group
-            license_group.licenses.clear()
-        license_group.licenses.add(spdx_license)
-    except License.DoesNotExist:
-        pass
