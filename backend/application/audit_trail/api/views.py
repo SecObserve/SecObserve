@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.db.models import BooleanField, CharField, IntegerField, QuerySet, Value
+from django_filters import FilterSet
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -85,6 +86,13 @@ AUDIT_EVENT_COLUMNS = (
 )
 
 
+def _filter(filterset: FilterSet) -> QuerySet:
+    # Like DjangoFilterBackend, otherwise invalid filters are silently ignored and all events are returned
+    if not filterset.is_valid():
+        raise ValidationError(filterset.errors)
+    return filterset.qs
+
+
 class AuditEventViewSet(GenericViewSet, ListModelMixin):
     serializer_class = AuditEventSerializer
     permission_classes = (IsAuthenticated,)
@@ -102,7 +110,7 @@ class AuditEventViewSet(GenericViewSet, ListModelMixin):
 
         querysets = []
         if scope != "instance":
-            product_events = ProductAuditEventFilter(params, queryset=get_product_audit_events()).qs
+            product_events = _filter(ProductAuditEventFilter(params, queryset=get_product_audit_events()))
             product_events = SearchFilter().filter_queryset(self.request, product_events, self)
             querysets.append(
                 product_events.order_by()
@@ -111,7 +119,7 @@ class AuditEventViewSet(GenericViewSet, ListModelMixin):
             )
         # Instance events have no product, the product filters only restrict the instance events when all are shown
         if scope != "product" and (scope == "instance" or not (params.get("product") or params.get("product_name"))):
-            instance_events = InstanceAuditEventFilter(params, queryset=get_instance_audit_events()).qs
+            instance_events = _filter(InstanceAuditEventFilter(params, queryset=get_instance_audit_events()))
             instance_events = SearchFilter().filter_queryset(self.request, instance_events, self)
             querysets.append(
                 instance_events.order_by()

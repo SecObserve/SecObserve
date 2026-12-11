@@ -36,16 +36,6 @@ class InstanceAuditEventFilter(FilterSet):
     created_after = DateTimeFilter(field_name="created", lookup_expr="gte")
     created_before = DateTimeFilter(field_name="created", lookup_expr="lt")
 
-    ordering = OrderingFilter(
-        fields=(
-            ("created", "created"),
-            ("user_full_name", "user_full_name"),
-            ("object_type", "object_type"),
-            ("object_name", "object_name"),
-            ("action", "action"),
-        ),
-    )
-
     class Meta:
         model = Instance_Audit_Event
         fields = ["user", "object_type", "object_id", "action"]

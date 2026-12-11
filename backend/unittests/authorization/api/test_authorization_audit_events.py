@@ -50,6 +50,8 @@ class TestAuthorizationAuditEvents(TestAuthorizationBase):
         self._test_api(APITest("db_admin", "get", f"{URL}?scope=instance&product=1", None, 200, _list(INSTANCE_EVENT)))
         self._test_api(APITest("db_admin", "get", f"{URL}?search=db_user", None, 200, _list(INSTANCE_EVENT)))
         self._test_api(APITest("db_admin", "get", f"{URL}?object_type=Product", None, 200, _list(PRODUCT_EVENT)))
+        self._test_api(APITest("db_admin", "get", f"{URL}?created_after=invalid", None, 400, None))
+        self._test_api(APITest("db_admin", "get", f"{URL}?scope=instance&user=99999", None, 400, None))
         self._test_api(APITest("db_admin", "post", URL, {}, 405, None))
 
         self._test_api(APITest("db_internal_write", "get", URL, None, 403, None))
