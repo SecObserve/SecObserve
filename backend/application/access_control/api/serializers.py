@@ -36,7 +36,11 @@ from application.authorization.services.roles_permissions import (
     get_instance_roles_with_permissions,
 )
 from application.commons.services.functions import get_comma_separated_as_list
-from application.core.models import Product_Authorization_Group_Member, Product_Member
+from application.core.models import (
+    Product,
+    Product_Authorization_Group_Member,
+    Product_Member,
+)
 from application.notifications.models import Product_Notification
 
 
@@ -500,18 +504,25 @@ class ApiTokenSerializer(ModelSerializer):
         return obj.user.username
 
     def get_product(self, obj: API_Token_Multiple) -> Optional[int]:
-        if re.match("-product-(\\d)*(-.*)?-api_token-", obj.user.username):
-            product_member = Product_Member.objects.filter(user=obj.user, product__is_product_group=False).first()
-            if product_member:
-                return product_member.product.pk
-        return None
+        product = self._get_token_product(obj)
+        return product.pk if product and not product.is_product_group else None
 
     def get_product_group(self, obj: API_Token_Multiple) -> Optional[int]:
-        if re.match("-product-(\\d)*(-.*)?-api_token-", obj.user.username):
-            product_member = Product_Member.objects.filter(user=obj.user, product__is_product_group=True).first()
-            if product_member:
-                return product_member.product.pk
-        return None
+        product = self._get_token_product(obj)
+        return product.pk if product and product.is_product_group else None
+
+    def _get_token_product(self, obj: API_Token_Multiple) -> Optional[Product]:
+        # The token belongs to the product in its user name. The token user can be a member
+        # of other products too: a product created with the token makes it the Owner.
+        match = re.match("-product-(\\d+)(-.*)?-api_token-", obj.user.username)
+        if not match:
+            return None
+        product_member = (
+            Product_Member.objects.filter(user=obj.user, product_id=int(match.group(1)))
+            .select_related("product")
+            .first()
+        )
+        return product_member.product if product_member else None
 
 
 class ApiTokenCreateRequestSerializer(Serializer):
