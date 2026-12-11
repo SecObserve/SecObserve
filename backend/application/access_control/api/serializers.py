@@ -1,4 +1,3 @@
-import re
 from datetime import date
 from typing import Any, Optional
 
@@ -26,6 +25,9 @@ from application.access_control.queries.authorization_group_member import (
     get_authorization_group_member,
 )
 from application.access_control.services.current_user import get_current_user
+from application.access_control.services.user_api_token import (
+    get_product_id_from_api_token_user_name,
+)
 from application.access_control.types import ObservationColumn
 from application.authorization.services.authorization import get_instance_permissions
 from application.authorization.services.roles_permissions import (
@@ -512,15 +514,11 @@ class ApiTokenSerializer(ModelSerializer):
         return product.pk if product and product.is_product_group else None
 
     def _get_token_product(self, obj: API_Token_Multiple) -> Optional[Product]:
-        # The token belongs to the product in its user name. The token user can be a member
-        # of other products too: a product created with the token makes it the Owner.
-        match = re.match("-product-(\\d+)(-.*)?-api_token-", obj.user.username)
-        if not match:
+        product_id = get_product_id_from_api_token_user_name(obj.user.username)
+        if not product_id:
             return None
         product_member = (
-            Product_Member.objects.filter(user=obj.user, product_id=int(match.group(1)))
-            .select_related("product")
-            .first()
+            Product_Member.objects.filter(user=obj.user, product_id=product_id).select_related("product").first()
         )
         return product_member.product if product_member else None
 
