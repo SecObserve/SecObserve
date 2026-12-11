@@ -569,10 +569,8 @@ class OSVParser(BaseParser):
 
                 num_rejected_events += 1
 
-        if num_rejected_events == len(events):
-            return False, None, events
-
-        return None, None, events
+        # All events rejected means not affected, otherwise some events could not be evaluated
+        return (False if num_rejected_events == len(events) else None), None, events
 
     def _get_rpm_version_and_parser(
         self, parsed_purl: PackageURL, version: str
