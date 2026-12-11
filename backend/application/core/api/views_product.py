@@ -89,6 +89,7 @@ from application.core.queries.product import (
 )
 from application.core.queries.product_member import (
     get_product_authorization_group_members,
+    get_product_member,
     get_product_members,
 )
 from application.core.queries.service import get_services
@@ -615,14 +616,16 @@ class ProductApiTokenViewset(ViewSet):
         if not api_token:
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        if not re.match("-product-(\\d)*(-.*)?-api_token-", api_token.user.username):
+        # The token belongs to the product in its user name. The token user can be a member
+        # of other products too: a product created with the token makes it the Owner.
+        match = re.match("-product-(\\d+)(-.*)?-api_token-", api_token.user.username)
+        if not match:
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        product_member = Product_Member.objects.filter(user=api_token.user).first()
-        if not product_member:
+        product = get_product_by_id(int(match.group(1)))
+        if not product or not get_product_member(product, api_token.user):
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        product = _get_product(product_member.product.pk)
         user_has_permission_or_403(product, Permissions.Product_Api_Token_Revoke)
 
         revoke_product_api_token(product, api_token)
