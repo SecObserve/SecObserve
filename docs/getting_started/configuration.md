@@ -82,15 +82,21 @@ An example script to fill the directory, which needs `curl` and `jq`:
 set -e
 cd /data/secobserve
 
-curl -fsSL -o epss_scores-current.csv.gz https://epss.cyentia.com/epss_scores-current.csv.gz
-curl -fsSL -o cvss-bt.csv https://github.com/t0sche/cvss-bt/releases/latest/download/cvss-bt.csv
-curl -fsSL -o licenses.json https://raw.githubusercontent.com/spdx/license-list-data/refs/heads/main/json/licenses.json
-curl -fsSL -o choosealicense.tar.gz https://codeload.github.com/github/choosealicense.com/tar.gz/refs/heads/gh-pages
+# Downloads into a temporary file first, so that SecObserve never reads a partially downloaded file
+download() {
+    curl -fsSL -o "$1.tmp" "$2"
+    mv "$1.tmp" "$1"
+}
+
+download epss_scores-current.csv.gz https://epss.cyentia.com/epss_scores-current.csv.gz
+download cvss-bt.csv https://github.com/t0sche/cvss-bt/releases/latest/download/cvss-bt.csv
+download licenses.json https://raw.githubusercontent.com/spdx/license-list-data/refs/heads/main/json/licenses.json
+download choosealicense.tar.gz https://codeload.github.com/github/choosealicense.com/tar.gz/refs/heads/gh-pages
 
 mkdir -p scancode-licensedb
-curl -fsSL -o scancode-licensedb/index.json https://scancode-licensedb.aboutcode.org/index.json
+download scancode-licensedb/index.json https://scancode-licensedb.aboutcode.org/index.json
 jq -r '.[] | .json // (.license_key + ".json")' scancode-licensedb/index.json | while read -r file; do
-    curl -fsSL -o "scancode-licensedb/$file" "https://scancode-licensedb.aboutcode.org/$file"
+    download "scancode-licensedb/$file" "https://scancode-licensedb.aboutcode.org/$file"
 done
 ```
 

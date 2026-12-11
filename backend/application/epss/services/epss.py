@@ -59,13 +59,14 @@ def import_epss() -> str:
         response.raw.decode_content = True
         source = response.raw
 
-    EPSS_Score.objects.all().delete()
-
     counter = 0
     scores = []
     num_epss_scores = 0
     # Decompressed while it is downloaded, to not hold the whole file in memory
     with gzip.open(source, "rt") as lines:
+        # Only after gzip.open, which fails for a missing offline file before the scores are deleted
+        EPSS_Score.objects.all().delete()
+
         for line in lines:
             decoded_line = line.rstrip("\r\n")
 
