@@ -241,7 +241,6 @@ export const FeaturesInputs = () => (
                         label="Enable cross scanner deduplication"
                     />
                     <BooleanInput source="feature_show_product_header_chips" label="Show chips in Product header" />
-                    <BooleanInput source="feature_audit_trail" label="Enable audit trail" />
                 </Stack>
             </Grid>
             <Grid size={3}>
@@ -255,6 +254,17 @@ export const FeaturesInputs = () => (
                         helperText="Days before risk acceptance expires, 0 means no expiry"
                         sx={{ marginBottom: 2 }}
                     />
+                </Stack>
+            </Grid>
+        </Grid>
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
+                <Stack spacing={2}>
+                    <BooleanInput source="feature_audit_trail" label="Enable audit trail" />
+                </Stack>
+            </Grid>
+            <Grid size={3}>
+                <Stack spacing={2}>
                     <NumberInput
                         source="audit_trail_retention_months"
                         label="Audit trail retention (months)"
@@ -438,9 +448,6 @@ export const FeaturesFields = () => {
                         <Labeled label="Show chips in Product header">
                             <BooleanField source="feature_show_product_header_chips" />
                         </Labeled>
-                        <Labeled label="Enable audit trail">
-                            <BooleanField source="feature_audit_trail" />
-                        </Labeled>
                     </Stack>
                 </Grid>
                 <Grid size={3}>
@@ -448,11 +455,24 @@ export const FeaturesFields = () => {
                         <Labeled label="Risk acceptance expiry (days)">
                             <NumberField source="risk_acceptance_expiry_days" />
                         </Labeled>
-                        <Labeled label="Audit trail retention (months)">
-                            <NumberField source="audit_trail_retention_months" />
-                        </Labeled>
                         <Labeled label="Full text search activated">
                             <BooleanField source="feature_full_text_search" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
+            </Grid>
+            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        <Labeled label="Enable audit trail">
+                            <BooleanField source="feature_audit_trail" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        <Labeled label="Audit trail retention (months)">
+                            <NumberField source="audit_trail_retention_months" />
                         </Labeled>
                     </Stack>
                 </Grid>
