@@ -85,6 +85,7 @@ nav:
     - Metrics: usage/metrics.md
     - Exports and reports: usage/exports_reports.md
     - License management: usage/license_management.md
+    - Cryptographic assets: usage/crypto_assets.md
     - Components: usage/components.md
     - Users, groups and permissions: usage/users_permissions.md
     - Notifications: usage/notifications.md

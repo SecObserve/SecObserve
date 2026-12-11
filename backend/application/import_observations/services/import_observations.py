@@ -65,6 +65,9 @@ from application.import_observations.parsers.base_parser import (
     BaseAPIParser,
     BaseFileParser,
 )
+from application.import_observations.services.import_crypto_assets import (
+    process_crypto_assets,
+)
 from application.import_observations.services.import_license_components import (
     process_license_components,
 )
@@ -208,6 +211,9 @@ def file_upload_observations(
         numbers_license_components = process_license_components(
             imported_license_components, scanner, vulnerability_check
         )
+
+    if settings.feature_crypto_assets and file_upload_parameters.sbom:
+        process_crypto_assets(parser_instance.get_crypto_assets(data), vulnerability_check)
 
     _set_branch_last_import(file_upload_parameters.branch)
 

@@ -111,6 +111,8 @@ from application.core.services.product_api_token import (
 )
 from application.core.services.security_gate import explain_security_gate
 from application.core.types import Status
+from application.crypto_assets.api.serializers import CryptoAssetBulkDeleteSerializer
+from application.crypto_assets.services.crypto_asset import crypto_assets_bulk_delete
 from application.issue_tracker.services.issue_tracker import (
     push_observations_to_issue_tracker,
 )
@@ -437,6 +439,23 @@ class ProductViewSet(ProductCountAnnotationsMixin, ProductDeletionActionsMixin, 
             raise ValidationError(request_serializer.errors)
 
         license_components_bulk_delete(product, request_serializer.validated_data.get("components"))
+        return Response(status=HTTP_204_NO_CONTENT)
+
+    @extend_schema(
+        methods=["POST"],
+        request=CryptoAssetBulkDeleteSerializer,
+        responses={HTTP_204_NO_CONTENT: None},
+    )
+    @action(detail=True, methods=["post"])
+    def crypto_assets_bulk_delete(self, request: Request, pk: int) -> Response:
+        product = self.__get_product(pk)
+        user_has_permission_or_403(product, Permissions.Crypto_Asset_Delete)
+
+        request_serializer = CryptoAssetBulkDeleteSerializer(data=request.data)
+        if not request_serializer.is_valid():
+            raise ValidationError(request_serializer.errors)
+
+        crypto_assets_bulk_delete(product, request_serializer.validated_data.get("crypto_assets"))
         return Response(status=HTTP_204_NO_CONTENT)
 
     @extend_schema(

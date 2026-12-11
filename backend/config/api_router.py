@@ -38,6 +38,7 @@ from application.core.api.views_product import (
     ServiceNameViewSet,
     ServiceViewSet,
 )
+from application.crypto_assets.api.views import CryptoAssetViewSet
 from application.import_observations.api.views import (
     ApiConfigurationViewSet,
     ParserViewSet,
@@ -153,6 +154,8 @@ router.register("vex/cyclonedx_branches", CycloneDXBranchViewSet, basename="cycl
 router.register("vex/vex_counters", VEXCounterViewSet, basename="vex_counters")
 router.register("vex/vex_documents", VEXDocumentViewSet, basename="vex_documents")
 router.register("vex/vex_statements", VEXStatementViewSet, basename="vex_statements")
+
+router.register("crypto_assets", CryptoAssetViewSet, basename="crypto_assets")
 
 router.register("concluded_licenses", ConcludedLicenseViewSet, basename="concluded_licenses")
 router.register("license_components", LicenseComponentViewSet, basename="license_components")

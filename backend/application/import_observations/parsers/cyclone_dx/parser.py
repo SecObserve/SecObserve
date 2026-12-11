@@ -1,10 +1,12 @@
 import logging
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from json import dumps
 from typing import Any, Optional
 
 from application.core.models import Branch, Observation, Product
 from application.core.types import Severity
+from application.crypto_assets.models import Crypto_Asset
 from application.import_observations.parsers.base_parser import (
     BaseFileParser,
     BaseParser,
@@ -28,7 +30,7 @@ type_mapping = {
     "file": Component_Type.TYPE_FILE,
     "machine-learning-model": Component_Type.TYPE_MACHINE_LEARNING_MODEL,
     "data": Component_Type.TYPE_DATA,
-    "cryptographic-asset": Component_Type.TYPE_CRYPROGHRAPHIC_ASSET,
+    "cryptographic-asset": Component_Type.TYPE_CRYPTOGRAPHIC_ASSET,
 }
 
 
@@ -105,6 +107,10 @@ class CycloneDXParser(BaseParser, BaseFileParser):
         components = []
 
         for component in self.components.values():
+            if component.type == Component_Type.TYPE_CRYPTOGRAPHIC_ASSET:
+                # Cryptographic assets are imported by get_crypto_assets, they don't have licenses
+                continue
+
             observation_component_dependencies = self._get_component_dependencies(
                 component.bom_ref, self.components, self.dependencies
             )
@@ -126,6 +132,85 @@ class CycloneDXParser(BaseParser, BaseFileParser):
             components.append(model_component)
 
         return components, self.metadata.scanner
+
+    def get_crypto_assets(self, data: dict) -> list[Crypto_Asset]:
+        if not self.components:
+            self.components = self._get_components(data)
+
+        crypto_assets: dict[str, Crypto_Asset] = {}
+        crypto_refs: dict[str, list[str]] = {}
+
+        for bom_ref, component in self.components.items():
+            if component.type != Component_Type.TYPE_CRYPTOGRAPHIC_ASSET:
+                continue
+
+            component_data: dict[str, Any] = component.json
+            crypto_properties = component_data.get("cryptoProperties") or {}
+            certificate_properties = crypto_properties.get("certificateProperties") or {}
+            material_properties = crypto_properties.get("relatedCryptoMaterialProperties") or {}
+            occurrences = (component_data.get("evidence") or {}).get("occurrences") or []
+            locations = {occurrence.get("location") for occurrence in occurrences if occurrence.get("location")}
+
+            crypto_assets[bom_ref] = Crypto_Asset(
+                name=component.name,
+                asset_type=crypto_properties.get("assetType") or "",
+                crypto_properties=dumps(crypto_properties, sort_keys=True),
+                algorithm=self._get_crypto_algorithm(certificate_properties or material_properties),
+                key_size=self.get_int_or_none(material_properties.get("size")),
+                not_valid_after=self._get_datetime_or_none(certificate_properties.get("notValidAfter")),
+                locations="\n".join(sorted(locations)),
+            )
+            crypto_refs[bom_ref] = self._get_crypto_refs(crypto_properties)
+
+        # Relations can only be resolved when all assets of the BOM are known
+        for bom_ref, crypto_asset in crypto_assets.items():
+            for crypto_ref in crypto_refs[bom_ref]:
+                related_asset = crypto_assets.get(crypto_ref)
+                if related_asset and related_asset is not crypto_asset:
+                    crypto_asset.unsaved_related_assets.append(related_asset)
+
+        return list(crypto_assets.values())
+
+    def _get_crypto_refs(self, crypto_properties: dict[str, Any]) -> list[str]:
+        refs: list[Any] = []
+
+        for properties_name in (
+            "algorithmProperties",
+            "certificateProperties",
+            "relatedCryptoMaterialProperties",
+            "protocolProperties",
+        ):
+            properties = crypto_properties.get(properties_name) or {}
+            # CycloneDX 1.7
+            refs += [asset.get("ref") for asset in properties.get("relatedCryptographicAssets") or []]
+            # CycloneDX 1.6, deprecated in 1.7
+            refs += [properties.get(name) for name in ("signatureAlgorithmRef", "subjectPublicKeyRef", "algorithmRef")]
+            refs += properties.get("cryptoRefArray") or []
+            for cipher_suite in properties.get("cipherSuites") or []:
+                refs += cipher_suite.get("algorithms") or []
+
+        return list(dict.fromkeys(ref for ref in refs if ref and isinstance(ref, str)))
+
+    def _get_crypto_algorithm(self, properties: dict[str, Any]) -> str:
+        # CycloneDX 1.6 references the algorithm directly, 1.7 in the list of related assets
+        algorithm_ref = properties.get("signatureAlgorithmRef") or properties.get("algorithmRef")
+        if not algorithm_ref:
+            for related_asset in properties.get("relatedCryptographicAssets") or []:
+                if related_asset.get("type") == "algorithm" and related_asset.get("ref"):
+                    algorithm_ref = related_asset.get("ref")
+                    break
+
+        algorithm = self.components.get(algorithm_ref) if algorithm_ref else None
+        return algorithm.name if algorithm else ""
+
+    def _get_datetime_or_none(self, value: Any) -> Optional[datetime]:
+        if not value or not isinstance(value, str):
+            return None
+        try:
+            parsed = datetime.fromisoformat(value)
+        except ValueError:
+            return None
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
     def _add_license_component_evidence(
         self,

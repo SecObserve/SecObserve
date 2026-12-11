@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+from json import loads
 from os import path
 from unittest import TestCase
 
@@ -469,3 +471,85 @@ b:1.0.0 --> a:1.0.0"""
             self.assertEqual("", license_components[1].component_cyclonedx_bom_link)
             self.assertEqual("", license_components[1].component_dependencies)
             self.assertEqual(["BSD-3-Clause"], license_components[1].unsaved_declared_licenses)
+
+    def test_cbom_license_components(self):
+        with open(path.dirname(__file__) + "/files/cbom.json") as testfile:
+            _, parser_instance, data = detect_parser(testfile)
+            license_components, _ = parser_instance.get_license_components(data)
+
+            self.assertEqual(
+                ["/out/image.tar", "alpine-baselayout-data"],
+                [license_component.component_name for license_component in license_components],
+            )
+
+    def test_cbom_crypto_assets(self):
+        with open(path.dirname(__file__) + "/files/cbom.json") as testfile:
+            _, parser_instance, data = detect_parser(testfile)
+            crypto_assets = parser_instance.get_crypto_assets(data)
+
+            self.assertEqual(9, len(crypto_assets))
+
+            algorithm = crypto_assets[2]
+            self.assertEqual("RSA-2048", algorithm.name)
+            self.assertEqual("algorithm", algorithm.asset_type)
+            self.assertEqual("", algorithm.algorithm)
+            self.assertIsNone(algorithm.key_size)
+            self.assertIsNone(algorithm.not_valid_after)
+            self.assertEqual(
+                "etc/ssl/certs/ca-certificates.crt\nopt/certs/rsa2048.crt\nopt/certs/rsa2048.key", algorithm.locations
+            )
+            self.assertEqual(
+                "2048", loads(algorithm.crypto_properties)["algorithmProperties"]["parameterSetIdentifier"]
+            )
+
+            # Two different keys with the same name stay apart
+            public_key_1 = crypto_assets[4]
+            public_key_2 = crypto_assets[5]
+            self.assertEqual("RSA-4096 public key", public_key_1.name)
+            self.assertEqual("RSA-4096 public key", public_key_2.name)
+            self.assertNotEqual(public_key_1.crypto_properties, public_key_2.crypto_properties)
+            self.assertEqual("related-crypto-material", public_key_1.asset_type)
+            self.assertEqual("RSA-4096", public_key_1.algorithm)
+            self.assertEqual(4096, public_key_1.key_size)
+            self.assertEqual([crypto_assets[3]], public_key_1.unsaved_related_assets)
+            self.assertEqual([], algorithm.unsaved_related_assets)
+
+            certificate = crypto_assets[7]
+            self.assertEqual("DigiCert TLS ECC P384 Root G5", certificate.name)
+            self.assertEqual("certificate", certificate.asset_type)
+            self.assertEqual("ECDSA-SHA-384", certificate.algorithm)
+            self.assertEqual(datetime(2046, 1, 14, 23, 59, 59, tzinfo=timezone.utc), certificate.not_valid_after)
+            # The reference that is not in the BOM is skipped
+            self.assertEqual(
+                ["ECDSA-SHA-384", "EC-P-384 public key"],
+                [related_asset.name for related_asset in certificate.unsaved_related_assets],
+            )
+            self.assertEqual(
+                ["EC-P-384"], [related_asset.name for related_asset in crypto_assets[6].unsaved_related_assets]
+            )
+
+            # CycloneDX 1.6 references the algorithm with algorithmRef
+            private_key = crypto_assets[8]
+            self.assertEqual("RSA-2048 private key", private_key.name)
+            self.assertEqual("RSA-2048", private_key.algorithm)
+            self.assertEqual(2048, private_key.key_size)
+            self.assertEqual("opt/certs/rsa2048.key", private_key.locations)
+            self.assertEqual([crypto_assets[2]], private_key.unsaved_related_assets)
+
+    def test_get_crypto_refs_spec_1_6(self):
+        crypto_properties = {
+            "certificateProperties": {"signatureAlgorithmRef": "sig", "subjectPublicKeyRef": "key"},
+            "protocolProperties": {
+                "cryptoRefArray": ["suite", "sig"],
+                "cipherSuites": [{"algorithms": ["aes"]}],
+            },
+        }
+
+        self.assertEqual(["sig", "key", "suite", "aes"], CycloneDXParser()._get_crypto_refs(crypto_properties))
+
+    def test_crypto_datetime(self):
+        parser = CycloneDXParser()
+        self.assertEqual(datetime(2030, 1, 1, tzinfo=timezone.utc), parser._get_datetime_or_none("2030-01-01T00:00:00"))
+        self.assertIsNone(parser._get_datetime_or_none("not a date"))
+        self.assertIsNone(parser._get_datetime_or_none(20300101))
+        self.assertIsNone(parser._get_datetime_or_none(None))

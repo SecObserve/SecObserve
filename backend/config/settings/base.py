@@ -142,6 +142,7 @@ LOCAL_APPS = [
     "application.commons",
     "application.constance",
     "application.core",
+    "application.crypto_assets",
     "application.epss",
     "application.import_observations",
     "application.issue_tracker",

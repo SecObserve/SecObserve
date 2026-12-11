@@ -1,0 +1,35 @@
+# Cryptographic assets
+
+A Cryptography Bill of Materials (CBOM) lists the cryptographic assets of a software, like algorithms, certificates, keys and protocols. CBOMs are part of [CycloneDX](https://cyclonedx.org/capabilities/cbom/) since version 1.6.
+
+## Importing cryptographic assets
+
+Cryptographic assets are enabled by default. They can be disabled with `Enable crypto assets` in the `Features` section of the [Settings](../getting_started/configuration.md#administration-in-secobserve). While they are disabled, no cryptographic assets are imported and the tab `Crypto Assets` is hidden. Assets imported before stay in the database.
+
+Cryptographic assets are imported together with license components, when a CycloneDX file is uploaded as an SBOM (see [Upload SBOMs](upload_sbom.md)). Uploading a CycloneDX file with vulnerabilities (see [Import observations](import_observations.md)) doesn't import cryptographic assets. All components with the type `cryptographic-asset` are imported as cryptographic assets. They are not imported as license components and are not evaluated by license policies.
+
+Cryptographic assets have no version, so assets are identified by their name together with their `cryptoProperties`. Two keys with the same name but different fingerprints are therefore different assets. If the same asset is found in several places, it is stored only once, with all of its locations.
+
+When a file is uploaded again for the same product, branch / version, service and filename, new assets are added, changed assets are updated and assets that are no longer in the file are deleted.
+
+## Showing cryptographic assets
+
+The tab `Crypto Assets` in the Product view lists the cryptographic assets of the product. It is only shown if the product has cryptographic assets. For each asset, the list shows:
+
+* **Asset type:** `Algorithm`, `Certificate`, `Protocol` or `Related crypto material` (e.g. keys)
+* **Algorithm:** The algorithm referenced by a certificate or key
+* **Key size:** The size of a key
+* **Not valid after:** The end of the validity of a certificate
+
+After clicking on an entry, the details of the asset are shown, including its locations and all of its `cryptoProperties`.
+
+Users with the role `Maintainer` or `Owner` can select assets in the list and delete them. Assets that are still in the uploaded file are created again with the next import.
+
+## Relations between cryptographic assets
+
+Cryptographic assets reference each other, for example a certificate references its signature algorithm and its public key. SecObserve reads these references from `relatedCryptographicAssets` (CycloneDX 1.7) and from the fields `signatureAlgorithmRef`, `subjectPublicKeyRef`, `algorithmRef`, `cryptoRefArray` and `cipherSuites` (CycloneDX 1.6). References to assets that are not in the same file are ignored.
+
+The details of an asset show two lists:
+
+* **Uses:** The assets this asset references, e.g. the algorithm of a key.
+* **Used by:** The assets that reference this asset, e.g. all keys and certificates using a weak algorithm.
