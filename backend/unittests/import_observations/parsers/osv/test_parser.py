@@ -487,6 +487,13 @@ Recommended alternatives:
         self.assertEqual((True, None), parser._is_version_in_ranges(purl, "2.0.0", affected)[:2])
         self.assertEqual((True, None), parser._is_version_in_ranges(purl, "3.5.0", affected)[:2])
 
+    def test_is_version_in_ranges_open_range_introduced_not_parseable(self):
+        parser = OSVParser()
+        purl = PackageURL.from_string("pkg:pypi/example@1.4.0")
+        affected = {"ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "2.0.0a1"}]}]}
+
+        self.assertEqual((None, None), parser._is_version_in_ranges(purl, "1.4.0", affected)[:2])
+
     def test_is_version_in_ranges_rpm_open_range(self):
         parser = OSVParser()
         purl = PackageURL.from_string("pkg:rpm/azurelinux/glibc@2.38-20.azl3?distro=azurelinux-3.0")

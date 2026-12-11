@@ -545,6 +545,9 @@ class OSVParser(BaseParser):
             if event.type in ("ECOSYSTEM", "SEMVER"):
                 introduced_semver = version_parser(event.introduced)
                 if not introduced_semver:
+                    if not event.fixed and not event.last_affected:
+                        # Without an upper bound, the fallback to 0.0.0 would mark every version as affected
+                        continue
                     introduced_semver = version_parser("0.0.0")
 
                 if event.fixed:
