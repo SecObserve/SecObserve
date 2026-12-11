@@ -10,16 +10,42 @@ from application.audit_trail.services.audit_trail import (
     get_created_values,
 )
 from application.audit_trail.types import Audit_Action, Audit_Object_Type
-from application.core.models import Product
+from application.core.models import Product, Product_Member
+
+PRODUCT_API_TOKEN_USER_PREFIX = "-product-"
 
 
 @dataclass(frozen=True)
 class Tracked_Model:
     object_type: str
+    # Without a product, the event is recorded in the instance audit trail
     get_product: Callable[[Any], Optional[Product]] = lambda instance: instance.product
     get_name: Callable[[Any], str] = str
     ignored_fields: set[str] = field(default_factory=set)
     masked_fields: set[str] = field(default_factory=set)
+    # Object type for instance events of models that can belong to a product or not
+    instance_object_type: Optional[str] = None
+    is_ignored: Callable[[Any], bool] = lambda instance: False
+
+
+def _no_product(instance: Any) -> Optional[Product]:  # pylint: disable=unused-argument
+    return None
+
+
+def _is_product_api_token_user(user: Any) -> bool:
+    return user.username.startswith(PRODUCT_API_TOKEN_USER_PREFIX)
+
+
+def _get_api_token_product(api_token: Any) -> Optional[Product]:
+    if not _is_product_api_token_user(api_token.user):
+        return None
+    product_member = Product_Member.objects.filter(user=api_token.user).select_related("product").first()
+    return product_member.product if product_member else None
+
+
+def _get_license_policy_item_name(item: Any) -> str:
+    license_name = item.license_group or item.license or item.license_expression or item.non_spdx_license
+    return f"{item.license_policy} / {license_name}"
 
 
 # Lazy model references, so that the app doesn't need to import apps from higher layers
@@ -57,6 +83,7 @@ TRACKED_MODELS = {
     ),
     "rules.Rule": Tracked_Model(
         object_type=Audit_Object_Type.PRODUCT_RULE,
+        instance_object_type=Audit_Object_Type.GENERAL_RULE,
         # Approvals are recorded with their own events
         ignored_fields={"user", "approval_status", "rejection_remark", "approval_date", "approval_user"},
     ),
@@ -70,21 +97,119 @@ TRACKED_MODELS = {
     ),
     "notifications.Webhook": Tracked_Model(
         object_type=Audit_Object_Type.WEBHOOK,
+        instance_object_type=Audit_Object_Type.GLOBAL_WEBHOOK,
         get_name=lambda instance: instance.name,
         ignored_fields={"consecutive_failures", "next_attempt_at", "user"},
         masked_fields={"secret", "url"},
     ),
+    "access_control.API_Token_Multiple": Tracked_Model(
+        object_type=Audit_Object_Type.API_TOKEN,
+        get_product=_get_api_token_product,
+        get_name=lambda instance: (
+            instance.name if _is_product_api_token_user(instance.user) else f"{instance.user} / {instance.name}"
+        ),
+        # The user is part of the name
+        ignored_fields={"user"},
+        masked_fields={"api_token_hash", "api_token_digest"},
+    ),
+    # Instance level
+    "access_control.User": Tracked_Model(
+        object_type=Audit_Object_Type.USER,
+        get_product=_no_product,
+        # Personal preferences and technical fields
+        ignored_fields={
+            "last_login",
+            "date_joined",
+            "oidc_groups_hash",
+            "setting_theme",
+            "setting_list_size",
+            "setting_package_info_preference",
+            "setting_metrics_timespan",
+            "setting_rows_per_page",
+            "setting_hidden_observation_columns",
+        },
+        masked_fields={"password", "notification_ms_teams_webhook", "notification_slack_webhook"},
+        # Product API token users are recorded with the API token in the product audit trail
+        is_ignored=_is_product_api_token_user,
+    ),
+    "access_control.Authorization_Group": Tracked_Model(
+        object_type=Audit_Object_Type.AUTHORIZATION_GROUP, get_product=_no_product
+    ),
+    "access_control.Authorization_Group_Member": Tracked_Model(
+        object_type=Audit_Object_Type.AUTHORIZATION_GROUP_MEMBER, get_product=_no_product
+    ),
+    "access_control.JWT_Secret": Tracked_Model(
+        object_type=Audit_Object_Type.JWT_SECRET,
+        get_product=_no_product,
+        get_name=lambda instance: "JWT secret",
+        masked_fields={"secret"},
+    ),
+    "licenses.License_Group": Tracked_Model(object_type=Audit_Object_Type.LICENSE_GROUP, get_product=_no_product),
+    "licenses.License_Group_Member": Tracked_Model(
+        object_type=Audit_Object_Type.LICENSE_GROUP_MEMBER, get_product=_no_product
+    ),
+    "licenses.License_Group_Authorization_Group_Member": Tracked_Model(
+        object_type=Audit_Object_Type.LICENSE_GROUP_AUTHORIZATION_GROUP_MEMBER, get_product=_no_product
+    ),
+    "licenses.License_Policy": Tracked_Model(object_type=Audit_Object_Type.LICENSE_POLICY, get_product=_no_product),
+    "licenses.License_Policy_Item": Tracked_Model(
+        object_type=Audit_Object_Type.LICENSE_POLICY_ITEM,
+        get_product=_no_product,
+        get_name=_get_license_policy_item_name,
+        ignored_fields={"numerical_evaluation_result"},
+    ),
+    "licenses.License_Policy_Member": Tracked_Model(
+        object_type=Audit_Object_Type.LICENSE_POLICY_MEMBER, get_product=_no_product
+    ),
+    "licenses.License_Policy_Authorization_Group_Member": Tracked_Model(
+        object_type=Audit_Object_Type.LICENSE_POLICY_AUTHORIZATION_GROUP_MEMBER, get_product=_no_product
+    ),
+    "vex.VEX_Document": Tracked_Model(
+        object_type=Audit_Object_Type.VEX_DOCUMENT,
+        get_product=_no_product,
+        get_name=lambda instance: f"{instance.type} {instance.document_id} / {instance.version}",
+    ),
+    "vex.VEX_Counter": Tracked_Model(
+        object_type=Audit_Object_Type.VEX_COUNTER,
+        get_product=_no_product,
+        get_name=lambda instance: f"{instance.document_id_prefix} / {instance.year}",
+        # Incremented with every exported VEX document
+        ignored_fields={"counter"},
+    ),
+    "commons.Settings": Tracked_Model(
+        object_type=Audit_Object_Type.SETTINGS,
+        get_product=_no_product,
+        get_name=lambda instance: "Settings",
+        masked_fields={
+            "exception_ms_teams_webhook",
+            "exception_slack_webhook",
+            "observation_title_notification_ms_teams_webhook",
+            "observation_title_notification_slack_webhook",
+            "vulnerablecode_api_key",
+            "scancodeio_api_key",
+        },
+    ),
 }
 
-APPROVER_FIELDS = ("assessment_approvers", "assessment_approver_authorization_groups")
+# Many-to-many relations that are not changed via their through models: through model -> (owner model, field)
+M2M_FIELDS = {
+    "core.Product_assessment_approvers": ("core.Product", "assessment_approvers"),
+    "core.Product_assessment_approver_authorization_groups": (
+        "core.Product",
+        "assessment_approver_authorization_groups",
+    ),
+    "licenses.License_Group_licenses": ("licenses.License_Group", "licenses"),
+    # Used by the OIDC group synchronization
+    "access_control.Authorization_Group_Member": ("access_control.Authorization_Group", "users"),
+}
 
 
 def connect_signals() -> None:
     for model in TRACKED_MODELS:
         post_save.connect(audit_post_save, sender=model)
         post_delete.connect(audit_post_delete, sender=model)
-    for approver_field in APPROVER_FIELDS:
-        m2m_changed.connect(audit_approvers_changed, sender=f"core.Product_{approver_field}")
+    for through_model in M2M_FIELDS:
+        m2m_changed.connect(audit_m2m_changed, sender=through_model)
 
 
 def audit_post_save(  # pylint: disable=too-many-arguments
@@ -95,14 +220,12 @@ def audit_post_save(  # pylint: disable=too-many-arguments
     update_fields: Optional[frozenset[str]] = None,
     **kwargs: Any,
 ) -> None:
+    tracked_model = _get_tracked_model(sender)
     # Fixtures are loaded raw
-    if raw:
+    if raw or tracked_model.is_ignored(instance):
         return
 
-    tracked_model = _get_tracked_model(sender)
     product = tracked_model.get_product(instance)
-    if not product:
-        return
 
     if created:
         values = get_created_values(instance, tracked_model.ignored_fields, tracked_model.masked_fields)
@@ -111,7 +234,7 @@ def audit_post_save(  # pylint: disable=too-many-arguments
             _create_product_group_event(instance.product_group_id, instance, "added")
         return
 
-    # ScanCode.io projects are only created and deleted
+    # Some models are only created and deleted
     if not hasattr(instance, "get_dirty_fields"):
         return
 
@@ -130,8 +253,13 @@ def audit_post_delete(sender: Any, instance: Any, origin: Any = None, **kwargs: 
         return
 
     tracked_model = _get_tracked_model(sender)
+    if tracked_model.is_ignored(instance):
+        return
+
     product = tracked_model.get_product(instance)
-    if product:
+    # Instance events only for the deleted object itself, not for cascaded deletions like the members of a group
+    # or the old row of a singleton
+    if product or origin is instance:
         _create_audit_event(tracked_model, product, instance, Audit_Action.DELETED)
 
     # Not when the product group itself is being deleted
@@ -139,21 +267,36 @@ def audit_post_delete(sender: Any, instance: Any, origin: Any = None, **kwargs: 
         _create_product_group_event(instance.product_group_id, instance, "removed")
 
 
-def audit_approvers_changed(  # pylint: disable=too-many-arguments
+def audit_m2m_changed(  # pylint: disable=too-many-arguments
     sender: Any, instance: Any, *, action: str, reverse: bool, model: Any, pk_set: Optional[set[int]], **kwargs: Any
 ) -> None:
-    if reverse or action not in ("post_add", "post_remove") or not pk_set:
+    if action not in ("post_add", "post_remove") or not pk_set:
         return
 
-    approver_field = next(name for name in APPROVER_FIELDS if getattr(Product, name).through == sender)
-    names = sorted(str(approver) for approver in model.objects.filter(pk__in=pk_set))
+    owner_model, field_name = M2M_FIELDS[sender._meta.label]
+    tracked_model = TRACKED_MODELS[owner_model]
     change_type = "added" if action == "post_add" else "removed"
+    related_objects = model.objects.filter(pk__in=pk_set)
+
+    # Reverse: the instance has been added to or removed from the owners, e.g. user.authorization_groups.add(group)
+    if reverse:
+        for owner in related_objects:
+            _create_audit_event(
+                tracked_model,
+                tracked_model.get_product(owner),
+                owner,
+                Audit_Action.CHANGED,
+                {field_name: {change_type: [str(instance)]}},
+            )
+        return
+
+    names = sorted(str(related_object) for related_object in related_objects)
     _create_audit_event(
-        TRACKED_MODELS["core.Product"],
-        instance,
+        tracked_model,
+        tracked_model.get_product(instance),
         instance,
         Audit_Action.CHANGED,
-        {approver_field: {change_type: names}},
+        {field_name: {change_type: names}},
     )
 
 
@@ -178,11 +321,15 @@ def _is_product_deletion(origin: Any) -> bool:
 
 
 def _create_audit_event(
-    tracked_model: Tracked_Model, product: Product, instance: Any, action: str, changes: Optional[dict] = None
+    tracked_model: Tracked_Model,
+    product: Optional[Product],
+    instance: Any,
+    action: str,
+    changes: Optional[dict] = None,
 ) -> None:
     create_audit_event(
         product=product,
-        object_type=tracked_model.object_type,
+        object_type=(tracked_model.instance_object_type if not product else None) or tracked_model.object_type,
         object_id=instance.pk,
         object_name=tracked_model.get_name(instance),
         action=action,

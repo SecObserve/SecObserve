@@ -16,6 +16,25 @@ class Audit_Object_Type:
     SCANCODEIO_PROJECT = "ScanCode.io project"
     WEBHOOK = "Webhook"
     ASSESSMENT = "Assessment"
+    API_TOKEN = "API token"
+
+    # Instance level
+    USER = "User"
+    AUTHORIZATION_GROUP = "Authorization group"
+    AUTHORIZATION_GROUP_MEMBER = "Authorization group member"
+    JWT_SECRET = "JWT secret"
+    LICENSE_GROUP = "License group"
+    LICENSE_GROUP_MEMBER = "License group member"
+    LICENSE_GROUP_AUTHORIZATION_GROUP_MEMBER = "License group authorization group member"
+    LICENSE_POLICY = "License policy"
+    LICENSE_POLICY_ITEM = "License policy item"
+    LICENSE_POLICY_MEMBER = "License policy member"
+    LICENSE_POLICY_AUTHORIZATION_GROUP_MEMBER = "License policy authorization group member"
+    GENERAL_RULE = "General rule"
+    GLOBAL_WEBHOOK = "Global webhook"
+    VEX_DOCUMENT = "Imported VEX document"
+    VEX_COUNTER = "VEX counter"
+    SETTINGS = "Settings"
 
     OBJECT_TYPE_CHOICES = [
         (PRODUCT, PRODUCT),
@@ -28,4 +47,21 @@ class Audit_Object_Type:
         (SCANCODEIO_PROJECT, SCANCODEIO_PROJECT),
         (WEBHOOK, WEBHOOK),
         (ASSESSMENT, ASSESSMENT),
+        (API_TOKEN, API_TOKEN),
+        (USER, USER),
+        (AUTHORIZATION_GROUP, AUTHORIZATION_GROUP),
+        (AUTHORIZATION_GROUP_MEMBER, AUTHORIZATION_GROUP_MEMBER),
+        (JWT_SECRET, JWT_SECRET),
+        (LICENSE_GROUP, LICENSE_GROUP),
+        (LICENSE_GROUP_MEMBER, LICENSE_GROUP_MEMBER),
+        (LICENSE_GROUP_AUTHORIZATION_GROUP_MEMBER, LICENSE_GROUP_AUTHORIZATION_GROUP_MEMBER),
+        (LICENSE_POLICY, LICENSE_POLICY),
+        (LICENSE_POLICY_ITEM, LICENSE_POLICY_ITEM),
+        (LICENSE_POLICY_MEMBER, LICENSE_POLICY_MEMBER),
+        (LICENSE_POLICY_AUTHORIZATION_GROUP_MEMBER, LICENSE_POLICY_AUTHORIZATION_GROUP_MEMBER),
+        (GENERAL_RULE, GENERAL_RULE),
+        (GLOBAL_WEBHOOK, GLOBAL_WEBHOOK),
+        (VEX_DOCUMENT, VEX_DOCUMENT),
+        (VEX_COUNTER, VEX_COUNTER),
+        (SETTINGS, SETTINGS),
     ]

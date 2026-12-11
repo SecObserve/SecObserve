@@ -213,7 +213,16 @@ const Menu = ({ dense = false }: MenuProps) => {
                     <MenuItemLink
                         to="/product_audit_events"
                         state={{ _scrollToTop: true }}
-                        primaryText="Audit Trail"
+                        primaryText="Product Audit Trail"
+                        leftIcon={<audit_trail.icon />}
+                        dense={dense}
+                    />
+                )}
+                {is_superuser() && feature_audit_trail() && (
+                    <MenuItemLink
+                        to="/instance_audit_events"
+                        state={{ _scrollToTop: true }}
+                        primaryText="Instance Audit Trail"
                         leftIcon={<audit_trail.icon />}
                         dense={dense}
                     />

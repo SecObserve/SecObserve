@@ -4,7 +4,7 @@ from uuid import uuid4
 from django.utils import timezone
 
 from application.access_control.models import Authorization_Group, User
-from application.audit_trail.models import Product_Audit_Event
+from application.audit_trail.models import Instance_Audit_Event, Product_Audit_Event
 from application.authorization.services.roles_permissions import Roles
 from application.commons.models import Settings
 from application.core.models import (
@@ -82,6 +82,15 @@ class TestAuditTrailSignals(BaseTestCase):
         self.product.save()
 
         self.assertEqual({"description": {"old": "", "new": "a" * 255 + " ..."}}, self._events()[-1][3])
+
+    def test_long_lists_are_cut(self) -> None:
+        users = [User.objects.create(username=f"approver_{i:02}") for i in range(25)]
+        self.product.assessment_approvers.add(*users)
+
+        self.assertEqual(
+            {"assessment_approvers": {"added": [f"approver_{i:02}" for i in range(20)] + ["... and 5 more"]}},
+            self._events()[-1][3],
+        )
 
     @patch("application.core.services.security_gate.emit_security_gate_event")
     @patch("application.core.services.security_gate.send_product_security_gate_notification")
@@ -209,11 +218,16 @@ class TestAuditTrailSignals(BaseTestCase):
         )
         self.assertIsNotNone(service.pk)
 
-    def test_general_rule_and_global_webhook_not_recorded(self) -> None:
+    def test_general_rule_and_global_webhook_in_instance_trail(self) -> None:
+        Instance_Audit_Event.objects.all().delete()
         Rule.objects.create(name="general_rule")
         Webhook.objects.create(name="global", url="https://w", secret="secret", event_types="observation.created")
 
         self.assertEqual(1, Product_Audit_Event.objects.count())
+        self.assertEqual(
+            [("General rule", "general_rule"), ("Global webhook", "global")],
+            list(Instance_Audit_Event.objects.order_by("id").values_list("object_type", "object_name")),
+        )
 
     def test_branch_deletion_records_cascaded_scancodeio_project(self) -> None:
         branch = Branch.objects.create(product=self.product, name="feature")

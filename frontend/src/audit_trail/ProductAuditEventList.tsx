@@ -33,7 +33,7 @@ const listFilters = [
 const ProductAuditEventList = () => {
     return (
         <Fragment>
-            <ListHeader icon={audit_trail.icon} title="Audit Trail" />
+            <ListHeader icon={audit_trail.icon} title="Product Audit Trail" />
             <List
                 perPage={getSettingRowsPerPage()}
                 pagination={<CustomPagination />}
