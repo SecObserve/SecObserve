@@ -15,7 +15,7 @@ class Migration(migrations.Migration):
             model_name="settings",
             name="audit_trail_retention_months",
             field=models.IntegerField(
-                default=12,
+                default=0,
                 help_text="Months before audit events are deleted, 0 means keep forever",
                 validators=[
                     django.core.validators.MinValueValidator(0),
