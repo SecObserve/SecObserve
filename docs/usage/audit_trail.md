@@ -73,7 +73,7 @@ The instance audit trail records changes that are not related to a Product. Even
 | VEX counter | Changes of the counter itself are not recorded |
 | Settings | |
 
-When an object is deleted, only the deletion of the object itself is recorded, not the deletion of its members or items. For example, when a user is deleted, the deletion of their API tokens and memberships is not recorded.
+When an object is deleted, only the deletion of the object itself is recorded, not the deletion of its members or items. For example, when a user is deleted, the deletion of their API tokens and authorization group memberships is not recorded. The deletion of their Product memberships is still recorded in the audit trail of each Product.
 
 The instance audit trail can be found with the entry **Instance Audit Trail** in the administration section of the navigation bar. Only superusers can see it.
 

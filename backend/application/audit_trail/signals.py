@@ -4,6 +4,7 @@ from typing import Any, Callable, Optional
 from django.db.models import QuerySet
 from django.db.models.signals import m2m_changed, post_delete, post_save
 
+from application.access_control.models import User
 from application.audit_trail.services.audit_trail import (
     create_audit_event,
     get_changes,
@@ -238,7 +239,7 @@ def audit_post_save(  # pylint: disable=too-many-arguments
     if raw or tracked_model.is_ignored(instance):
         return
     # Django saves only the password when it rehashes it at login, this is not a change of the password
-    if update_fields == frozenset({"password"}):
+    if isinstance(instance, User) and update_fields == frozenset({"password"}):
         return
 
     product = tracked_model.get_product(instance)
