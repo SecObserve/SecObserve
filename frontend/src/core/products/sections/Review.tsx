@@ -5,7 +5,6 @@ import {
     BooleanInput,
     ChipField,
     FormDataConsumer,
-    Identifier,
     Labeled,
     ReferenceArrayField,
     ReferenceArrayInput,
@@ -16,11 +15,7 @@ import {
 import { DesignatedApproversInput } from "../../../commons/custom_fields/DesignatedApproversInput";
 import { AutocompleteArrayInputWide } from "../../../commons/layout/themes";
 
-export const ReviewInputs = ({ productGroupId }: { productGroupId?: Identifier }) => {
-    const product = useRecordContext();
-    // Limit approver choices to members with an approval-capable role on this product or its product group.
-    const approver_filter = { assessment_approver_for_product: product?.id ?? productGroupId ?? 0 };
-
+export const ReviewInputs = () => {
     return (
         <>
             <BooleanInput source="assessments_need_approval" label="Assessments need approval" defaultValue={false} />
@@ -28,21 +23,17 @@ export const ReviewInputs = ({ productGroupId }: { productGroupId?: Identifier }
                 {({ formData }) =>
                     formData.assessments_need_approval && (
                         <Fragment>
-                            <DesignatedApproversInput
-                                approver_filter={approver_filter}
-                                helperText="Users allowed to approve assessments. Empty for default permission."
-                            />
+                            <DesignatedApproversInput helperText="Users allowed to approve assessments. Users and groups that are not yet members are added with the Writer role." />
                             <ReferenceArrayInput
                                 source="assessment_approver_authorization_groups"
                                 reference="authorization_groups"
                                 queryOptions={{ meta: { api_resource: "authorization_group_names" } }}
-                                filter={approver_filter}
                                 sort={{ field: "name", order: "ASC" }}
                             >
                                 <AutocompleteArrayInputWide
                                     label="Designated approver groups"
                                     optionText="name"
-                                    helperText="Groups whose members may approve assessments."
+                                    helperText="Groups whose members may approve assessments. Users and groups that are not yet members are added with the Writer role."
                                 />
                             </ReferenceArrayInput>
                         </Fragment>

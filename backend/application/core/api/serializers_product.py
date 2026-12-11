@@ -57,6 +57,7 @@ from application.core.queries.product_member import (
 from application.core.services.assessment_approver import (
     assessment_approvers_configured,
     is_user_designated_assessment_approver,
+    sync_designated_approver_memberships,
 )
 from application.core.services.risk_acceptance_expiry import (
     calculate_risk_acceptance_expiry_date,
@@ -144,7 +145,7 @@ class ProductCoreSerializer(ModelSerializer):
                 attrs[field] = None
 
         self._validate_security_gate_priority_thresholds(attrs)
-        self._validate_assessment_approver_authorization_groups(attrs)
+        self._validate_designated_approver_roles(attrs)
         self._validate_assessments_need_approval(attrs)
 
         return super().validate(attrs)
@@ -165,47 +166,53 @@ class ProductCoreSerializer(ModelSerializer):
         if attrs.get("security_gate_priority_thresholds") is not None:
             attrs["security_gate_priority_thresholds"] = priority_thresholds
 
-    def _validate_assessment_approver_authorization_groups(self, attrs: dict) -> None:
-        authorization_groups = attrs.get("assessment_approver_authorization_groups")
-        if authorization_groups is None:
+    def _validate_designated_approver_roles(self, attrs: dict) -> None:
+        # The sync adds missing members as Writer, but never raises the role of an existing member
+        if not (self.instance and self.instance.pk):
             return
 
-        product_ids = []
-        if self.instance and self.instance.pk:
-            product_ids.append(self.instance.pk)
-
-        product_group = attrs.get("product_group")
-        if product_group is None and self.instance:
-            product_group = self.instance.product_group
-        if product_group:
-            product_ids.append(product_group.pk)
-
-        if not product_ids and authorization_groups:
-            raise ValidationError(
-                {
-                    "assessment_approver_authorization_groups": (
-                        "Designated approver groups must have at least the Writer role."
-                    )
-                }
-            )
-
-        invalid_groups = [
-            authorization_group
-            for authorization_group in authorization_groups
-            if not Product_Authorization_Group_Member.objects.filter(
-                product_id__in=product_ids,
-                authorization_group=authorization_group,
-                role__gte=Roles.Writer,
+        users = [
+            user.full_name or user.username
+            for user in attrs.get("assessment_approvers") or []
+            if (member := get_product_member(self.instance, user))
+            and member.role < Roles.Writer
+            and (get_highest_user_role(self.instance, user) or 0) < Roles.Writer
+        ]
+        product_ids = [self.instance.pk]
+        if self.instance.product_group:
+            product_ids.append(self.instance.product_group.pk)
+        groups = [
+            authorization_group.name
+            for authorization_group in attrs.get("assessment_approver_authorization_groups") or []
+            if Product_Authorization_Group_Member.objects.filter(
+                product=self.instance, authorization_group=authorization_group, role__lt=Roles.Writer
+            ).exists()
+            and not Product_Authorization_Group_Member.objects.filter(
+                product_id__in=product_ids, authorization_group=authorization_group, role__gte=Roles.Writer
             ).exists()
         ]
-        if invalid_groups:
-            raise ValidationError(
-                {
-                    "assessment_approver_authorization_groups": (
-                        "Designated approver groups must have at least the Writer role."
-                    )
-                }
+        errors = {}
+        if users:
+            errors["assessment_approvers"] = (
+                f"These users have a role below Writer and cannot approve: {', '.join(users)}. Raise their role first."
             )
+        if groups:
+            errors["assessment_approver_authorization_groups"] = (
+                f"These groups have a role below Writer and cannot approve: {', '.join(groups)}. "
+                "Raise their role first."
+            )
+        if errors:
+            raise ValidationError(errors)
+
+    def create(self, validated_data: dict) -> Product:
+        product = super().create(validated_data)
+        sync_designated_approver_memberships(product)
+        return product
+
+    def update(self, instance: Product, validated_data: dict) -> Product:
+        product = super().update(instance, validated_data)
+        sync_designated_approver_memberships(product)
+        return product
 
     def _validate_assessments_need_approval(self, attrs: dict) -> None:
         """Block disabling "assessments need approval" while assessments are pending approval.
@@ -411,10 +418,8 @@ class ProductGroupSerializer(ProductGroupListSerializer):
         return _validate_propagate_branches(value)
 
     def create(self, validated_data: dict) -> Product:
-        product_group = super().create(validated_data)
-        product_group.is_product_group = True
-        product_group.save()
-        return product_group
+        validated_data["is_product_group"] = True
+        return super().create(validated_data)
 
     def update(self, instance: Product, validated_data: dict) -> Product:
         product_group = super().update(instance, validated_data)

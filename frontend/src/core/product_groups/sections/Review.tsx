@@ -16,10 +16,6 @@ import { DesignatedApproversInput } from "../../../commons/custom_fields/Designa
 import { AutocompleteArrayInputWide } from "../../../commons/layout/themes";
 
 export const ReviewInputs = () => {
-    const product_group = useRecordContext();
-    // Limit approver choices to members with an approval-capable role on this product group.
-    const approver_filter = { assessment_approver_for_product: product_group?.id ?? 0 };
-
     return (
         <>
             <BooleanInput source="assessments_need_approval" label="Assessments need approval" defaultValue={false} />
@@ -27,21 +23,17 @@ export const ReviewInputs = () => {
                 {({ formData }) =>
                     formData.assessments_need_approval && (
                         <Fragment>
-                            <DesignatedApproversInput
-                                approver_filter={approver_filter}
-                                helperText="Users allowed to approve assessments for all products in this group. Empty for default permission."
-                            />
+                            <DesignatedApproversInput helperText="Users allowed to approve assessments for all products in this group. Users and groups that are not yet members are added with the Writer role." />
                             <ReferenceArrayInput
                                 source="assessment_approver_authorization_groups"
                                 reference="authorization_groups"
                                 queryOptions={{ meta: { api_resource: "authorization_group_names" } }}
-                                filter={approver_filter}
                                 sort={{ field: "name", order: "ASC" }}
                             >
                                 <AutocompleteArrayInputWide
                                     label="Designated approver groups"
                                     optionText="name"
-                                    helperText="Groups whose members may approve assessments for all products in this group."
+                                    helperText="Groups whose members may approve assessments for all products in this group. Users and groups that are not yet members are added with the Writer role."
                                 />
                             </ReferenceArrayInput>
                         </Fragment>
