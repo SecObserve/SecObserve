@@ -10,6 +10,7 @@ from application.audit_trail.services.audit_trail import (
     get_created_values,
 )
 from application.audit_trail.types import Audit_Action, Audit_Object_Type
+from application.authorization.services.roles_permissions import Instance_Areas
 from application.core.models import Product, Product_Member
 
 PRODUCT_API_TOKEN_USER_PREFIX = "-product-"
@@ -137,6 +138,13 @@ TRACKED_MODELS = {
     ),
     "access_control.Authorization_Group_Member": Tracked_Model(
         object_type=Audit_Object_Type.AUTHORIZATION_GROUP_MEMBER, get_product=_no_product
+    ),
+    "access_control.Instance_Permission": Tracked_Model(
+        object_type=Audit_Object_Type.INSTANCE_PERMISSION,
+        get_product=_no_product,
+        get_name=lambda instance: (
+            f"{instance.user or instance.authorization_group} / {Instance_Areas(instance.area).name.replace('_', ' ')}"
+        ),
     ),
     "access_control.JWT_Secret": Tracked_Model(
         object_type=Audit_Object_Type.JWT_SECRET,

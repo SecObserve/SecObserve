@@ -7,6 +7,7 @@ from application.access_control.models import (
     API_Token_Multiple,
     Authorization_Group,
     Authorization_Group_Member,
+    Instance_Permission,
     JWT_Secret,
     User,
 )
@@ -15,7 +16,11 @@ from application.access_control.services.user_api_token import (
     revoke_user_api_token,
 )
 from application.audit_trail.models import Instance_Audit_Event, Product_Audit_Event
-from application.authorization.services.roles_permissions import Roles
+from application.authorization.services.roles_permissions import (
+    Instance_Areas,
+    Instance_Roles,
+    Roles,
+)
 from application.commons.models import Settings
 from application.core.models import Product
 from application.core.services.product_api_token import (
@@ -153,6 +158,31 @@ class TestInstanceAuditTrailSignals(BaseTestCase):
                 ("Authorization group", "group", "Changed", {"users": {"removed": ["audit_user"]}}),
                 ("Authorization group", "group", "Changed", {"users": {"added": ["audit_user"]}}),
                 ("Authorization group", "group", "Deleted", None),
+            ],
+            self._events(),
+        )
+
+    def test_instance_permission(self) -> None:
+        group = Authorization_Group.objects.create(name="group")
+        Instance_Audit_Event.objects.all().delete()
+
+        permission = Instance_Permission.objects.create(
+            authorization_group=group, area=Instance_Areas.General_Rules, role=Instance_Roles.Reader
+        )
+        permission.role = Instance_Roles.Maintainer
+        permission.save()
+        permission.delete()
+
+        self.assertEqual(
+            [
+                (
+                    "Instance permission",
+                    "group / General Rules",
+                    "Created",
+                    {"area": {"new": 20}, "role": {"new": 1}, "authorization_group": {"new": "group"}},
+                ),
+                ("Instance permission", "group / General Rules", "Changed", {"role": {"old": 1, "new": 2}}),
+                ("Instance permission", "group / General Rules", "Deleted", None),
             ],
             self._events(),
         )

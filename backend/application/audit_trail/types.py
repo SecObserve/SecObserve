@@ -22,6 +22,7 @@ class Audit_Object_Type:
     USER = "User"
     AUTHORIZATION_GROUP = "Authorization group"
     AUTHORIZATION_GROUP_MEMBER = "Authorization group member"
+    INSTANCE_PERMISSION = "Instance permission"
     JWT_SECRET = "JWT secret"
     LICENSE_GROUP = "License group"
     LICENSE_GROUP_MEMBER = "License group member"
@@ -51,6 +52,7 @@ class Audit_Object_Type:
         (USER, USER),
         (AUTHORIZATION_GROUP, AUTHORIZATION_GROUP),
         (AUTHORIZATION_GROUP_MEMBER, AUTHORIZATION_GROUP_MEMBER),
+        (INSTANCE_PERMISSION, INSTANCE_PERMISSION),
         (JWT_SECRET, JWT_SECRET),
         (LICENSE_GROUP, LICENSE_GROUP),
         (LICENSE_GROUP_MEMBER, LICENSE_GROUP_MEMBER),

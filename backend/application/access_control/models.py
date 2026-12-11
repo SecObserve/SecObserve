@@ -188,7 +188,7 @@ class API_Token_Multiple(Model):
         )
 
 
-class Instance_Permission(Model):
+class Instance_Permission(Model, DirtyFieldsMixin):
     user = ForeignKey(User, on_delete=CASCADE, related_name="instance_permissions", null=True)
     authorization_group = ForeignKey(
         Authorization_Group, on_delete=CASCADE, related_name="instance_permissions", null=True

@@ -58,6 +58,7 @@ The instance audit trail records changes that are not related to a Product. Even
 | Authorization group | Includes the users added or removed by the OpenID Connect group synchronization |
 | Authorization group member | |
 | API token | API tokens of users, only created and revoked |
+| Instance permission | |
 | JWT secret | A reset of the JWT secret is recorded as `Created` |
 | License group | Includes the licenses added or removed. The daily import from ScanCode LicenseDB records only licenses that changed their group, without a user. |
 | License group member | |

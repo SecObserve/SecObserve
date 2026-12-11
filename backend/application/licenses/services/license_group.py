@@ -11,8 +11,7 @@ def copy_license_group(source_license_group: License_Group, name: str) -> Licens
         name=name, description=source_license_group.description, is_public=source_license_group.is_public
     )
 
-    for license_to_be_added in source_license_group.licenses.all():
-        new_license_group.licenses.add(license_to_be_added)
+    new_license_group.licenses.set(source_license_group.licenses.all())
 
     members = License_Group_Member.objects.filter(license_group=source_license_group)
     for member in members:

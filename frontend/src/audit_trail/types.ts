@@ -36,6 +36,7 @@ export const INSTANCE_OBJECT_TYPE_CHOICES = [
     "Authorization group",
     "Authorization group member",
     "API token",
+    "Instance permission",
     "JWT secret",
     "License group",
     "License group member",
