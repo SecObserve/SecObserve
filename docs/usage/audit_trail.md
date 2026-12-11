@@ -81,6 +81,10 @@ The instance audit trail can be found with the entry **Audit Trail** in the admi
 
 Events are only recorded since the audit trail has been introduced. When upgrading, existing approvals of assessments are added to the audit trail, for Product Rules only the latest approval, because SecObserve kept no older history with user and date.
 
+## Retention
+
+Events older than `Audit trail retention (months)` in the `Features` section of the [Settings](../getting_started/configuration.md#administration-in-secobserve) are deleted by the nightly **Housekeeping** background task, for Products as well as for the instance. The default `0` keeps the events forever. A month counts as 31 days.
+
 ## Disabling the audit trail
 
-The audit trail is enabled by default. It can be disabled with `Enable audit trail` in the `Features` section of the [Settings](../getting_started/configuration.md#administration-in-secobserve). No events are recorded while it is disabled and the audit trail is hidden in the user interface. Switching the audit trail on or off is always recorded in the instance audit trail. Events recorded before stay in the database.
+The audit trail is enabled by default. It can be disabled with `Enable audit trail` in the `Features` section of the [Settings](../getting_started/configuration.md#administration-in-secobserve). No events are recorded while it is disabled and the audit trail is hidden in the user interface. Switching the audit trail on or off is always recorded in the instance audit trail. Events recorded before stay in the database, until they are deleted after the retention period.
