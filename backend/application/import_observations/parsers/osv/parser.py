@@ -316,8 +316,10 @@ class OSVParser(BaseParser):
             for event in events:
                 if event.fixed:
                     upper_bound = f"Fixed: {event.fixed}"
-                else:
+                elif event.last_affected:
                     upper_bound = f"Last affected: {event.last_affected}"
+                else:
+                    upper_bound = "Not fixed"
                 osv_description_parts.append(f"* {event.type}: Introduced: {event.introduced} - {upper_bound}")
 
         return "\n\n".join(osv_description_parts)
@@ -551,13 +553,16 @@ class OSVParser(BaseParser):
                         continue
                     if introduced_semver <= version_semver < fixed_semver:
                         return True, event.fixed, events
-                else:
+                elif event.last_affected:
                     # The range is closed by last_affected, the version of last_affected is still affected
                     last_affected_semver = version_parser(event.last_affected)
                     if not last_affected_semver:
                         continue
                     if introduced_semver <= version_semver <= last_affected_semver:
                         return True, None, events
+                elif introduced_semver <= version_semver:
+                    # The range has no upper bound, all versions from introduced on are affected
+                    return True, None, events
 
                 num_rejected_events += 1
 
@@ -597,6 +602,10 @@ class OSVParser(BaseParser):
                 if event.introduced and (event.fixed or event.last_affected):
                     events.append(event)
                     event = Event(osv_range.get("type", ""))
+            # A range that ends with introduced has no upper bound, e.g. an unmaintained crate or a malicious package
+            # with all versions affected. Only the types are kept that _is_version_in_ranges can evaluate.
+            if event.introduced and event.type in ("ECOSYSTEM", "SEMVER"):
+                events.append(event)
         return events
 
 
