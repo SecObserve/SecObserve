@@ -65,4 +65,5 @@
 | [Installation with Docker Compose](../getting_started/installation.md) | :material-plus-circle-outline: |
 | [Supported databases: PostgreSQL and MySQL](../getting_started/architecture.md) | :material-plus-circle-outline: |
 | [Flexible configuration](../getting_started/configuration.md) | :material-plus-circle-outline: |
+| [Installation in air-gapped environments without internet access](../getting_started/configuration.md#installations-without-internet-access) | :material-plus-circle-outline: |
 | [Automatic database migration during upgrades](../getting_started/upgrading.md) | :material-plus-circle-outline: |

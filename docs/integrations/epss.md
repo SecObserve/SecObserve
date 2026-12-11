@@ -11,3 +11,5 @@ Per default the task to import the EPSS data and update the observations is sche
 ![EPSS import cron](../assets/images/screenshot_settings_cron_epss.png){ width="80%" style="display: block; margin: 0 auto" }
 
 Rules that read EPSS data, for example Rego rules setting a priority, can be applied again after each import, see [Evaluation](../usage/rule_engine.md#evaluation) in the rule engine documentation.
+
+Without internet access, the data can be read from a directory, see [Installations without internet access](../getting_started/configuration.md#installations-without-internet-access).
