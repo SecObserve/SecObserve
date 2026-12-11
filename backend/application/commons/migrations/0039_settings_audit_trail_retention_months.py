@@ -19,7 +19,7 @@ class Migration(migrations.Migration):
                 help_text="Months before audit events are deleted, 0 means keep forever",
                 validators=[
                     django.core.validators.MinValueValidator(0),
-                    django.core.validators.MaxValueValidator(999999),
+                    django.core.validators.MaxValueValidator(1200),
                 ],
             ),
         ),

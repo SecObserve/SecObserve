@@ -13,6 +13,7 @@ import {
 } from "react-admin";
 
 import {
+    validate_0_1200,
     validate_0_999999,
     validate_255,
     validate_2048,
@@ -262,7 +263,7 @@ export const FeaturesInputs = () => (
                                     label="Audit trail retention (months)"
                                     min={0}
                                     step={1}
-                                    validate={validate_0_999999}
+                                    validate={validate_0_1200}
                                     helperText="Months before audit events are deleted, 0 means keep forever"
                                 />
                             )
