@@ -1,5 +1,4 @@
 import logging
-import re
 from typing import Any, cast
 
 from django.db.models import QuerySet
@@ -29,6 +28,9 @@ from application.access_control.api.serializers import (
     ApiTokenCreateResponseSerializer,
 )
 from application.access_control.queries.api_token import get_api_token_by_id
+from application.access_control.services.user_api_token import (
+    get_product_id_from_api_token_user_name,
+)
 from application.authorization.services.authorization import user_has_permission_or_403
 from application.authorization.services.roles_permissions import Permissions
 from application.commons.models import Settings
@@ -616,13 +618,11 @@ class ProductApiTokenViewset(ViewSet):
         if not api_token:
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        # The token belongs to the product in its user name. The token user can be a member
-        # of other products too: a product created with the token makes it the Owner.
-        match = re.match("-product-(\\d+)(-.*)?-api_token-", api_token.user.username)
-        if not match:
+        product_id = get_product_id_from_api_token_user_name(api_token.user.username)
+        if not product_id:
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        product = get_product_by_id(int(match.group(1)))
+        product = get_product_by_id(product_id)
         if not product or not get_product_member(product, api_token.user):
             raise ValidationError(API_TOKEN_NOT_VALID)
 
