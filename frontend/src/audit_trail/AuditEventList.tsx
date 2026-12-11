@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import {
     ChipField,
     Datagrid,
@@ -23,10 +23,17 @@ import { getUserOptionText, has_attribute } from "../commons/functions";
 import ListHeader from "../commons/layout/ListHeader";
 import { AutocompleteInputMedium } from "../commons/layout/themes";
 import { ChangesExpand, hasChanges } from "./ProductAuditEventEmbeddedList";
-import { ALL_OBJECT_TYPE_CHOICES } from "./types";
+import { ALL_OBJECT_TYPE_CHOICES, INSTANCE_OBJECT_TYPE_CHOICES, OBJECT_TYPE_CHOICES } from "./types";
 
-const listFilters = [
+const getObjectTypeChoices = (scope: string) => {
+    if (scope === "instance") return INSTANCE_OBJECT_TYPE_CHOICES;
+    if (scope === "product") return OBJECT_TYPE_CHOICES;
+    return ALL_OBJECT_TYPE_CHOICES;
+};
+
+const getListFilters = (scope: string) => [
     <SelectInput
+        key="scope"
         source="scope"
         // required removes the empty choice, the label element avoids the asterisk of required fields
         label={<span>Scope</span>}
@@ -38,12 +45,24 @@ const listFilters = [
         ]}
         alwaysOn
     />,
-    <ProductReferenceInput key="product" alwaysOn />,
-    <TextInput key="product_name" source="product_name" label="Product name" alwaysOn />,
+    // Instance events have no product
+    ...(scope === "instance"
+        ? []
+        : [
+              <ProductReferenceInput key="product" alwaysOn />,
+              <TextInput key="product_name" source="product_name" label="Product name" alwaysOn />,
+          ]),
     <DateRangeFilter key="date" fields={[{ source: "created", label: "Created" }]} alwaysOn />,
-    <AutocompleteInputMedium source="object_type" label="Object type" choices={ALL_OBJECT_TYPE_CHOICES} alwaysOn />,
-    <TextInput source="q" label="Name" alwaysOn />,
+    <AutocompleteInputMedium
+        key="object_type"
+        source="object_type"
+        label="Object type"
+        choices={getObjectTypeChoices(scope)}
+        alwaysOn
+    />,
+    <TextInput key="q" source="q" label="Name" alwaysOn />,
     <ReferenceInput
+        key="user"
         source="user"
         reference="users"
         queryOptions={{ meta: { api_resource: "user_names" } }}
@@ -54,15 +73,18 @@ const listFilters = [
     </ReferenceInput>,
 ];
 
-const PRODUCT_FILTERS = ["product", "product_name"];
-
 const AuditEventFilters = () => {
-    const { filterValues } = useListContext();
-    const filters =
-        filterValues.scope === "instance"
-            ? listFilters.filter((filter) => !PRODUCT_FILTERS.includes(filter.key ?? ""))
-            : listFilters;
-    return <FilterForm filters={filters} />;
+    const { filterValues, displayedFilters, setFilters } = useListContext();
+    const { scope, object_type } = filterValues;
+
+    useEffect(() => {
+        // An object type of another scope would match no events and cannot be shown by the autocomplete
+        if (object_type && !getObjectTypeChoices(scope).some((choice) => choice.id === object_type)) {
+            setFilters({ ...filterValues, object_type: undefined }, displayedFilters);
+        }
+    }, [scope, object_type, filterValues, displayedFilters, setFilters]);
+
+    return <FilterForm filters={getListFilters(scope)} />;
 };
 
 const AuditEventList = () => {
