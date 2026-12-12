@@ -759,7 +759,9 @@ class TestMySettings(BaseTestCase):
 
         self.assertEqual(400, response.status_code)
         self.assertEqual(
-            "Notification email active: Cannot be activated without an email address", response.data["message"]
+            "Notification email active: Cannot be activated without an email address, "
+            "which has to be set by an administrator",
+            response.data["message"],
         )
         save_mock.assert_not_called()
 
@@ -822,38 +824,14 @@ class TestMySettings(BaseTestCase):
 
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     @patch("application.access_control.models.User.save")
-    def test_my_settings_email_of_oidc_user(self, save_mock, authentication_mock):
-        self.user_internal.is_oidc_user = True
-        authentication_mock.return_value = self.user_internal, None
-
-        api_client = APIClient()
-        response = api_client.patch("/api/users/my_settings/", {"email": "changed@example.com"}, "json")
-
-        self.assertEqual(400, response.status_code)
-        self.assertEqual("Email: Cannot be changed for an OIDC user", response.data["message"])
-        save_mock.assert_not_called()
-
-    @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
-    @patch("application.access_control.models.User.save")
-    def test_my_settings_unchanged_email_of_oidc_user(self, save_mock, authentication_mock):
-        self.user_internal.is_oidc_user = True
-        self.user_internal.email = "oidc@example.com"
-        authentication_mock.return_value = self.user_internal, None
-
-        api_client = APIClient()
-        response = api_client.patch("/api/users/my_settings/", {"email": "oidc@example.com"}, "json")
-
-        self.assertEqual(200, response.status_code)
-        save_mock.assert_called()
-
-    @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
-    @patch("application.access_control.models.User.save")
-    def test_my_settings_email_successful(self, save_mock, authentication_mock):
+    def test_my_settings_email_not_changed(self, save_mock, authentication_mock):
+        """Users cannot change their own email address, only activate the email channel."""
+        self.user_internal.email = "internal@example.com"
         authentication_mock.return_value = self.user_internal, None
 
         api_client = APIClient()
         request_data = {
-            "email": "internal@example.com",
+            "email": "changed@example.com",
             "notification_email_active": True,
         }
         response = api_client.patch("/api/users/my_settings/", request_data, "json")

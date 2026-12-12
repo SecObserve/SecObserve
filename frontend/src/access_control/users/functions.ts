@@ -276,7 +276,7 @@ export const validateNotificationSettings = (values: any) => {
     const errors: any = {};
 
     if (values.notification_email_active && !values.email) {
-        errors.email = "Email address is required to activate email notifications";
+        errors.email = "No email address is set, please ask an administrator to set it";
     }
     if (values.notification_ms_teams_active && !values.notification_ms_teams_webhook) {
         errors.notification_ms_teams_webhook = "Webhook URL is required to activate MS Teams notifications";
@@ -288,7 +288,10 @@ export const validateNotificationSettings = (values: any) => {
     return errors;
 };
 
-export async function saveSettingNotifications(notifications: NotificationSettings): Promise<NotificationSettings> {
+// The email address cannot be changed by the users themselves
+export async function saveSettingNotifications(
+    notifications: Omit<NotificationSettings, "email">
+): Promise<NotificationSettings> {
     await patchUserSettings(notifications);
 
     return getSettingNotifications();

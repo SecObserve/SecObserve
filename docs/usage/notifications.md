@@ -81,7 +81,7 @@ Unlike the shared notifications, which are configured by an administrator or a p
 
 A channel can only be activated when its email address or webhook URL is set, and a notification is sent to every channel that is active. If a webhook of a user is the same as the shared webhook of the product, the notification is sent only once. The `>> Test` button next to a webhook sends a test notification, to check the webhook before relying on it.
 
-For users that log in via [OIDC](../integrations/oidc_authentication.md) the email address is read-only, because it is provided by the identity provider and would be overwritten with the next login; an administrator can set it for them if the identity provider does not provide an email address.
+Users cannot change their email address themselves, it is read-only in their settings. It is set by an administrator or, for users that log in via [OIDC](../integrations/oidc_authentication.md), provided by the identity provider. An administrator can set it for OIDC users if the identity provider does not provide an email address.
 
 ### The settings
 

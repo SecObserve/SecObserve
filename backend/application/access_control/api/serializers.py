@@ -449,7 +449,6 @@ class UserSettingsSerializer(ModelSerializer):
             "setting_metrics_timespan",
             "setting_rows_per_page",
             "setting_hidden_observation_columns",
-            "email",
             "notification_email_active",
             "notification_ms_teams_active",
             "notification_slack_active",
@@ -468,15 +467,12 @@ class UserSettingsSerializer(ModelSerializer):
     def validate(self, attrs: dict) -> dict:
         self.instance: User
 
-        if self.instance.is_oidc_user and "email" in attrs and attrs["email"] != self.instance.email:
-            raise ValidationError({"email": "Cannot be changed for an OIDC user"})
-
         # A channel can only be activated when its email address or webhook URL is set, either by
         # this request or before it. Only the channels this request switches on are checked,
         # otherwise a user without an email address could not save any settings at all, because
         # notification_email_active is switched on by default.
         for active_field, value_field, value_name in (
-            ("notification_email_active", "email", "an email address"),
+            ("notification_email_active", "email", "an email address, which has to be set by an administrator"),
             ("notification_ms_teams_active", "notification_ms_teams_webhook", "a webhook"),
             ("notification_slack_active", "notification_slack_webhook", "a webhook"),
         ):
