@@ -7,6 +7,7 @@ from application.access_control.api.serializers import (
     AuthorizationGroupMemberSerializer,
     UserListSerializer,
     UserSerializer,
+    UserUpdateSerializer,
     _get_user_permissions,
 )
 from application.access_control.models import (
@@ -154,3 +155,11 @@ class TestApiTokenSerializer(BaseTestCase):
 
         self.assertIsNone(data["product"])
         self.assertIsNone(data["product_group"])
+
+
+class TestUserUpdateSerializer(BaseTestCase):
+    @patch("application.access_control.api.serializers.product_invitation_accept")
+    def test_create_accepts_open_invitations(self, mock_product_invitation_accept):
+        user = UserUpdateSerializer().create({"username": "new_local_user", "email": "new_local_user@example.com"})
+
+        mock_product_invitation_accept.assert_called_once_with(user)

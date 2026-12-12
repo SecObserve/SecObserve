@@ -163,6 +163,15 @@ While superusers have permission to view and edit all data, internal and externa
 **^5)^** Superusers can also see the audit trail of deleted products, see [Audit trail](audit_trail.md).
 
 
+## Invitations
+
+`Maintainer` and `Owner` of a product or product group can invite a person by email address in *Members → Invitations*, together with the role the person gets. Only an `Owner` can invite another `Owner`.
+
+* If a user with this email address exists already, the user becomes a member right away and gets the email that they have been added.
+* Otherwise SecObserve sends an invitation email. The person becomes a member at the first login with OpenID Connect, or when an administrator creates a user with this email address. Without OpenID Connect, an administrator has to create the user.
+
+An invitation is valid for 7 days. Pending invitations can be sent again or revoked, the nightly [housekeeping](branches.md#housekeeping) task marks expired invitations. An invitation is not accepted when the identity provider marks the email address as not verified (`email_verified` is `false`).
+
 ## Management of users and authorization groups
 
 Users and authorization groups can be managed by superusers in the Access Control administration:

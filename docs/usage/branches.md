@@ -34,7 +34,7 @@ The Observations tab shows a button to show all open observations for the defaul
 
 ## Housekeeping
 
-The **Housekeeping** background task deletes data that isn't needed anymore. Inactive branches / versions will be deleted automatically after a certain time. Inactivity is defined as the number of days since the last import for a branch / version. Imports are file uploads of observations and SBOMs, imports from API configurations and from [ScanCode.io](../integrations/scancodeio.md), manual OSV and VulnerableCode scans, and observations created or edited by hand. Automatic OSV and VulnerableCode scans only count when **BRANCH_HOUSEKEEPING_AUTOMATIC_SCANS_KEEP_ACTIVE** is set. Additionally [orphaned components](#orphaned-components) are deleted.
+The **Housekeeping** background task deletes data that isn't needed anymore. Inactive branches / versions will be deleted automatically after a certain time. Inactivity is defined as the number of days since the last import for a branch / version. Imports are file uploads of observations and SBOMs, imports from API configurations and from [ScanCode.io](../integrations/scancodeio.md), manual OSV and VulnerableCode scans, and observations created or edited by hand. Automatic OSV and VulnerableCode scans only count when **BRANCH_HOUSEKEEPING_AUTOMATIC_SCANS_KEEP_ACTIVE** is set. Additionally [orphaned components](#orphaned-components) are deleted and pending product invitations past their validity are marked as expired.
 
 #### Parameters
 

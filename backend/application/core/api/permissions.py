@@ -72,6 +72,21 @@ class UserHasProductMemberPermission(BasePermission):
         )
 
 
+class UserHasProductInvitationPermission(BasePermission):
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        return check_post_permission(request, Product, "product", Permissions.Product_Member_Create)
+
+    def has_object_permission(self, request: Request, view: APIView, obj: Any) -> bool:
+        # Resend and revoke are PATCH actions, they need the edit permission
+        return check_object_permission(
+            request=request,
+            object_to_check=obj,
+            get_permission=Permissions.Product_Member_View,
+            put_permission=Permissions.Product_Member_Edit,
+            delete_permission=None,
+        )
+
+
 class UserHasProductAuthorizationGroupMemberPermission(BasePermission):
     def has_permission(self, request: Request, view: APIView) -> bool:
         return check_post_permission(

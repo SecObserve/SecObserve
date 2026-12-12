@@ -43,6 +43,7 @@ from application.core.models import (
     Product_Authorization_Group_Member,
     Product_Member,
 )
+from application.core.services.product_invitation import product_invitation_accept
 from application.notifications.models import Product_Notification
 
 
@@ -297,7 +298,9 @@ class UserUpdateSerializer(ModelSerializer):
     def create(self, validated_data: dict[str, Any]) -> User:
         if validated_data.get("is_service_account"):
             validated_data["password"] = make_password(None)
-        return super().create(validated_data)
+        user = super().create(validated_data)
+        product_invitation_accept(user)
+        return user
 
 
 class UserPasswordSerializer(Serializer):

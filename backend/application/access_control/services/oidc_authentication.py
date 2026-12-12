@@ -22,6 +22,7 @@ from application.access_control.services.oidc_login_allowed_groups import (
     oidc_login_allowed,
 )
 from application.commons.models import Settings
+from application.core.services.product_invitation import product_invitation_accept
 
 OIDC_PREFIX = "Bearer"
 ALGORITHMS = ["RS256", "RS384", "RS512", "ES256", "ES384", "ES512", "EdDSA"]
@@ -162,6 +163,9 @@ class OIDCAuthentication(BaseAuthentication):
             with transaction.atomic():
                 user.save()
                 self._synchronize_groups(user, payload)
+                # An email the IdP marks as unverified must not grant the memberships of invitations
+                if payload.get("email_verified") is not False:
+                    product_invitation_accept(user)
             return user
         except IntegrityError as e:
             # User was most likely created by another request
