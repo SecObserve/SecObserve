@@ -25,6 +25,12 @@
 | [Flexible license policies to evaluate the impact of different license conditions](../usage/license_management.md#managing-license-policies) | :material-plus-circle-outline: |
 | [Organize licenses with similar conditions in license groups](../usage/license_management.md#managing-license-groups) | :material-plus-circle-outline: |
 
+## Cryptography
+
+| Feature | Supported |
+|---------|:------------:|
+| [Inventory of cryptographic assets from CycloneDX CBOMs](../usage/crypto_assets.md) | :material-plus-circle-outline: |
+
 ## Integrations
 
 | Feature | Supported |
@@ -56,7 +62,7 @@
 | [Internal, external and admin users](../usage/users_permissions.md#user-types) | :material-plus-circle-outline: |
 | [Authorization groups](../usage/users_permissions.md#authorization-groups) | :material-plus-circle-outline: |
 | [Role-based access control](../usage/users_permissions.md#roles-and-permissions) | :material-plus-circle-outline: |
-| [Audit trail for changes of products and approvals](../usage/audit_trail.md) | :material-plus-circle-outline: |
+| [Audit trail for changes of products, approvals and the instance configuration](../usage/audit_trail.md) | :material-plus-circle-outline: |
 
 ## Installation and Upgrading
 
@@ -65,4 +71,5 @@
 | [Installation with Docker Compose](../getting_started/installation.md) | :material-plus-circle-outline: |
 | [Supported databases: PostgreSQL and MySQL](../getting_started/architecture.md) | :material-plus-circle-outline: |
 | [Flexible configuration](../getting_started/configuration.md) | :material-plus-circle-outline: |
+| [Installation in air-gapped environments without internet access](../getting_started/configuration.md#installations-without-internet-access) | :material-plus-circle-outline: |
 | [Automatic database migration during upgrades](../getting_started/upgrading.md) | :material-plus-circle-outline: |

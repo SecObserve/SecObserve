@@ -52,6 +52,7 @@ class TestWebhookEvents(BaseTestCase):
         self.observation_1.current_status = Status.STATUS_OPEN
         self.observation_1.vulnerability_id = "CVE-2026-0001"
         self.observation_1.origin_component_name_version = "pkg:1.0"
+        self.observation_1.origin_component_purl = "pkg:pypi/pkg@1.0"
         self.observation_1.scanner = "scanner_1"
         self.observation_log_1.id = 1
         self.observation_log_1.assessment_status = Rule_Status.RULE_STATUS_NEEDS_APPROVAL
@@ -107,6 +108,7 @@ class TestWebhookEvents(BaseTestCase):
                         "priority": None,
                         "vulnerability_id": "CVE-2026-0001",
                         "component": "pkg:1.0",
+                        "component_purl": "pkg:pypi/pkg@1.0",
                         "branch": "branch_1",
                         "service": None,
                         "scanner": "scanner_1",

@@ -11,10 +11,10 @@ from unittests.authorization.services.test_authorization import (
 
 URL = "/api/product_audit_events/"
 
-EVENT_1 = "{'id': 1, 'product_name': 'db_product_internal', 'is_product_group': False, 'created': '2026-01-01T01:00:00+01:00', 'user_full_name': '', 'object_type': 'Product', 'object_id': 1, 'object_name': 'db_product_internal', 'action': 'Created', 'changes': None, 'product': 1, 'user': None}"
-EVENT_2 = "{'id': 2, 'product_name': 'db_product_external', 'is_product_group': False, 'created': '2026-01-02T01:00:00+01:00', 'user_full_name': '', 'object_type': 'Product', 'object_id': 2, 'object_name': 'db_product_external', 'action': 'Created', 'changes': None, 'product': 2, 'user': None}"
-EVENT_3 = "{'id': 3, 'product_name': 'db_product_group', 'is_product_group': True, 'created': '2026-01-03T01:00:00+01:00', 'user_full_name': '', 'object_type': 'Product', 'object_id': 3, 'object_name': 'db_product_group', 'action': 'Created', 'changes': None, 'product': 3, 'user': None}"
-EVENT_99 = "{'id': 4, 'product_name': 'db_product_deleted', 'is_product_group': False, 'created': '2026-01-04T01:00:00+01:00', 'user_full_name': '', 'object_type': 'Product', 'object_id': 99, 'object_name': 'db_product_deleted', 'action': 'Created', 'changes': None, 'product': 99, 'user': None}"
+EVENT_1 = "{'id': 1, 'created': '2026-01-01T01:00:00+01:00', 'user_full_name': '', 'object_type': 'Product', 'object_id': 1, 'object_name': 'db_product_internal', 'action': 'Created', 'changes': None, 'product_name': 'db_product_internal', 'is_product_group': False, 'user': None, 'product': 1}"
+EVENT_2 = "{'id': 2, 'created': '2026-01-02T01:00:00+01:00', 'user_full_name': '', 'object_type': 'Product', 'object_id': 2, 'object_name': 'db_product_external', 'action': 'Created', 'changes': None, 'product_name': 'db_product_external', 'is_product_group': False, 'user': None, 'product': 2}"
+EVENT_3 = "{'id': 3, 'created': '2026-01-03T01:00:00+01:00', 'user_full_name': '', 'object_type': 'Product', 'object_id': 3, 'object_name': 'db_product_group', 'action': 'Created', 'changes': None, 'product_name': 'db_product_group', 'is_product_group': True, 'user': None, 'product': 3}"
+EVENT_99 = "{'id': 4, 'created': '2026-01-04T01:00:00+01:00', 'user_full_name': '', 'object_type': 'Product', 'object_id': 99, 'object_name': 'db_product_deleted', 'action': 'Created', 'changes': None, 'product_name': 'db_product_deleted', 'is_product_group': False, 'user': None, 'product': 99}"
 
 
 def _list(*events: str) -> str:

@@ -18,6 +18,7 @@ export const validate_513 = [maxLength(513)];
 export const validate_2048 = [maxLength(2048)];
 
 export const validate_0_10 = [minValue(0), maxValue(10)];
+export const validate_0_1200 = [minValue(0), maxValue(1200)];
 export const validate_0_999999 = [minValue(0), maxValue(999999)];
 export const validate_1_4096 = [minValue(1), maxValue(4096)];
 export const validate_1_999999 = [minValue(1), maxValue(999999)];

@@ -1,11 +1,15 @@
 import tarfile
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
 import requests
+from django.test import override_settings
 
 from application.licenses.models import License
 from application.licenses.services.license_choosealicense import (
+    _get_files,
     import_choosealicense,
 )
 from unittests.base_test_case import BaseTestCase
@@ -88,7 +92,7 @@ class TestImportChoosealicense(BaseTestCase):
         super().setUp()
         # The patch is started here instead of decorating the class, because other test classes
         # change patch.TEST_PREFIX, which would make a class decorator patch setUpClass as well.
-        patcher = patch("application.licenses.services.license_choosealicense.requests.get")
+        patcher = patch("application.commons.services.offline_data.requests.get")
         self.addCleanup(patcher.stop)
         self.mock_get = patcher.start()
         self.mock_get.side_effect = self._get
@@ -118,6 +122,25 @@ class TestImportChoosealicense(BaseTestCase):
         self.assertEqual([LIABILITY], self.license_1.choosealicense_limitations)
         self.license_2.refresh_from_db()
         self.assertEqual("", self.license_2.choosealicense_key)
+
+    def test_import_offline(self):
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "choosealicense.tar.gz").write_bytes(_archive(self.files))
+
+            result = import_choosealicense()
+
+        self.assertIn("choosealicense.com: licenses updated: 1, cleared: 0", result)
+        self.mock_get.assert_not_called()
+        self.license_1.refresh_from_db()
+        self.assertEqual("First license.", self.license_1.choosealicense_description)
+
+    def test_get_files_offline_too_large(self):
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "choosealicense.tar.gz").write_bytes(b"0" * 11)
+
+            with patch("application.licenses.services.license_choosealicense.MAX_ARCHIVE_SIZE", 10):
+                with self.assertRaisesRegex(ValueError, "too large"):
+                    _get_files()
 
     def test_import_unchanged(self):
         import_choosealicense()

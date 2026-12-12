@@ -2,7 +2,8 @@ import { Stack } from "@mui/material";
 import { Fragment } from "react";
 import { EditButton, PrevNextButtons, Show, TopToolbar, WithRecord, useRecordContext } from "react-admin";
 
-import { feature_general_rules_need_approval_enabled, is_superuser } from "../../commons/functions";
+import { PERMISSION_GENERAL_RULE_APPROVAL, PERMISSION_GENERAL_RULE_EDIT } from "../../access_control/types";
+import { feature_general_rules_need_approval_enabled, has_instance_permission } from "../../commons/functions";
 import GeneralRuleEvaluate from "../GeneralRuleEvaluate";
 import RuleApproval from "../RuleApproval";
 import RuleSimulation from "../RuleSimulation";
@@ -17,10 +18,12 @@ const ShowActions = () => {
                 <PrevNextButtons linkType="show" sort={{ field: "name", order: "ASC" }} storeKey="general_rules.list" />
                 {rule?.approval_status == RULE_STATUS_NEEDS_APPROVAL &&
                     feature_general_rules_need_approval_enabled() &&
-                    is_superuser() && <RuleApproval rule_id={rule.id} class="general_rules" />}
-                {rule && is_superuser() && <RuleSimulation rule={rule} />}
-                {rule && is_superuser() && <GeneralRuleEvaluate rule={rule} />}
-                {is_superuser() && <EditButton />}
+                    has_instance_permission(PERMISSION_GENERAL_RULE_APPROVAL) && (
+                        <RuleApproval rule_id={rule.id} class="general_rules" />
+                    )}
+                {rule && has_instance_permission(PERMISSION_GENERAL_RULE_EDIT) && <RuleSimulation rule={rule} />}
+                {rule && has_instance_permission(PERMISSION_GENERAL_RULE_EDIT) && <GeneralRuleEvaluate rule={rule} />}
+                {has_instance_permission(PERMISSION_GENERAL_RULE_EDIT) && <EditButton />}
             </Stack>
         </TopToolbar>
     );

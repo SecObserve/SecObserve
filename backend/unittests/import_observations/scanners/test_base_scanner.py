@@ -327,6 +327,43 @@ class TestBaseScanner(BaseTestCase):
         self.assertEqual(3, vulnerability_check.last_import_observations_resolved)
         self.assertEqual(PARSER_NAME, vulnerability_check.scanner)
 
+    @patch("application.import_observations.scanners.base_scanner._process_data")
+    @patch.object(ScannerStub, "_do_scan", return_value="scan_result")
+    def test_scan_license_components_internal_components(self, mock_do_scan, mock_process_data):
+        mock_process_data.return_value = (0, 0, 0)
+        settings = Settings.load()
+        settings.internal_components = "pkg:npm/%40myscope/\n\n  pkg:MAVEN/com\\.mycompany\\.  \n"
+        settings.save()
+
+        internal_npm = License_Component(component_purl="pkg:npm/%40myscope/lib@1.0.0")
+        internal_maven = License_Component(component_purl="pkg:maven/com.mycompany.app/core@2.0")
+        external_npm = License_Component(component_purl="pkg:npm/lodash@4.17.21")
+        # Not at the start of the purl, re.match doesn't find it
+        external_maven = License_Component(component_purl="pkg:maven/org.other/pkg:npm/%40myscope/x@1")
+
+        ScannerStub()._scan_license_components(
+            [internal_npm, external_npm, internal_maven, external_maven], self.product, None, None
+        )
+
+        mock_do_scan.assert_called_once_with([external_npm, external_maven], self.product, None)
+
+    @patch("application.import_observations.scanners.base_scanner._process_data")
+    @patch.object(ScannerStub, "_do_scan", return_value="scan_result")
+    def test_scan_license_components_only_internal_components(self, mock_do_scan, mock_process_data):
+        mock_process_data.return_value = (0, 0, 2)
+        settings = Settings.load()
+        settings.internal_components = "pkg:npm/%40myscope/"
+        settings.save()
+
+        numbers = ScannerStub()._scan_license_components(
+            [License_Component(component_purl="pkg:npm/%40myscope/lib@1.0.0")], self.product, None, None
+        )
+
+        # The empty scan is processed, so that observations of earlier scans are resolved
+        mock_do_scan.assert_called_once_with([], self.product, None)
+        mock_process_data.assert_called_once()
+        self.assertEqual((0, 0, 2), numbers)
+
     # ---------------------------------------------------------------
     # _do_scan
     # ---------------------------------------------------------------

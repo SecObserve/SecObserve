@@ -6,7 +6,7 @@ from django_filters import (
     OrderingFilter,
 )
 
-from application.audit_trail.models import Product_Audit_Event
+from application.audit_trail.models import Instance_Audit_Event, Product_Audit_Event
 
 
 class ProductAuditEventFilter(FilterSet):
@@ -30,3 +30,12 @@ class ProductAuditEventFilter(FilterSet):
     class Meta:
         model = Product_Audit_Event
         fields = ["is_product_group", "user", "object_type", "object_id", "action"]
+
+
+class InstanceAuditEventFilter(FilterSet):
+    created_after = DateTimeFilter(field_name="created", lookup_expr="gte")
+    created_before = DateTimeFilter(field_name="created", lookup_expr="lt")
+
+    class Meta:
+        model = Instance_Audit_Event
+        fields = ["user", "object_type", "object_id", "action"]

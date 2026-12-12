@@ -1,16 +1,16 @@
 import logging
-import re
 from typing import Any, cast
 
 from django.db.models import QuerySet
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.filters import SearchFilter
-from rest_framework.mixins import ListModelMixin, RetrieveModelMixin
+from rest_framework.mixins import CreateModelMixin, ListModelMixin, RetrieveModelMixin
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -29,6 +29,9 @@ from application.access_control.api.serializers import (
     ApiTokenCreateResponseSerializer,
 )
 from application.access_control.queries.api_token import get_api_token_by_id
+from application.access_control.services.user_api_token import (
+    get_product_id_from_api_token_user_name,
+)
 from application.authorization.services.authorization import user_has_permission_or_403
 from application.authorization.services.roles_permissions import Permissions
 from application.commons.models import Settings
@@ -39,6 +42,7 @@ from application.core.api.filters import (
     ProductAuthorizationGroupMemberFilter,
     ProductFilter,
     ProductGroupFilter,
+    ProductInvitationFilter,
     ProductMemberFilter,
     ServiceFilter,
 )
@@ -46,10 +50,12 @@ from application.core.api.permissions import (
     UserHasBranchPermission,
     UserHasProductAuthorizationGroupMemberPermission,
     UserHasProductGroupPermission,
+    UserHasProductInvitationPermission,
     UserHasProductMemberPermission,
     UserHasProductPermission,
     UserHasServicePermission,
 )
+from application.core.api.serializers_invitation import ProductInvitationSerializer
 from application.core.api.serializers_observation import (
     ObservationBulkAssessmentSerializer,
     ObservationBulkDeleteSerializer,
@@ -77,6 +83,7 @@ from application.core.models import (
     Observation,
     Product,
     Product_Authorization_Group_Member,
+    Product_Invitation,
     Product_Member,
     Service,
 )
@@ -87,8 +94,10 @@ from application.core.queries.product import (
     populate_product_count_annotations,
     populate_product_group_product_counts,
 )
+from application.core.queries.product_invitation import get_product_invitations
 from application.core.queries.product_member import (
     get_product_authorization_group_members,
+    get_product_member,
     get_product_members,
 )
 from application.core.queries.service import get_services
@@ -107,7 +116,9 @@ from application.core.services.product_api_token import (
     revoke_product_api_token,
 )
 from application.core.services.security_gate import explain_security_gate
-from application.core.types import Status
+from application.core.types import Product_Invitation_Status, Status
+from application.crypto_assets.api.serializers import CryptoAssetBulkDeleteSerializer
+from application.crypto_assets.services.crypto_asset import crypto_assets_bulk_delete
 from application.issue_tracker.services.issue_tracker import (
     push_observations_to_issue_tracker,
 )
@@ -118,6 +129,9 @@ from application.licenses.services.export_license_components import (
 )
 from application.licenses.services.license_component import (
     license_components_bulk_delete,
+)
+from application.notifications.services.send_notifications_product_member import (
+    send_invitation_notification,
 )
 from application.rules.services.evaluator import apply_all_rules_for_product
 
@@ -438,6 +452,23 @@ class ProductViewSet(ProductCountAnnotationsMixin, ProductDeletionActionsMixin, 
 
     @extend_schema(
         methods=["POST"],
+        request=CryptoAssetBulkDeleteSerializer,
+        responses={HTTP_204_NO_CONTENT: None},
+    )
+    @action(detail=True, methods=["post"])
+    def crypto_assets_bulk_delete(self, request: Request, pk: int) -> Response:
+        product = self.__get_product(pk)
+        user_has_permission_or_403(product, Permissions.Crypto_Asset_Delete)
+
+        request_serializer = CryptoAssetBulkDeleteSerializer(data=request.data)
+        if not request_serializer.is_valid():
+            raise ValidationError(request_serializer.errors)
+
+        crypto_assets_bulk_delete(product, request_serializer.validated_data.get("crypto_assets"))
+        return Response(status=HTTP_204_NO_CONTENT)
+
+    @extend_schema(
+        methods=["POST"],
         request=None,
         responses={HTTP_204_NO_CONTENT: None},
     )
@@ -499,6 +530,51 @@ class ProductAuthorizationGroupMemberViewSet(ModelViewSet):
 
     def get_queryset(self) -> QuerySet[Product_Authorization_Group_Member]:
         return get_product_authorization_group_members().select_related("product").select_related("authorization_group")
+
+
+# No update and no delete: resend and revoke are the only changes of an invitation
+class ProductInvitationViewSet(GenericViewSet, CreateModelMixin, ListModelMixin, RetrieveModelMixin):
+    serializer_class = ProductInvitationSerializer
+    filterset_class = ProductInvitationFilter
+    permission_classes = (IsAuthenticated, UserHasProductInvitationPermission)
+    queryset = Product_Invitation.objects.none()
+    filter_backends = [DjangoFilterBackend]
+
+    def get_queryset(self) -> QuerySet[Product_Invitation]:
+        return get_product_invitations().select_related("product").select_related("invited_by")
+
+    @extend_schema(
+        methods=["PATCH"],
+        request=None,
+        responses={HTTP_204_NO_CONTENT: None},
+    )
+    @action(detail=True, methods=["patch"])
+    def resend(self, request: Request, pk: int) -> Response:  # pylint: disable=unused-argument
+        invitation = self.get_object()
+        if invitation.status != Product_Invitation_Status.INVITATION_STATUS_PENDING:
+            raise ValidationError("Only pending invitations can be resent")
+        if invitation.expires_at < timezone.now():
+            raise ValidationError("The invitation has expired, invite the user again")
+
+        send_invitation_notification(invitation)
+
+        return Response(status=HTTP_204_NO_CONTENT)
+
+    @extend_schema(
+        methods=["PATCH"],
+        request=None,
+        responses={HTTP_204_NO_CONTENT: None},
+    )
+    @action(detail=True, methods=["patch"])
+    def revoke(self, request: Request, pk: int) -> Response:  # pylint: disable=unused-argument
+        invitation = self.get_object()
+        if invitation.status != Product_Invitation_Status.INVITATION_STATUS_PENDING:
+            raise ValidationError("Only pending invitations can be revoked")
+
+        invitation.status = Product_Invitation_Status.INVITATION_STATUS_REVOKED
+        invitation.save()
+
+        return Response(status=HTTP_204_NO_CONTENT)
 
 
 class BranchViewSet(ModelViewSet):
@@ -615,14 +691,14 @@ class ProductApiTokenViewset(ViewSet):
         if not api_token:
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        if not re.match("-product-(\\d)*(-.*)?-api_token-", api_token.user.username):
+        product_id = get_product_id_from_api_token_user_name(api_token.user.username)
+        if not product_id:
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        product_member = Product_Member.objects.filter(user=api_token.user).first()
-        if not product_member:
+        product = get_product_by_id(product_id)
+        if not product or not get_product_member(product, api_token.user):
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        product = _get_product(product_member.product.pk)
         user_has_permission_or_403(product, Permissions.Product_Api_Token_Revoke)
 
         revoke_product_api_token(product, api_token)

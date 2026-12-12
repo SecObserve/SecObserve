@@ -168,6 +168,7 @@ def _observation(observation: Observation, base_url: str) -> dict[str, Any]:
         "priority": observation.current_priority,
         "vulnerability_id": observation.vulnerability_id,
         "component": observation.origin_component_name_version,
+        "component_purl": observation.origin_component_purl,
         "branch": observation.branch.name if observation.branch else None,
         "service": observation.origin_service.name if observation.origin_service else None,
         "scanner": observation.scanner,

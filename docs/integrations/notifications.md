@@ -23,7 +23,7 @@ When creating or editing a product or a product group, the field `Email` can be 
 
 ### Notifications for a user
 
-[User specific notifications](../usage/notifications.md#user-specific-notifications) are sent to the email address of the user, which the user maintains themselves in *User menu → Settings → Notifications*. Nothing else needs to be configured for the channel besides `Email from`, the users decide themselves which events they want to be notified about and whether they want them by email at all.
+[User specific notifications](../usage/notifications.md#user-specific-notifications) are sent to the email address of the user, which is set by an administrator or provided by the OIDC identity provider. Users cannot change it themselves, they only activate or deactivate the email channel in *User menu → Settings → Notifications*. Nothing else needs to be configured for the channel besides `Email from`, the users decide themselves which events they want to be notified about and whether they want them by email at all.
 
 ## Microsoft Teams
 

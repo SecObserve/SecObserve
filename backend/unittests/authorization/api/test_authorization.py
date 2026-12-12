@@ -71,6 +71,8 @@ class TestAuthorizationBase(BaseTestCase):
             response = api_client.delete(data.url)
         elif data.method.lower() == "get":
             response = api_client.get(data.url)
+        elif data.method.lower() == "head":
+            response = api_client.head(data.url)
         elif data.method.lower() == "patch":
             response = api_client.patch(data.url, data.post_data, format="json")
         elif data.method.lower() == "post":

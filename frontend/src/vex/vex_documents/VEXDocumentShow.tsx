@@ -12,7 +12,9 @@ import {
 } from "react-admin";
 
 import vex_documents from ".";
+import { PERMISSION_VEX_DOCUMENT_DELETE } from "../../access_control/types";
 import { DateField } from "../../commons/custom_fields/DateField";
+import { has_instance_permission } from "../../commons/functions";
 import { useStyles } from "../../commons/layout/themes";
 import VEXStatementEmbeddedList from "../vex_statements/VEXStatementEmbeddedList";
 
@@ -25,7 +27,7 @@ const ShowActions = () => {
                     sort={{ field: "document_id", order: "ASC" }}
                     storeKey="vex_documents.list"
                 />
-                <DeleteButton mutationMode="pessimistic" />
+                {has_instance_permission(PERMISSION_VEX_DOCUMENT_DELETE) && <DeleteButton mutationMode="pessimistic" />}
             </Stack>
         </TopToolbar>
     );

@@ -1,13 +1,16 @@
 import csv
 import logging
+from collections.abc import Iterator
 from typing import Any, Optional
 
 import requests
 from cvss import CVSS3, CVSS4
 from cvss.exceptions import CVSSError
+from django.db import transaction
 from django.utils import timezone
 
 from application.commons.models import Settings
+from application.commons.services.offline_data import get_offline_data_path
 from application.core.models import Observation, Product
 from application.core.services.observation import (
     get_current_severity,
@@ -43,17 +46,7 @@ EXPLOIT_INFORMATION_FIELDS = (
 
 
 def import_cvss_bt() -> tuple[str, list[int]]:
-    response = requests.get(  # nosec B113
-        # This is a false positive, there is a timeout of 5 minutes
-        # cvss-bt publishes its CSV in daily releases only, this URL redirects to the asset of the latest release
-        "https://github.com/t0sche/cvss-bt/releases/latest/download/cvss-bt.csv",
-        timeout=5 * 60,
-        stream=True,
-    )
-    response.raise_for_status()
-
-    line = (line.decode("utf-8") for line in response.iter_lines())
-    reader = csv.reader(line, delimiter=",", quotechar='"')
+    reader = csv.reader(_get_lines(), delimiter=",", quotechar='"')
 
     first_row = True
     counter = 0
@@ -62,48 +55,50 @@ def import_cvss_bt() -> tuple[str, list[int]]:
 
     settings = Settings.load()
 
-    for row in reader:
-        if first_row:
-            if not _check_first_row(row):
-                return "Error: First row of cvss-bt CSV is not valid.", []
+    # A broken or truncated file must not leave the exploit information deleted or only partly imported
+    with transaction.atomic():
+        for row in reader:
+            if first_row:
+                if not _check_first_row(row):
+                    return "Error: First row of cvss-bt CSV is not valid.", []
 
-            Exploit_Information.objects.all().delete()
+                Exploit_Information.objects.all().delete()
 
-            first_row = False
-            continue
+                first_row = False
+                continue
 
-        if len(row) < 17:
-            logger.warning("Row has less than 17 elements: %s", row)
-            continue
+            if len(row) < 17:
+                logger.warning("Row has less than 17 elements: %s", row)
+                continue
 
-        cve = row[0]
-        cve_year = _get_year_from_cve(cve)
-        if cve_year is None:
-            continue
-        current_year = timezone.now().year
-        if cve_year <= current_year - settings.exploit_information_max_age_years:
-            continue
+            cve = row[0]
+            cve_year = _get_year_from_cve(cve)
+            if cve_year is None:
+                continue
+            current_year = timezone.now().year
+            if cve_year <= current_year - settings.exploit_information_max_age_years:
+                continue
 
-        exploit_information = Exploit_Information(
-            cve=cve,
-            base_cvss_vector=row[7],
-            cisa_kev=row[11].lower() == "true",
-            vulncheck_kev=row[12].lower() == "true",
-            exploitdb=row[13].lower() == "true",
-            metasploit=row[14].lower() == "true",
-            nuclei=row[15].lower() == "true",
-            poc_github=row[16].lower() == "true",
-        )
-        num_exploit_informations += 1
-        exploit_information_list.append(exploit_information)
-        counter += 1
-        if counter == 1000:
+            exploit_information = Exploit_Information(
+                cve=cve,
+                base_cvss_vector=row[7],
+                cisa_kev=row[11].lower() == "true",
+                vulncheck_kev=row[12].lower() == "true",
+                exploitdb=row[13].lower() == "true",
+                metasploit=row[14].lower() == "true",
+                nuclei=row[15].lower() == "true",
+                poc_github=row[16].lower() == "true",
+            )
+            num_exploit_informations += 1
+            exploit_information_list.append(exploit_information)
+            counter += 1
+            if counter == 1000:
+                Exploit_Information.objects.bulk_create(exploit_information_list)
+                counter = 0
+                exploit_information_list = []
+
+        if exploit_information_list:
             Exploit_Information.objects.bulk_create(exploit_information_list)
-            counter = 0
-            exploit_information_list = []
-
-    if exploit_information_list:
-        Exploit_Information.objects.bulk_create(exploit_information_list)
 
     changed = apply_exploit_information_observations(settings)
 
@@ -111,6 +106,24 @@ def import_cvss_bt() -> tuple[str, list[int]]:
         f"Imported {num_exploit_informations} exploit information entries.\n"
         + f"Applied exploit information to {len(changed)} observations."
     ), changed
+
+
+def _get_lines() -> Iterator[str]:
+    path = get_offline_data_path("cvss-bt.csv")
+    if path:
+        with open(path, encoding="utf-8", newline="") as file:
+            yield from file
+        return
+
+    response = requests.get(  # nosec B113
+        # This is a false positive, there is a timeout of 5 minutes
+        # cvss-bt publishes its CSV in daily releases only, this URL redirects to the asset of the latest release
+        "https://github.com/t0sche/cvss-bt/releases/latest/download/cvss-bt.csv",
+        timeout=5 * 60,
+        stream=True,
+    )
+    response.raise_for_status()
+    yield from (line.decode("utf-8") for line in response.iter_lines())
 
 
 def _check_first_row(row: list[str]) -> bool:

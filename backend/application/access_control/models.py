@@ -2,11 +2,13 @@ import secrets
 import string
 from typing import Any
 
+from dirtyfields import DirtyFieldsMixin
 from django.contrib.auth.models import AbstractUser
 from django.db.models import (
     CASCADE,
     BooleanField,
     CharField,
+    CheckConstraint,
     DateField,
     ForeignKey,
     Index,
@@ -14,6 +16,7 @@ from django.db.models import (
     IntegerField,
     ManyToManyField,
     Model,
+    Q,
     TextField,
 )
 from encrypted_model_fields.fields import EncryptedCharField
@@ -34,7 +37,7 @@ class RowsPerPageChoices(IntegerChoices):
     HUNDRED = 100
 
 
-class User(AbstractUser):
+class User(AbstractUser, DirtyFieldsMixin):
     full_name = CharField(max_length=301, blank=True)
     is_external = BooleanField(default=False)
 
@@ -81,7 +84,7 @@ class User(AbstractUser):
         super().save(*args, **kwargs)
 
 
-class Authorization_Group(Model):
+class Authorization_Group(Model, DirtyFieldsMixin):
     name = CharField(max_length=255, unique=True)
     oidc_group = CharField(max_length=255, blank=True)
     users: ManyToManyField = ManyToManyField(
@@ -102,7 +105,7 @@ class Authorization_Group(Model):
         return self.name
 
 
-class Authorization_Group_Member(Model):
+class Authorization_Group_Member(Model, DirtyFieldsMixin):
     authorization_group = ForeignKey(Authorization_Group, on_delete=CASCADE)
     user = ForeignKey(User, on_delete=CASCADE)
     is_manager = BooleanField(default=False)
@@ -183,3 +186,30 @@ class API_Token_Multiple(Model):
             "user",
             "name",
         )
+
+
+class Instance_Permission(Model, DirtyFieldsMixin):
+    user = ForeignKey(User, on_delete=CASCADE, related_name="instance_permissions", null=True)
+    authorization_group = ForeignKey(
+        Authorization_Group, on_delete=CASCADE, related_name="instance_permissions", null=True
+    )
+    area = IntegerField()
+    role = IntegerField()
+
+    class Meta:
+        verbose_name = "Instance permission"
+        verbose_name_plural = "Instance permissions"
+        unique_together = (
+            ("user", "area"),
+            ("authorization_group", "area"),
+        )
+        constraints = [
+            CheckConstraint(
+                condition=Q(user__isnull=False, authorization_group__isnull=True)
+                | Q(user__isnull=True, authorization_group__isnull=False),
+                name="instance_permission_user_xor_authorization_group",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user or self.authorization_group} / {self.area} / {self.role}"

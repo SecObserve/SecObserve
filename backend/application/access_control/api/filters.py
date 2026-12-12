@@ -1,13 +1,20 @@
 from typing import Any, Optional
 
 from django.db.models import Exists, OuterRef, Q, QuerySet
-from django_filters import CharFilter, FilterSet, NumberFilter, OrderingFilter
+from django_filters import (
+    BooleanFilter,
+    CharFilter,
+    FilterSet,
+    NumberFilter,
+    OrderingFilter,
+)
 from rest_framework.request import Request
 
 from application.access_control.models import (
     API_Token_Multiple,
     Authorization_Group,
     Authorization_Group_Member,
+    Instance_Permission,
     User,
 )
 from application.authorization.services.roles_permissions import Roles
@@ -44,6 +51,8 @@ class UserFilter(FilterSet):
     assessment_approver_for_product = NumberFilter(
         field_name="assessment_approver_for_product", method="get_assessment_approver_for_product"
     )
+    # Annotated by get_users_without_api_tokens for superusers
+    has_instance_permissions = BooleanFilter(field_name="has_instance_permissions")
 
     def get_member_of_product(
         self,
@@ -142,6 +151,7 @@ class UserFilter(FilterSet):
             ("is_superuser", "is_superuser"),
             ("is_external", "is_external"),
             ("is_service_account", "is_service_account"),
+            ("has_instance_permissions", "has_instance_permissions"),
         ),
     )
 
@@ -172,6 +182,7 @@ class UserFilter(FilterSet):
             self.filters.pop("is_superuser")
             self.filters.pop("is_external")
             self.filters.pop("is_service_account")
+            self.filters.pop("has_instance_permissions")
             self.filters["ordering"] = OrderingFilter(
                 fields=(
                     ("username", "username"),
@@ -296,6 +307,20 @@ class AuthorizationGroupMemberFilter(FilterSet):
     class Meta:
         model = Authorization_Group_Member
         fields = ["authorization_group", "user", "is_manager", "username", "full_name"]
+
+
+class InstancePermissionFilter(FilterSet):
+    ordering = OrderingFilter(
+        # tuple-mapping retains order
+        fields=(
+            ("area", "area"),
+            ("role", "role"),
+        ),
+    )
+
+    class Meta:
+        model = Instance_Permission
+        fields = ["user", "authorization_group", "area", "role"]
 
 
 class ApiTokenFilter(FilterSet):

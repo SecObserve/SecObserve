@@ -29,6 +29,7 @@ function listFilters() {
             <NullableBooleanInput source="is_external" label="External" alwaysOn />,
             <NullableBooleanInput source="is_superuser" label="Superuser" alwaysOn />,
             <NullableBooleanInput source="is_service_account" label="Service account" alwaysOn />,
+            <NullableBooleanInput source="has_instance_permissions" label="Instance permissions" alwaysOn />,
         ];
     } else {
         return [<TextInput source="username" alwaysOn />, <TextInput source="full_name" alwaysOn />];
@@ -74,6 +75,13 @@ const UserEmbeddedList = () => {
                         {is_superuser() && <BooleanField source="is_superuser" label="Superuser" textAlign="center" />}
                         {is_superuser() && (
                             <BooleanField source="is_service_account" label="Service account" textAlign="center" />
+                        )}
+                        {is_superuser() && (
+                            <BooleanField
+                                source="has_instance_permissions"
+                                label="Instance permissions"
+                                textAlign="center"
+                            />
                         )}
                     </Datagrid>
                     <CustomPagination />

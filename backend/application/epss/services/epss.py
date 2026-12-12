@@ -4,10 +4,12 @@ import re
 from collections.abc import Iterator, Sequence
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Any, Optional
 
 import requests
+from django.db import transaction
 
+from application.commons.services.offline_data import get_offline_data_path
 from application.core.models import Observation
 from application.core.types import Status
 from application.epss.models import EPSS_Score, EPSS_Status
@@ -46,22 +48,26 @@ def batched_cve_observations(fields: Sequence[str], batch_size: int = BATCH_SIZE
 
 
 def import_epss() -> str:
-    response = requests.get(
-        "https://epss.cyentia.com/epss_scores-current.csv.gz",
-        timeout=60,
-        stream=True,
-    )
-    response.raise_for_status()
-    # Like response.content, undo a Content-Encoding of the HTTP response
-    response.raw.decode_content = True
-
-    EPSS_Score.objects.all().delete()
+    source: Any = get_offline_data_path("epss_scores-current.csv.gz")
+    if not source:
+        response = requests.get(
+            "https://epss.cyentia.com/epss_scores-current.csv.gz",
+            timeout=60,
+            stream=True,
+        )
+        response.raise_for_status()
+        # Like response.content, undo a Content-Encoding of the HTTP response
+        response.raw.decode_content = True
+        source = response.raw
 
     counter = 0
     scores = []
     num_epss_scores = 0
-    # Decompressed while it is downloaded, to not hold the whole file in memory
-    with gzip.open(response.raw, "rt") as lines:
+    # A broken or truncated file must not leave the scores deleted or only partly imported.
+    # Decompressed while it is downloaded, to not hold the whole file in memory.
+    with transaction.atomic(), gzip.open(source, "rt") as lines:
+        EPSS_Score.objects.all().delete()
+
         for line in lines:
             decoded_line = line.rstrip("\r\n")
 
@@ -88,8 +94,8 @@ def import_epss() -> str:
                     EPSS_Score.objects.bulk_create(scores)
                     counter = 0
                     scores = []
-    if scores:
-        EPSS_Score.objects.bulk_create(scores)
+        if scores:
+            EPSS_Score.objects.bulk_create(scores)
 
     return f"Imported {num_epss_scores} EPSS scores."
 

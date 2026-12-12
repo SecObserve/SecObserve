@@ -29,10 +29,14 @@ def rule_approval(rule: Rule, approval_status: str, rejection_remark: Optional[s
     rule.approval_date = timezone.now()
     rule.save()
 
-    if rule.product:
-        create_approval_audit_event(
-            rule.product, Audit_Object_Type.PRODUCT_RULE, rule.pk, rule.name, approval_status, rejection_remark
-        )
+    create_approval_audit_event(
+        rule.product,
+        Audit_Object_Type.PRODUCT_RULE if rule.product else Audit_Object_Type.GENERAL_RULE,
+        rule.pk,
+        rule.name,
+        approval_status,
+        rejection_remark,
+    )
 
     send_product_rule_approval_receipt_notification(rule)
     emit_rule_event(Webhook_Event_Type.RULE_APPROVAL_DECIDED, rule)

@@ -450,8 +450,7 @@ class TestProcessScanCodeIOImport(unittest.TestCase):
         self.assertEqual(self.task_record.status, Status.STATUS_SUCCESS)
         self.assertEqual(
             self.task_record.message,
-            f"Product 'product', project '{self.scancodeio_project.project_name}': "
-            + "3 license components new, 2 updated, 1 deleted",
+            "ScanCode.io project 1: 3 license components new, 2 updated, 1 deleted",
         )
         self.assertEqual(self.task_record.save.call_count, 2)
         self.mock_handle_task_exception.assert_not_called()

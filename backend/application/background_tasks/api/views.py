@@ -13,6 +13,9 @@ from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet
 
 from application.background_tasks.api.filters import PeriodicTaskFilter
+from application.background_tasks.api.permissions import (
+    UserHasBackgroundTaskPermission,
+)
 from application.background_tasks.api.serializers import (
     BackgroundTaskStatisticsSerializer,
     PeriodicTaskRegisteredSerializer,
@@ -25,13 +28,12 @@ from application.background_tasks.services.registry import (
     get_periodic_task,
 )
 from application.background_tasks.types import Status
-from application.commons.api.permissions import UserHasSuperuserPermission
 
 
 class PeriodicTaskViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
     serializer_class = PeriodicTaskSerializer
     filterset_class = PeriodicTaskFilter
-    permission_classes = [IsAuthenticated, UserHasSuperuserPermission]
+    permission_classes = [IsAuthenticated, UserHasBackgroundTaskPermission]
     queryset = Periodic_Task.objects.all()
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["task"]
@@ -74,7 +76,7 @@ class PeriodicTaskViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
 
 
 class BackgroundTaskView(APIView):
-    permission_classes = [IsAuthenticated, UserHasSuperuserPermission]
+    permission_classes = [IsAuthenticated, UserHasBackgroundTaskPermission]
     serializer_class = BackgroundTaskStatisticsSerializer
 
     @action(detail=False, methods=["get"], url_name="background_task_statistics")

@@ -12,10 +12,12 @@ import {
     useListController,
 } from "react-admin";
 
+import { PERMISSION_BACKGROUND_TASK_RUN } from "../../access_control/types";
 import { getSettingListSize, getSettingRowsPerPage } from "../../access_control/users/functions";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import { DateField } from "../../commons/custom_fields/DateField";
 import { PeriodicTaskStatusField } from "../../commons/custom_fields/PeriodicTaskStatusField";
+import { has_instance_permission } from "../../commons/functions";
 import { httpClient } from "../../commons/ra-data-django-rest-framework";
 import { PERIODIC_TASKS_STATUS_CHOICES } from "../types";
 import PeriodicTaskRunNow from "./PeriodicTaskRunNow";
@@ -75,7 +77,9 @@ const PeriodicTaskEmbeddedList = () => {
                         }}
                     >
                         <FilterForm filters={listFilters} />
-                        <PeriodicTaskRunNow task={selected_task} />
+                        {has_instance_permission(PERMISSION_BACKGROUND_TASK_RUN) && (
+                            <PeriodicTaskRunNow task={selected_task} />
+                        )}
                     </Stack>
                     <Datagrid
                         size={getSettingListSize()}

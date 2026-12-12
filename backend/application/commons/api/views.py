@@ -75,8 +75,12 @@ class StatusSettingsView(APIView):
                 features.append("feature_exploit_information")
             if settings.feature_show_product_header_chips:
                 features.append("feature_show_product_header_chips")
+            if settings.feature_email_invitations:
+                features.append("feature_email_invitations")
             if settings.feature_audit_trail:
                 features.append("feature_audit_trail")
+            if settings.feature_crypto_assets:
+                features.append("feature_crypto_assets")
             if is_full_text_search_available():
                 features.append("feature_full_text_search")
 

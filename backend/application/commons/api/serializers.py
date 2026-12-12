@@ -142,6 +142,12 @@ class SettingsSerializer(ModelSerializer):
     def validate_branch_housekeeping_exempt_branches(self, value: str) -> str:
         return validate_regex(value, "Exempt branches")
 
+    def validate_internal_components(self, value: str) -> str:
+        for pattern in value.splitlines():
+            if pattern.strip():
+                validate_regex(pattern.strip(), "Internal components")
+        return value
+
     def validate_observation_title_notification_status_list(self, value: list[str]) -> list[str]:
         if not isinstance(value, list):
             raise ValidationError("Status list must be a list of strings")

@@ -4,6 +4,7 @@ from django.core.management import call_command
 from rest_framework.test import APIClient
 
 from application.access_control.models import User
+from application.audit_trail.models import Instance_Audit_Event
 from application.licenses.models import License, License_Component, License_Group
 from unittests.base_test_case import BaseTestCase
 
@@ -121,4 +122,33 @@ class TestLicenseNames(BaseTestCase):
         self.assertEqual(
             [{"id": self.license.pk, "spdx_id": "Test-Name-1", "spdx_id_name": "Test-Name-1 / Test Name 1"}],
             response.data["results"],
+        )
+
+
+class TestLicenseGroupRemoveLicense(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create(username="test_remove_license@example.com", is_superuser=True)
+        self.member = License.objects.create(spdx_id="Test-Remove-1", name="Test Remove 1")
+        self.non_member = License.objects.create(spdx_id="Test-Remove-2", name="Test Remove 2")
+        self.license_group = License_Group.objects.create(name="Test remove group")
+        self.license_group.licenses.add(self.member)
+        Instance_Audit_Event.objects.all().delete()
+
+    @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
+    def test_remove_license_records_only_real_removal(self, mock_authenticate):
+        mock_authenticate.return_value = self.user, None
+        url = f"/api/license_groups/{self.license_group.pk}/remove_license/"
+
+        response = APIClient().post(url, {"license": self.non_member.pk}, format="json")
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Instance_Audit_Event.objects.exists())
+
+        response = APIClient().post(url, {"license": self.member.pk}, format="json")
+
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(
+            [{"licenses": {"removed": ["Test-Remove-1"]}}],
+            list(Instance_Audit_Event.objects.values_list("changes", flat=True)),
         )

@@ -41,6 +41,12 @@ class VulnerabilityCheckFilter(FilterSet):
             ("last_import_observations_new", "last_import_observations_new"),
             ("last_import_observations_updated", "last_import_observations_updated"),
             ("last_import_observations_resolved", "last_import_observations_resolved"),
+            ("last_import_licenses_new", "last_import_licenses_new"),
+            ("last_import_licenses_updated", "last_import_licenses_updated"),
+            ("last_import_licenses_deleted", "last_import_licenses_deleted"),
+            ("last_import_crypto_assets_new", "last_import_crypto_assets_new"),
+            ("last_import_crypto_assets_updated", "last_import_crypto_assets_updated"),
+            ("last_import_crypto_assets_deleted", "last_import_crypto_assets_deleted"),
         ),
     )
 

@@ -1,6 +1,10 @@
+from json import dumps
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
 import requests
+from django.test import override_settings
 
 from application.licenses.models import License
 from application.licenses.services.license_scancode import (
@@ -138,6 +142,28 @@ class TestEnrichLicensesFromScancode(BaseTestCase):
         self.session.get.return_value.json.side_effect = ValueError("invalid JSON")
 
         result = enrich_licenses_from_scancode([_entry("test-1", "Test-ScanCode-1")])
+
+        self.assertIn("licenses enriched: 0, cleared: 0, failed: 1", result)
+
+    def test_offline(self):
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "scancode-licensedb").mkdir()
+            Path(directory, "scancode-licensedb", "test-1.json").write_text(dumps(DETAILS["test-1"]), encoding="utf-8")
+
+            result = enrich_licenses_from_scancode(
+                [_entry("test-1", "Test-ScanCode-1"), _entry("test-missing", "Test-ScanCode-2")]
+            )
+
+        self.assertIn("licenses enriched: 1, cleared: 0, failed: 1", result)
+        self.session.get.assert_not_called()
+        self.license_1.refresh_from_db()
+        self.assertEqual("Owner 1", self.license_1.scancode_owner)
+
+    def test_offline_outside_of_directory_counts_as_failed(self):
+        entry = _entry("test-1", "Test-ScanCode-1")
+        entry["json"] = "../../test-1.json"
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            result = enrich_licenses_from_scancode([entry])
 
         self.assertIn("licenses enriched: 0, cleared: 0, failed: 1", result)
 

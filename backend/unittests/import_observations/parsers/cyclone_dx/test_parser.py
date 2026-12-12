@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+from json import loads
 from os import path
 from unittest import TestCase
 
@@ -469,3 +471,210 @@ b:1.0.0 --> a:1.0.0"""
             self.assertEqual("", license_components[1].component_cyclonedx_bom_link)
             self.assertEqual("", license_components[1].component_dependencies)
             self.assertEqual(["BSD-3-Clause"], license_components[1].unsaved_declared_licenses)
+
+    def test_cbom_license_components(self):
+        with open(path.dirname(__file__) + "/files/cbom.json") as testfile:
+            _, parser_instance, data = detect_parser(testfile)
+            license_components, _ = parser_instance.get_license_components(data)
+
+            self.assertEqual(
+                ["/out/image.tar", "alpine-baselayout-data"],
+                [license_component.component_name for license_component in license_components],
+            )
+
+    def test_cbom_crypto_assets(self):
+        with open(path.dirname(__file__) + "/files/cbom.json") as testfile:
+            _, parser_instance, data = detect_parser(testfile)
+            crypto_assets = parser_instance.get_crypto_assets(data)
+
+            self.assertEqual(9, len(crypto_assets))
+
+            algorithm = crypto_assets[2]
+            self.assertEqual("RSA-2048", algorithm.name)
+            self.assertEqual("algorithm", algorithm.asset_type)
+            self.assertEqual("", algorithm.algorithm)
+            self.assertEqual("unknown", algorithm.primitive)
+            self.assertEqual("", algorithm.algorithm_family)
+            self.assertEqual(0, algorithm.nist_quantum_security_level)
+            self.assertEqual("", algorithm.material_type)
+            self.assertIsNone(algorithm.key_size)
+            self.assertIsNone(algorithm.not_valid_after)
+            self.assertEqual(
+                "etc/ssl/certs/ca-certificates.crt\nopt/certs/rsa2048.crt\nopt/certs/rsa2048.key", algorithm.locations
+            )
+            self.assertEqual(
+                "2048", loads(algorithm.crypto_properties)["algorithmProperties"]["parameterSetIdentifier"]
+            )
+
+            # Two different keys with the same name stay apart
+            public_key_1 = crypto_assets[4]
+            public_key_2 = crypto_assets[5]
+            self.assertEqual("RSA-4096 public key", public_key_1.name)
+            self.assertEqual("RSA-4096 public key", public_key_2.name)
+            self.assertNotEqual(public_key_1.crypto_properties, public_key_2.crypto_properties)
+            self.assertEqual("related-crypto-material", public_key_1.asset_type)
+            self.assertEqual("public-key", public_key_1.material_type)
+            self.assertEqual("", public_key_1.primitive)
+            # Inherited from the algorithm
+            self.assertEqual(0, public_key_1.nist_quantum_security_level)
+            self.assertEqual("RSA-4096", public_key_1.algorithm)
+            self.assertEqual(4096, public_key_1.key_size)
+            self.assertEqual([crypto_assets[3]], public_key_1.unsaved_related_assets)
+            self.assertEqual([], algorithm.unsaved_related_assets)
+
+            certificate = crypto_assets[7]
+            self.assertEqual("DigiCert TLS ECC P384 Root G5", certificate.name)
+            self.assertEqual("certificate", certificate.asset_type)
+            self.assertEqual("ECDSA-SHA-384", certificate.algorithm)
+            self.assertEqual(0, certificate.nist_quantum_security_level)
+            self.assertEqual("", certificate.material_type)
+            signature_algorithm = crypto_assets[1]
+            self.assertEqual("signature", signature_algorithm.primitive)
+            self.assertEqual("ECDSA", signature_algorithm.algorithm_family)
+            self.assertEqual(datetime(2046, 1, 14, 23, 59, 59, tzinfo=timezone.utc), certificate.not_valid_after)
+            # The reference that is not in the BOM is skipped
+            self.assertEqual(
+                ["ECDSA-SHA-384", "EC-P-384 public key"],
+                [related_asset.name for related_asset in certificate.unsaved_related_assets],
+            )
+            self.assertEqual(
+                ["EC-P-384"], [related_asset.name for related_asset in crypto_assets[6].unsaved_related_assets]
+            )
+
+            # CycloneDX 1.6 references the algorithm with algorithmRef
+            private_key = crypto_assets[8]
+            self.assertEqual("RSA-2048 private key", private_key.name)
+            self.assertEqual("RSA-2048", private_key.algorithm)
+            self.assertEqual("private-key", private_key.material_type)
+            self.assertEqual(2048, private_key.key_size)
+            self.assertEqual("opt/certs/rsa2048.key", private_key.locations)
+            self.assertEqual([crypto_assets[2]], private_key.unsaved_related_assets)
+
+    def test_get_crypto_refs_spec_1_6(self):
+        crypto_properties = {
+            "certificateProperties": {"signatureAlgorithmRef": "sig", "subjectPublicKeyRef": "key"},
+            "protocolProperties": {
+                "cryptoRefArray": ["suite", "sig"],
+                "cipherSuites": [{"algorithms": ["aes"]}],
+            },
+        }
+
+        self.assertEqual(["sig", "key", "suite", "aes"], CycloneDXParser()._get_crypto_refs(crypto_properties))
+
+    def test_get_crypto_refs_ikev2_and_secured_by_spec_1_6(self):
+        crypto_properties = {
+            "relatedCryptoMaterialProperties": {"securedBy": {"mechanism": "Software", "algorithmRef": "wrap"}},
+            "protocolProperties": {"ikev2TransformTypes": {"encr": ["aes"], "ke": ["ecdh", "aes"], "esn": True}},
+        }
+
+        self.assertEqual(["wrap", "aes", "ecdh"], CycloneDXParser()._get_crypto_refs(crypto_properties))
+
+    def test_get_crypto_refs_ikev2_spec_1_7(self):
+        crypto_properties = {
+            "protocolProperties": {
+                "ikev2TransformTypes": {
+                    "encr": [{"name": "ENCR_AES_GCM_16", "keyLength": 128, "algorithm": "aes"}],
+                    "prf": [{"name": "PRF_HMAC_SHA2_256"}],
+                    "auth": [{"name": "ECDSA", "algorithm": "ecdsa"}],
+                }
+            },
+        }
+
+        self.assertEqual(["aes", "ecdsa"], CycloneDXParser()._get_crypto_refs(crypto_properties))
+
+    def test_crypto_assets_key_value_expiration_algorithm(self):
+        key_properties = {
+            "assetType": "related-crypto-material",
+            "relatedCryptoMaterialProperties": {
+                "type": "secret-key",
+                "value": "secret",
+                "expirationDate": "2030-01-01T00:00:00Z",
+                # type is free text, the asset type of the referenced asset decides
+                "relatedCryptographicAssets": [
+                    {"type": "wrapping", "ref": "other-key"},
+                    {"type": "cipher", "ref": "aes"},
+                ],
+            },
+        }
+        data = {
+            "components": [
+                {"type": "cryptographic-asset", "bom-ref": "key", "name": "key", "cryptoProperties": key_properties},
+                {
+                    "type": "cryptographic-asset",
+                    "bom-ref": "other-key",
+                    "name": "other key",
+                    "cryptoProperties": {"assetType": "related-crypto-material"},
+                },
+                {
+                    "type": "cryptographic-asset",
+                    "bom-ref": "aes",
+                    "name": "AES-256-GCM",
+                    "cryptoProperties": {
+                        "assetType": "algorithm",
+                        "algorithmProperties": {"nistQuantumSecurityLevel": 0},
+                    },
+                },
+                {
+                    "type": "cryptographic-asset",
+                    "bom-ref": "ml-kem",
+                    "name": "ML-KEM-768",
+                    "cryptoProperties": {
+                        "assetType": "algorithm",
+                        "algorithmProperties": {
+                            "primitive": "kem",
+                            "algorithmFamily": "ML-KEM",
+                            "nistQuantumSecurityLevel": 3,
+                        },
+                    },
+                },
+                {
+                    "type": "cryptographic-asset",
+                    "bom-ref": "ml-kem-key",
+                    "name": "ML-KEM-768 public key",
+                    "cryptoProperties": {
+                        "assetType": "related-crypto-material",
+                        "relatedCryptoMaterialProperties": {"type": "public-key", "algorithmRef": "ml-kem"},
+                    },
+                },
+            ]
+        }
+
+        crypto_assets = CycloneDXParser().get_crypto_assets(data)
+        key = crypto_assets[0]
+
+        self.assertNotIn("value", loads(key.crypto_properties)["relatedCryptoMaterialProperties"])
+        self.assertEqual(
+            "secret", data["components"][0]["cryptoProperties"]["relatedCryptoMaterialProperties"]["value"]
+        )
+        self.assertEqual(datetime(2030, 1, 1, tzinfo=timezone.utc), key.not_valid_after)
+        self.assertEqual("AES-256-GCM", key.algorithm)
+        self.assertEqual("secret-key", key.material_type)
+        self.assertEqual(0, key.nist_quantum_security_level)
+
+        self.assertEqual("kem", crypto_assets[3].primitive)
+        self.assertEqual("ML-KEM", crypto_assets[3].algorithm_family)
+        self.assertEqual(3, crypto_assets[3].nist_quantum_security_level)
+        self.assertEqual(3, crypto_assets[4].nist_quantum_security_level)
+        self.assertIsNone(crypto_assets[1].nist_quantum_security_level)
+
+    def test_nist_quantum_security_level(self):
+        parser = CycloneDXParser()
+
+        def level(value):
+            return parser._get_nist_quantum_security_level(
+                {"cryptoProperties": {"algorithmProperties": {"nistQuantumSecurityLevel": value}}}
+            )
+
+        self.assertEqual(0, level(0))
+        self.assertEqual(6, level(6))
+        self.assertIsNone(level(7))
+        self.assertIsNone(level("1"))
+        self.assertIsNone(level(True))
+        self.assertIsNone(parser._get_nist_quantum_security_level({}))
+
+    def test_crypto_datetime(self):
+        parser = CycloneDXParser()
+        self.assertEqual(datetime(2030, 1, 1, tzinfo=timezone.utc), parser._get_datetime_or_none("2030-01-01T00:00:00"))
+        self.assertIsNone(parser._get_datetime_or_none("not a date"))
+        self.assertIsNone(parser._get_datetime_or_none(20300101))
+        self.assertIsNone(parser._get_datetime_or_none(None))

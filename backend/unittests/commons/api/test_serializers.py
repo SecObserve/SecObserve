@@ -195,6 +195,23 @@ class TestSettingsSerializer(BaseTestCase):
         self.assertFalse(serializer.is_valid())
         self.assertIn("not a valid regular expression", str(serializer.errors["branch_housekeeping_exempt_branches"]))
 
+    def test_internal_components(self):
+        serializer = SettingsSerializer(
+            Settings(),
+            data={"internal_components": "pkg:npm/%40myscope/\n\npkg:maven/com\\.mycompany\\."},
+            partial=True,
+        )
+
+        self.assertTrue(serializer.is_valid())
+
+    def test_invalid_internal_components(self):
+        serializer = SettingsSerializer(
+            Settings(), data={"internal_components": "pkg:npm/%40myscope/\npkg:maven/(com"}, partial=True
+        )
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("not a valid regular expression", str(serializer.errors["internal_components"]))
+
     @patch.dict("os.environ", {"OIDC_LOGIN_ALLOWED_GROUPS": "group_1,group_2"})
     def test_oidc_login_allowed_groups_from_environment(self):
         serializer = SettingsSerializer(Settings(), data={"oidc_login_allowed_groups": "other"}, partial=True)

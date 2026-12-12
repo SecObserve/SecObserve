@@ -20,6 +20,7 @@ The VulnerableCode parameters are configured in the `Features` section of the [S
 - **Enable [automatic VulnerableCode scanning](#automatic-scan)**
 - **VulnerableCode base URL:** The URL of the VulnerableCode instance without a trailing path, see [VulnerableCode instances](#vulnerablecode-instances). SecObserve doesn't follow redirects from VulnerableCode, so this has to be the final URL, e.g. with `https` if the instance redirects `http` to `https`.
 - **VulnerableCode API key:** Optional, it is only needed if the VulnerableCode instance requires authentication for its API.
+- **Internal components:** Regular expressions for PURLs of components that are not sent to VulnerableCode and OSV, see [Internal components](osv_scan.md#internal-components).
 
 ## VulnerableCode instances
 

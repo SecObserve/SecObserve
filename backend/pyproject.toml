@@ -1,6 +1,6 @@
 [project]
 name = "SecObserve"
-version = "1.69.0"
+version = "1.70.0"
 description = "SecObserve is an open source vulnerability management system for software development and cloud environments."
 license = "BSD-3-Clause"
 authors = [{ name = "Stefan Fleckenstein" }]
@@ -57,7 +57,7 @@ pyyaml = "6.0.4"  # https://github.com/yaml/pyyaml
 # ------------------------------------------------------------------------------
 packageurl-python = "0.17.6"  # https://github.com/package-url/packageurl-python
 cvss = "3.6"  # https://github.com/RedHatProductSecurity/cvss
-semver = "3.2.0"  # https://github.com/python-semver/python-semver
+semver = "3.2.1"  # https://github.com/python-semver/python-semver
 license-expression = "30.4.4"  # https://github.com/aboutcode-org/license-expression
 
 # Task queue
@@ -99,13 +99,13 @@ django-coverage-plugin = { version = "3.2.2", optional = true }  # https://githu
 flake8 = { version = "7.5.0", optional = true }  # https://github.com/PyCQA/flake8
 flake8-isort = { version = "7.1.0", optional = true }  # https://github.com/gforcada/flake8-isort
 Flake8-pyproject = { version = "1.2.4", optional = true }  # https://github.com/john-hen/Flake8-pyproject
-black = { version = "26.10.1", optional = true }  # https://github.com/psf/black
+black = { version = "26.12.0", optional = true }  # https://github.com/psf/black
 pylint = { version = "4.1.5", optional = true }  # https://github.com/pylint-dev/pylint
 pylint-django = { version = "2.8.0", optional = true }  # https://github.com/PyCQA/pylint-django
 mypy = { version = "2.4.1", optional = true }  # https://github.com/python/mypy
-django-stubs = { version = "6.1.2", optional = true }  # https://github.com/typeddjango/django-stubs
+django-stubs = { version = "6.1.3", optional = true }  # https://github.com/typeddjango/django-stubs
 djangorestframework-stubs = { version = "3.18.2", extras = ["requests"], optional = true }  # https://github.com/typeddjango/djangorestframework-stubs
-types-PyMySQL = { version = "1.2.4.20261122", optional = true }  # https://github.com/python/typeshed
+types-PyMySQL = { version = "1.2.4.20261204", optional = true }  # https://github.com/python/typeshed
 import-linter = { version = "2.17", optional = true }  # https://github.com/seddonym/import-linter
 
 [tool.poetry.extras]
@@ -192,7 +192,7 @@ layers = [
     "application.background_tasks : application.scancodeio",
     "application.import_observations",
     "application.vex | application.epss | application.metrics | application.reports",
-    "application.core : application.audit_trail : application.issue_tracker : application.licenses : application.notifications : application.rules",
+    "application.core : application.audit_trail : application.issue_tracker : application.licenses : application.crypto_assets : application.notifications : application.rules",
     "application.access_control : application.authorization",
     "application.commons",
 ]
@@ -205,6 +205,8 @@ ignore_imports = [
     "application.authorization.services.authorization -> application.*.models",
     "application.authorization.services.authorization -> application.core.queries.product_member",
     "application.authorization.services.authorization -> application.core.services.assessment_approver",
+    "application.access_control.api.serializers -> application.core.services.product_invitation",
+    "application.access_control.services.oidc_authentication -> application.core.services.product_invitation",
     "application.commons.api.serializers -> application.core.types",
     "application.commons.models -> application.*.types",
     "application.core.api.serializers_observation -> application.import_observations.types",
@@ -233,6 +235,7 @@ containers = [
     "application.background_tasks",
     "application.commons",
     "application.core",
+    "application.crypto_assets",
     "application.epss",
     "application.import_observations",
     "application.issue_tracker",
@@ -248,6 +251,7 @@ ignore_imports = [
     "application.access_control.queries.api_token -> application.access_control.services.current_user",
     "application.access_control.queries.authorization_group_member -> application.access_control.services.current_user",
     "application.access_control.queries.authorization_group -> application.access_control.services.current_user",
+    "application.access_control.queries.instance_permission -> application.access_control.services.current_user",
     "application.access_control.queries.user -> application.access_control.services.current_user",
     "application.access_control.queries.user -> application.core.queries.product_member",
     "application.commons.models -> application.commons.services.request_cache",

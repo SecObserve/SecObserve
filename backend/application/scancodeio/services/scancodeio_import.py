@@ -75,7 +75,8 @@ def _process_scancodeio_import(scancodeio_project_id: int) -> None:
         if scancodeio_project:
             new, updated, deleted = import_scancodeio_results(scancodeio_project)
             message = (
-                f"Product '{scancodeio_project.product.name}', project '{scancodeio_project.project_name}': "
+                # No product or project name: users with an instance permission see the tasks of all products
+                f"ScanCode.io project {scancodeio_project_id}: "
                 f"{new} license components new, {updated} updated, {deleted} deleted"
             )
         else:

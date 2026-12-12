@@ -54,6 +54,20 @@ For Red Hat, SUSE and openSUSE only the beginning of the version needs to be set
 TuxCare provides extended support for Linux distributions that have reached their end of life. Its packages are only found if the version contains the original distribution and its release, e.g. `CentOS:7`, `CentOS-Stream:8`, `AlmaLinux:9.2`, `OracleLinux:7`, `RHEL:8`, `Debian:10` or `Ubuntu:20.04`.
 
 
+## Internal components
+
+Components that are developed internally and published only in a private registry can't have public advisories. Sending their names to OSV doesn't find anything, but reveals internal package names, which are the starting point of a dependency confusion attack.
+
+Internal components are configured in the `Features` section of the [Settings](../getting_started/configuration.md#administration-in-secobserve) as a list of regular expressions, one per line. Components whose PURL matches one of them are neither sent to OSV nor to [VulnerableCode](vulnerablecode_scan.md), but they are still imported and shown with their licenses. Observations that earlier scans found for them are resolved with the next scan.
+
+Each regular expression is matched from the beginning of the PURL and is case-insensitive. Special characters in PURLs are percent-encoded, e.g. the `@` of an npm scope is `%40`. Examples:
+
+```
+pkg:npm/%40myscope/
+pkg:maven/com\.mycompany\.
+pkg:pypi/mycompany-
+```
+
 ## Manual scan
 
 If both preconditions are met, the OSV scan can be started manually from the `Import` menu. If a branch is selected, the scan will be performed on the components of the branch. If no branch is selected, the scan will be performed on the components of all branches and components without a branch.

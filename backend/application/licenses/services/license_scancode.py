@@ -1,8 +1,10 @@
 import logging
+from json import loads
 from typing import Any
 
 import requests
 
+from application.commons.services.offline_data import get_offline_data_path
 from application.licenses.models import License
 
 logger = logging.getLogger("secobserve.licenses")
@@ -32,7 +34,7 @@ def enrich_licenses_from_scancode(index: list[dict[str, Any]]) -> str:
             handled_spdx_ids.update(spdx_license.spdx_id for spdx_license in matched_licenses)
             try:
                 details = _get_details(session, entry)
-            except (requests.RequestException, ValueError) as e:
+            except (requests.RequestException, OSError, ValueError) as e:
                 logger.warning("Cannot get ScanCode LicenseDB details for %s: %s", entry.get("license_key"), str(e))
                 licenses_failed += 1
                 continue
@@ -84,9 +86,13 @@ def _match_licenses(
 
 def _get_details(session: requests.Session, entry: dict[str, Any]) -> dict[str, Any]:
     filename = entry.get("json") or f"{entry['license_key']}.json"
-    response = session.get(f"{SCANCODE_LICENSEDB_URL}/{filename}", timeout=60)
-    response.raise_for_status()
-    details = response.json()
+    path = get_offline_data_path(f"scancode-licensedb/{filename}")
+    if path:
+        details = loads(path.read_bytes())
+    else:
+        response = session.get(f"{SCANCODE_LICENSEDB_URL}/{filename}", timeout=60)
+        response.raise_for_status()
+        details = response.json()
     if not isinstance(details, dict):
         raise ValueError("Details are not a JSON object")
     return details

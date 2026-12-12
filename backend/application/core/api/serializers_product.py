@@ -65,10 +65,14 @@ from application.core.services.security_gate import (
     SECURITY_GATE_FIELDS,
 )
 from application.core.types import Assessment_Status, Status
+from application.crypto_assets.models import Crypto_Asset
 from application.import_observations.models import Api_Configuration
 from application.issue_tracker.types import Issue_Tracker
 from application.licenses.models import License_Component, License_Policy
 from application.licenses.queries.license_policy import get_license_policies
+from application.notifications.services.send_notifications_product_member import (
+    send_member_added_notification,
+)
 from application.rules.models import Rule
 from application.rules.types import Rule_Status
 
@@ -486,6 +490,7 @@ class ProductSerializer(ProductListSerializer):  # pylint: disable=too-many-publ
     product_group_new_observations_in_review = SerializerMethodField()
     has_branches = SerializerMethodField()
     has_licenses = SerializerMethodField()
+    has_crypto_assets = SerializerMethodField()
     product_group_license_policy = SerializerMethodField()
     has_api_configurations = SerializerMethodField()
     has_branch_osv_linux_distribution = SerializerMethodField()
@@ -565,6 +570,9 @@ class ProductSerializer(ProductListSerializer):  # pylint: disable=too-many-publ
 
     def get_has_licenses(self, obj: Product) -> bool:
         return License_Component.objects.filter(product=obj).exists()
+
+    def get_has_crypto_assets(self, obj: Product) -> bool:
+        return Crypto_Asset.objects.filter(product=obj).exists()
 
     def get_product_group_license_policy(self, obj: Product) -> Optional[int]:
         if not obj.product_group or not obj.product_group.license_policy:
@@ -804,6 +812,11 @@ class ProductMemberSerializer(ModelSerializer):
                 raise ValidationError("You are not permitted to change the Owner role")
 
         return attrs
+
+    def create(self, validated_data: dict) -> Product_Member:
+        product_member = super().create(validated_data)
+        send_member_added_notification(product_member.user, product_member.product, Roles(product_member.role))
+        return product_member
 
 
 class ProductAuthorizationGroupMemberSerializer(ModelSerializer):

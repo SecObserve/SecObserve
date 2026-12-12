@@ -3,15 +3,17 @@ import SecurityIcon from "@mui/icons-material/Security";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { Badge, MenuList } from "@mui/material";
 import { useEffect, useState } from "react";
-import { DashboardMenuItem, MenuItemLink, MenuProps, useSidebarState } from "react-admin";
+import { DashboardMenuItem, MenuItemLink, MenuProps, useGetList, useSidebarState } from "react-admin";
 
 import administration from "../../access_control/access_control_administration";
+import { PERMISSION_BACKGROUND_TASK_VIEW, PERMISSION_VEX_DOCUMENT_VIEW } from "../../access_control/types";
 import audit_trail from "../../audit_trail";
 import background_tasks_administration from "../../background_tasks/background_tasks_administration";
 import components from "../../core/components";
 import observations from "../../core/observations";
 import product_groups from "../../core/product_groups";
 import products from "../../core/products";
+import crypto_assets from "../../crypto_assets";
 import parsers from "../../import_observations/parsers";
 import licenses from "../../licenses/licenses";
 import notifications from "../../notifications/notifications";
@@ -30,8 +32,10 @@ import vex_documents from "../../vex/vex_documents";
 import { IntervalHooks } from "../IntervalHooks";
 import {
     feature_audit_trail,
+    feature_crypto_assets,
     feature_license_management,
     feature_vex_enabled,
+    has_instance_permission,
     is_superuser,
     useSettingsSnapshot,
 } from "../functions";
@@ -47,6 +51,13 @@ const Menu = ({ dense = false }: MenuProps) => {
     const handleToggle = (menu: MenuName) => {
         setState((state) => ({ ...state, [menu]: !state[menu] })); // eslint-disable-line security/detect-object-injection
     };
+
+    // Only the assets the user is allowed to see are counted
+    const { total: cryptoAssetsTotal } = useGetList(
+        "crypto_assets",
+        { pagination: { page: 1, perPage: 1 }, sort: { field: "name", order: "ASC" } },
+        { enabled: feature_crypto_assets() }
+    );
 
     IntervalHooks.useDispatch(
         () => {
@@ -101,6 +112,15 @@ const Menu = ({ dense = false }: MenuProps) => {
                 leftIcon={<components.icon />}
                 dense={dense}
             />
+            {feature_crypto_assets() && Boolean(cryptoAssetsTotal) && (
+                <MenuItemLink
+                    to="/crypto_assets"
+                    state={{ _scrollToTop: true }}
+                    primaryText="Crypto Assets"
+                    leftIcon={<crypto_assets.icon />}
+                    dense={dense}
+                />
+            )}
             <MenuItemLink
                 to="/reviews"
                 state={{ _scrollToTop: true }}
@@ -155,7 +175,7 @@ const Menu = ({ dense = false }: MenuProps) => {
                         leftIcon={<openvex.icon />}
                         dense={dense}
                     />
-                    {is_superuser() && (
+                    {has_instance_permission(PERMISSION_VEX_DOCUMENT_VIEW) && (
                         <MenuItemLink
                             to="/vex/vex_documents"
                             state={{ _scrollToTop: true }}
@@ -198,7 +218,7 @@ const Menu = ({ dense = false }: MenuProps) => {
                         dense={dense}
                     />
                 )}
-                {is_superuser() && (
+                {has_instance_permission(PERMISSION_BACKGROUND_TASK_VIEW) && (
                     <MenuItemLink
                         to="/background_tasks/statistics"
                         state={{ _scrollToTop: true }}
@@ -209,7 +229,7 @@ const Menu = ({ dense = false }: MenuProps) => {
                 )}
                 {is_superuser() && feature_audit_trail() && (
                     <MenuItemLink
-                        to="/product_audit_events"
+                        to="/audit_events"
                         state={{ _scrollToTop: true }}
                         primaryText="Audit Trail"
                         leftIcon={<audit_trail.icon />}

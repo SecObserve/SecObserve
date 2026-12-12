@@ -44,12 +44,16 @@ import audit_trail from "../../audit_trail";
 import ProductAuditEventEmbeddedList from "../../audit_trail/ProductAuditEventEmbeddedList";
 import {
     feature_audit_trail,
+    feature_crypto_assets,
+    feature_email_invitations,
     feature_license_management,
     feature_scancodeio_integration,
 } from "../../commons/functions";
 import TabsWithSubMenu from "../../commons/layout/TabsWithSubMenu";
 import { useStyles } from "../../commons/layout/themes";
 import observations from "../../core/observations";
+import crypto_assets from "../../crypto_assets";
+import CryptoAssetEmbeddedList from "../../crypto_assets/CryptoAssetEmbeddedList";
 import ApiConfigurationCreate from "../../import_observations/api_configurations/ApiConfigurationCreate";
 import ApiConfigurationEmbeddedList from "../../import_observations/api_configurations/ApiConfigurationEmbeddedList";
 import ImportMenu from "../../import_observations/import/ImportMenu";
@@ -77,6 +81,8 @@ import ObservationCreate from "../observations/ObservationCreate";
 import ObservationsEmbeddedList from "../observations/ObservationEmbeddedList";
 import ProductAuthorizationGroupMemberAdd from "../product_authorization_group_members/ProductAuthorizationGroupMemberAdd";
 import ProductAuthorizationGroupMemberEmbeddedList from "../product_authorization_group_members/ProductAuthorizationGroupMemberEmbeddedList";
+import ProductInvitationAdd from "../product_members/ProductInvitationAdd";
+import ProductInvitationEmbeddedList from "../product_members/ProductInvitationEmbeddedList";
 import ProductMemberAdd from "../product_members/ProductMemberAdd";
 import ProductMemberEmbeddedList from "../product_members/ProductMemberEmbeddedList";
 import ServiceCreate from "../services/ServiceCreate";
@@ -266,6 +272,11 @@ const ProductShow = () => {
                                         <ProductShowLicenseComponents product={product} />
                                     </Tab>
                                 )}
+                                {feature_crypto_assets() && product.has_crypto_assets && (
+                                    <Tab label="Crypto Assets" path="crypto_assets" icon={<crypto_assets.icon />}>
+                                        <CryptoAssetEmbeddedList product={product} />
+                                    </Tab>
+                                )}
                                 <Tab label="Settings" path="settings" icon={<SettingsIcon />}>
                                     {/* Keyed, so that the sections start closed again for the next product. */}
                                     <ProductShowProduct key={product.id} product={product} />
@@ -307,6 +318,15 @@ const ProductShow = () => {
                                         <ProductMemberAdd id={product.id} />
                                     )}
                                     <ProductMemberEmbeddedList product={product} />
+                                    {feature_email_invitations() &&
+                                        product?.permissions?.includes(PERMISSION_PRODUCT_MEMBER_CREATE) && (
+                                            <Fragment>
+                                                <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
+                                                <Typography variant="h6">Invitations</Typography>
+                                                <ProductInvitationAdd id={product.id} />
+                                                <ProductInvitationEmbeddedList product={product} />
+                                            </Fragment>
+                                        )}
 
                                     <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
                                     <Typography variant="h6">Authorization group members</Typography>

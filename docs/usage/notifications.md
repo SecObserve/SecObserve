@@ -81,7 +81,7 @@ Unlike the shared notifications, which are configured by an administrator or a p
 
 A channel can only be activated when its email address or webhook URL is set, and a notification is sent to every channel that is active. If a webhook of a user is the same as the shared webhook of the product, the notification is sent only once. The `>> Test` button next to a webhook sends a test notification, to check the webhook before relying on it.
 
-For users that log in via [OIDC](../integrations/oidc_authentication.md) the email address is read-only, because it is provided by the identity provider and would be overwritten with the next login; an administrator can set it for them if the identity provider does not provide an email address.
+Users cannot change their email address themselves, it is read-only in their settings. It is set by an administrator or, for users that log in via [OIDC](../integrations/oidc_authentication.md), provided by the identity provider. An administrator can set it for OIDC users if the identity provider does not provide an email address.
 
 ### The settings
 
@@ -94,8 +94,12 @@ For users that log in via [OIDC](../integrations/oidc_authentication.md) the ema
 | **Assessment approval receipt** | An assessment has been approved or rejected | Only the author of the assessment is notified |
 | **Product rule to be reviewed** | A product [rule](rule_engine.md) has been created or changed and needs approval | The user needs the permission to approve product rules and is not the author of the rule |
 | **Product rule approval receipt** | A product rule has been approved or rejected | Only the author of the rule is notified |
+| **Added as member** | Someone else has added the user as member to the product or product group | Only sent by email, the email channel of the user has to be active. It can only be set in the default settings, because a product or product group can only be overridden after the user has been added to it. |
+
+Independent of these settings, users get an email when someone adds them as member to a product or product group, if their email channel is active.
 
 All settings are switched off by default, so a user who never changes them is never notified.
+The only exception is **Added as member**: an administrator can switch on `Email all users who are added as members` in the [settings](../getting_started/configuration.md#notifications), then every user with an active email channel gets this email, whatever their own settings are.
 
 ### Where the settings are made
 

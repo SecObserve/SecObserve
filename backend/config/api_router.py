@@ -5,10 +5,14 @@ from application.access_control.api.views import (
     AuthorizationGroupMemberViewSet,
     AuthorizationGroupNameViewSet,
     AuthorizationGroupViewSet,
+    InstancePermissionViewSet,
     UserNameViewSet,
     UserViewSet,
 )
-from application.audit_trail.api.views import ProductAuditEventViewSet
+from application.audit_trail.api.views import (
+    AuditEventViewSet,
+    ProductAuditEventViewSet,
+)
 from application.background_tasks.api.views import PeriodicTaskViewSet
 from application.core.api.views_observation import (
     EvidenceViewSet,
@@ -28,12 +32,14 @@ from application.core.api.views_product import (
     ProductAuthorizationGroupMemberViewSet,
     ProductGroupNameViewSet,
     ProductGroupViewSet,
+    ProductInvitationViewSet,
     ProductMemberViewSet,
     ProductNameViewSet,
     ProductViewSet,
     ServiceNameViewSet,
     ServiceViewSet,
 )
+from application.crypto_assets.api.views import CryptoAssetViewSet
 from application.import_observations.api.views import (
     ApiConfigurationViewSet,
     ParserViewSet,
@@ -84,6 +90,7 @@ router.register("users", UserViewSet, basename="users")
 router.register("user_names", UserNameViewSet, basename="user_names")
 router.register("authorization_groups", AuthorizationGroupViewSet, basename="authorization_groups")
 router.register("authorization_group_names", AuthorizationGroupNameViewSet, basename="authorization_group_names")
+router.register("instance_permissions", InstancePermissionViewSet, basename="instance_permissions")
 router.register(
     "authorization_group_members",
     AuthorizationGroupMemberViewSet,
@@ -96,12 +103,14 @@ router.register("product_names", ProductNameViewSet, basename="product_names")
 router.register("product_groups", ProductGroupViewSet, basename="product_groups")
 router.register("product_group_names", ProductGroupNameViewSet, basename="product_group_names")
 router.register("product_members", ProductMemberViewSet, basename="product_members")
+router.register("product_invitations", ProductInvitationViewSet, basename="product_invitations")
 router.register(
     "product_authorization_group_members",
     ProductAuthorizationGroupMemberViewSet,
     basename="product_authorization_group_members",
 )
 router.register("product_audit_events", ProductAuditEventViewSet, basename="product_audit_events")
+router.register("audit_events", AuditEventViewSet, basename="audit_events")
 router.register("branches", BranchViewSet, basename="branches")
 router.register("branch_names", BranchNameViewSet, basename="branch_names")
 router.register("services", ServiceViewSet, basename="services")
@@ -147,6 +156,8 @@ router.register("vex/cyclonedx_branches", CycloneDXBranchViewSet, basename="cycl
 router.register("vex/vex_counters", VEXCounterViewSet, basename="vex_counters")
 router.register("vex/vex_documents", VEXDocumentViewSet, basename="vex_documents")
 router.register("vex/vex_statements", VEXStatementViewSet, basename="vex_statements")
+
+router.register("crypto_assets", CryptoAssetViewSet, basename="crypto_assets")
 
 router.register("concluded_licenses", ConcludedLicenseViewSet, basename="concluded_licenses")
 router.register("license_components", LicenseComponentViewSet, basename="license_components")

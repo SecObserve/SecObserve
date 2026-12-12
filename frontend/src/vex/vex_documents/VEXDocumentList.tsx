@@ -2,10 +2,11 @@ import { Fragment } from "react";
 import { BulkDeleteButton, Datagrid, List, TextField, TextInput, TopToolbar, WithListContext } from "react-admin";
 
 import vex_documents from ".";
+import { PERMISSION_VEX_DOCUMENT_DELETE, PERMISSION_VEX_DOCUMENT_IMPORT } from "../../access_control/types";
 import { getSettingListSize, getSettingRowsPerPage } from "../../access_control/users/functions";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import { DateField } from "../../commons/custom_fields/DateField";
-import { has_attribute } from "../../commons/functions";
+import { has_attribute, has_instance_permission } from "../../commons/functions";
 import ListHeader from "../../commons/layout/ListHeader";
 import VEXDocumentImport from "./VEXDocumentImport";
 
@@ -15,9 +16,7 @@ const listFilters = [
 ];
 
 const ListActions = () => (
-    <TopToolbar>
-        <VEXDocumentImport />
-    </TopToolbar>
+    <TopToolbar>{has_instance_permission(PERMISSION_VEX_DOCUMENT_IMPORT) && <VEXDocumentImport />}</TopToolbar>
 );
 
 const BulkActionButtons = () => (
@@ -42,7 +41,13 @@ const VEXDocumentList = () => {
             >
                 <WithListContext
                     render={({ data, sort }) => (
-                        <Datagrid size={getSettingListSize()} rowClick="show" bulkActionButtons={<BulkActionButtons />}>
+                        <Datagrid
+                            size={getSettingListSize()}
+                            rowClick="show"
+                            bulkActionButtons={
+                                has_instance_permission(PERMISSION_VEX_DOCUMENT_DELETE) && <BulkActionButtons />
+                            }
+                        >
                             <TextField source="type" />
                             <TextField source="document_id" label="Document ID" />
                             <TextField source="version" />
