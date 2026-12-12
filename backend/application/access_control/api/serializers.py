@@ -472,7 +472,7 @@ class UserSettingsSerializer(ModelSerializer):
         # otherwise a user without an email address could not save any settings at all, because
         # notification_email_active is switched on by default.
         for active_field, value_field, value_name in (
-            ("notification_email_active", "email", "an email address"),
+            ("notification_email_active", "email", "an email address, which has to be set by an administrator"),
             ("notification_ms_teams_active", "notification_ms_teams_webhook", "a webhook"),
             ("notification_slack_active", "notification_slack_webhook", "a webhook"),
         ):

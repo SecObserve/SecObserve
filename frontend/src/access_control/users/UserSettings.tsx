@@ -88,7 +88,6 @@ const UserSettings = () => {
         try {
             setNotifications(
                 await saveSettingNotifications({
-                    email: values.email ?? "",
                     notification_email_active: values.notification_email_active ?? false,
                     notification_ms_teams_webhook: values.notification_ms_teams_webhook ?? "",
                     notification_ms_teams_active: values.notification_ms_teams_active ?? false,

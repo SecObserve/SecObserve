@@ -759,7 +759,9 @@ class TestMySettings(BaseTestCase):
 
         self.assertEqual(400, response.status_code)
         self.assertEqual(
-            "Notification email active: Cannot be activated without an email address", response.data["message"]
+            "Notification email active: Cannot be activated without an email address, "
+            "which has to be set by an administrator",
+            response.data["message"],
         )
         save_mock.assert_not_called()
 
