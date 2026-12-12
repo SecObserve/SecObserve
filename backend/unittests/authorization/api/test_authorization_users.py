@@ -276,21 +276,21 @@ class TestAuthorizationUsers(TestAuthorizationBase):
             )
         )
 
-        # The email address and the channels can be set in the same request as the webhooks
+        # Users cannot set their own email address, so the email channel cannot be activated without one
         post_data = {
             "email": "db_internal_write@example.com",
             "notification_email_active": True,
             "notification_ms_teams_active": True,
             "notification_slack_active": True,
         }
-        expected_data = "{'id': 2, 'username': 'db_internal_write', 'first_name': '', 'last_name': '', 'full_name': 'db_internal_write', 'email': 'db_internal_write@example.com', 'is_active': True, 'is_superuser': False, 'is_external': False, 'is_service_account': False, 'instance_role': None, 'setting_theme': 'dark', 'setting_list_size': 'small', 'setting_package_info_preference': 'ecosyste.ms', 'setting_metrics_timespan': 'Week', 'setting_rows_per_page': 25, 'setting_hidden_observation_columns': '', 'permissions': [<Permissions.Product_Create: 1104>, <Permissions.Product_Group_Create: 1004>], 'oidc_groups_hash': '', 'is_oidc_user': False, 'date_joined': '2022-12-07T20:24:53+01:00', 'has_password': False, 'has_authorization_groups': True, 'has_product_group_members': False, 'has_product_members': True, 'has_api_tokens': False, 'has_instance_permissions': False, 'has_product_notifications': False, 'notification_email_active': True, 'notification_ms_teams_active': True, 'notification_slack_active': True, 'notification_ms_teams_webhook': 'https://example.com/ms_teams', 'notification_slack_webhook': 'https://example.com/slack'}"
+        expected_data = "{'message': 'Notification email active: Cannot be activated without an email address, which has to be set by an administrator'}"
         self._test_api(
             APITest(
                 "db_internal_write",
                 "patch",
                 "/api/users/my_settings/",
                 post_data,
-                200,
+                400,
                 expected_data,
                 no_second_user=True,
             )
@@ -322,7 +322,7 @@ class TestAuthorizationUsers(TestAuthorizationBase):
             "notification_ms_teams_webhook": "",
             "notification_slack_webhook": "",
         }
-        expected_data = "{'id': 2, 'username': 'db_internal_write', 'first_name': '', 'last_name': '', 'full_name': 'db_internal_write', 'email': 'db_internal_write@example.com', 'is_active': True, 'is_superuser': False, 'is_external': False, 'is_service_account': False, 'instance_role': None, 'setting_theme': 'dark', 'setting_list_size': 'small', 'setting_package_info_preference': 'ecosyste.ms', 'setting_metrics_timespan': 'Week', 'setting_rows_per_page': 25, 'setting_hidden_observation_columns': '', 'permissions': [<Permissions.Product_Create: 1104>, <Permissions.Product_Group_Create: 1004>], 'oidc_groups_hash': '', 'is_oidc_user': False, 'date_joined': '2022-12-07T20:24:53+01:00', 'has_password': False, 'has_authorization_groups': True, 'has_product_group_members': False, 'has_product_members': True, 'has_api_tokens': False, 'has_instance_permissions': False, 'has_product_notifications': False, 'notification_email_active': False, 'notification_ms_teams_active': False, 'notification_slack_active': False, 'notification_ms_teams_webhook': '', 'notification_slack_webhook': ''}"
+        expected_data = "{'id': 2, 'username': 'db_internal_write', 'first_name': '', 'last_name': '', 'full_name': 'db_internal_write', 'email': '', 'is_active': True, 'is_superuser': False, 'is_external': False, 'is_service_account': False, 'instance_role': None, 'setting_theme': 'dark', 'setting_list_size': 'small', 'setting_package_info_preference': 'ecosyste.ms', 'setting_metrics_timespan': 'Week', 'setting_rows_per_page': 25, 'setting_hidden_observation_columns': '', 'permissions': [<Permissions.Product_Create: 1104>, <Permissions.Product_Group_Create: 1004>], 'oidc_groups_hash': '', 'is_oidc_user': False, 'date_joined': '2022-12-07T20:24:53+01:00', 'has_password': False, 'has_authorization_groups': True, 'has_product_group_members': False, 'has_product_members': True, 'has_api_tokens': False, 'has_instance_permissions': False, 'has_product_notifications': False, 'notification_email_active': False, 'notification_ms_teams_active': False, 'notification_slack_active': False, 'notification_ms_teams_webhook': '', 'notification_slack_webhook': ''}"
         self._test_api(
             APITest(
                 "db_internal_write",
