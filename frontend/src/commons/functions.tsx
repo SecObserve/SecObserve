@@ -248,15 +248,20 @@ export const humanReadableDate = (date: string | undefined) => {
 
 const settings_subscribers = new Set<() => void>();
 
-export function set_settings_in_local_storage(): Promise<void> {
-    return httpClient(window.__RUNTIME_CONFIG__.API_BASE_URL + "/status/settings/").then((response) => {
-        const settings = JSON.stringify(response.json);
-        if (settings !== localStorage.getItem("settings")) {
-            localStorage.setItem("settings", settings);
+function set_in_local_storage(key: string, path: string): Promise<void> {
+    return httpClient(window.__RUNTIME_CONFIG__.API_BASE_URL + path).then((response) => {
+        const value = JSON.stringify(response.json);
+        if (value !== localStorage.getItem(key)) {
+            localStorage.setItem(key, value);
             settings_subscribers.forEach((subscriber) => subscriber());
         }
     });
 }
+
+export const set_settings_in_local_storage = () => set_in_local_storage("settings", "/status/settings/");
+
+// Picks up instance permissions a superuser has changed since the user signed in
+export const set_user_in_local_storage = () => set_in_local_storage("user", "/users/me/");
 
 function subscribe_to_settings(subscriber: () => void): () => void {
     settings_subscribers.add(subscriber);
@@ -268,9 +273,12 @@ function subscribe_to_settings(subscriber: () => void): () => void {
     };
 }
 
-/** Re-renders a component that stays mounted when the settings change, other components read them when mounting. */
-export function useSettingsSnapshot(): string | null {
-    return useSyncExternalStore(subscribe_to_settings, () => localStorage.getItem("settings"));
+/** Re-renders a component that stays mounted when the settings or the user change, other components read them when mounting. */
+export function useSettingsSnapshot(): string {
+    return useSyncExternalStore(
+        subscribe_to_settings,
+        () => `${localStorage.getItem("settings")}${localStorage.getItem("user")}`
+    );
 }
 
 export const feature_disable_user_login = () => {
@@ -540,6 +548,12 @@ export const remediationsAreEnabledForStatus = (status: string) => {
 export const is_superuser = () => {
     const user = localStorage.getItem("user");
     return user && JSON.parse(user).is_superuser;
+};
+
+// Superusers get all instance permissions from the backend
+export const has_instance_permission = (permission: number) => {
+    const user = localStorage.getItem("user");
+    return !!user && !!JSON.parse(user).permissions?.includes(permission);
 };
 
 export const is_external = () => {

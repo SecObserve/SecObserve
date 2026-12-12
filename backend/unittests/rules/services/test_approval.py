@@ -35,10 +35,11 @@ class TestRuleEngine(BaseTestCase):
             "[ErrorDetail(string='Users cannot approve the rules they created/modified', code='invalid')]",
         )
 
+    @patch("application.rules.services.approval.create_approval_audit_event")
     @patch("application.rules.services.approval.send_product_rule_approval_receipt_notification")
     @patch("application.rules.services.approval.get_current_user")
     @patch("application.rules.models.Rule.save")
-    def test_rule_approval_successful(self, save_mock, get_current_user_mock, receipt_mock):
+    def test_rule_approval_successful(self, save_mock, get_current_user_mock, receipt_mock, _audit_mock):
         get_current_user_mock.return_value = self.user_external
         rule = Rule(
             approval_status=Rule_Status.RULE_STATUS_NEEDS_APPROVAL,
@@ -54,12 +55,13 @@ class TestRuleEngine(BaseTestCase):
         save_mock.assert_called_once()
         receipt_mock.assert_called_once_with(rule)
 
+    @patch("application.rules.services.approval.create_approval_audit_event")
     @patch("application.rules.services.approval.emit_rule_event")
     @patch("application.rules.services.approval.send_product_rule_approval_receipt_notification")
     @patch("application.rules.services.approval.get_current_user")
     @patch("application.rules.models.Rule.save")
     def test_rule_approval_emits_decided_after_the_decision(
-        self, _save_mock, get_current_user_mock, _receipt, emit_mock
+        self, _save_mock, get_current_user_mock, _receipt, emit_mock, _audit_mock
     ):
         get_current_user_mock.return_value = self.user_external
         rule = Rule(approval_status=Rule_Status.RULE_STATUS_NEEDS_APPROVAL, user=self.user_internal)
@@ -98,12 +100,16 @@ class TestRuleEngine(BaseTestCase):
     @patch("application.rules.services.approval.send_product_rule_approval_receipt_notification")
     @patch("application.rules.services.approval.get_current_user")
     @patch("application.rules.models.Rule.save")
-    def test_rule_approval_general_rule_no_audit_event(
+    def test_rule_approval_general_rule_audit_event(
         self, _save_mock, get_current_user_mock, _receipt, _emit, audit_mock
     ):
         get_current_user_mock.return_value = self.user_external
-        rule = Rule(approval_status=Rule_Status.RULE_STATUS_NEEDS_APPROVAL, user=self.user_internal)
+        rule = Rule(
+            pk=6, name="general", approval_status=Rule_Status.RULE_STATUS_NEEDS_APPROVAL, user=self.user_internal
+        )
 
-        rule_approval(rule, Rule_Status.RULE_STATUS_APPROVED, "")
+        rule_approval(rule, Rule_Status.RULE_STATUS_REJECTED, "not ok")
 
-        audit_mock.assert_not_called()
+        audit_mock.assert_called_once_with(
+            None, "General rule", 6, "general", Rule_Status.RULE_STATUS_REJECTED, "not ok"
+        )

@@ -7,6 +7,9 @@ from application.access_control.models import User
 from application.authorization.services.roles_permissions import Roles
 from application.core.models import Product_Invitation, Product_Member
 from application.core.types import Product_Invitation_Status
+from application.notifications.services.product_notification import (
+    get_or_create_template,
+)
 from unittests.authorization.api.test_authorization import (
     APITest,
     TestAuthorizationBase,
@@ -317,6 +320,9 @@ class TestAuthorizationProductInvitations(TestAuthorizationBase):
         user = User.objects.get(username="db_external")
         user.email = "db_external@example.com"
         user.save()
+        template = get_or_create_template(user)
+        template.member_added = True
+        template.save()
         post_data = {"role": 2, "product": 1, "email": "DB_External@example.com"}
         self._test_api(
             APITest(

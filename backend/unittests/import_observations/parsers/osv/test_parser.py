@@ -173,6 +173,60 @@ A stack overflow in the XML.toJSONObject component of hutool-json v5.8.10 and or
         self.assertEqual("OSV (Open Source Vulnerabilities)", scanner)
         self.assertEqual(len(observations), 0)
 
+    def test_cargo_open_range(self):
+        call_command(
+            "loaddata",
+            [
+                "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_cargo.json",
+            ],
+        )
+
+        license_component_cargo = License_Component(
+            product=self.product_1,
+            branch=self.branch_1,
+            component_name="chrono",
+            component_version="0.4.45",
+            component_name_version="chrono:0.4.45",
+            component_purl="pkg:cargo/chrono@0.4.45",
+            component_purl_type="cargo",
+        )
+
+        osv_components = [
+            OSV_Component(
+                license_component=license_component_cargo,
+                vulnerabilities={
+                    OSV_Vulnerability(
+                        id="RUSTSEC-2026-0543",
+                        modified=datetime(2026, 11, 17, 10, 15, 2, 344000, timezone.utc),
+                    ),
+                },
+            ),
+        ]
+
+        parser = OSVParser()
+        observations, scanner = parser.get_observations(osv_components, self.product_1, self.branch_1)
+
+        self.assertEqual("OSV (Open Source Vulnerabilities)", scanner)
+        self.assertEqual(len(observations), 1)
+
+        observation = observations[0]
+        self.assertEqual("RUSTSEC-2026-0543", observation.title)
+        self.assertEqual("RUSTSEC-2026-0543", observation.vulnerability_id)
+        description = """chrono is unmaintained
+
+The chrono crate is unmaintained; all versions are affected.
+
+Recommended alternatives:
+
+- [jiff](https://crates.io/crates/jiff)
+- [time](https://crates.io/crates/time)
+
+**Confidence: High** (Component found in affected ranges)"""
+        self.assertEqual(description, observation.description)
+        self.assertEqual("", observation.recommendation)
+        self.assertEqual("chrono", observation.origin_component_name)
+        self.assertEqual("0.4.45", observation.origin_component_version)
+
     @patch("application.import_observations.parsers.osv.parser.OSVParser._get_linux_package_osv_ecosystem")
     def test_linux_no_distribution(self, mock_get_linux_package_osv_ecosystem):
         mock_get_linux_package_osv_ecosystem.side_effect = self._side_effect_func
@@ -378,6 +432,75 @@ A stack overflow in the XML.toJSONObject component of hutool-json v5.8.10 and or
         self.assertEqual((True, None), parser._is_version_in_ranges(purl, "v2.3.0", affected)[:2])
         self.assertEqual((False, None), parser._is_version_in_ranges(purl, "2.3.1", affected)[:2])
 
+    def test_get_events_open_range(self):
+        affected = {
+            "ranges": [
+                {
+                    "type": "ECOSYSTEM",
+                    "events": [
+                        {"introduced": "1.0.0"},
+                        {"fixed": "1.2.0"},
+                        {"introduced": "2.0.0"},
+                    ],
+                },
+                {"type": "SEMVER", "events": [{"introduced": "0.0.0-0"}]},
+                # GIT ranges cannot be evaluated, an open one is not kept
+                {"type": "GIT", "repo": "https://github.com/example/example", "events": [{"introduced": "0"}]},
+            ]
+        }
+
+        self.assertEqual(
+            [
+                Event("ECOSYSTEM", introduced="1.0.0", fixed="1.2.0"),
+                Event("ECOSYSTEM", introduced="2.0.0"),
+                Event("SEMVER", introduced="0.0.0-0"),
+            ],
+            OSVParser()._get_events(affected),
+        )
+
+    def test_is_version_in_ranges_open_range(self):
+        parser = OSVParser()
+        purl = PackageURL.from_string("pkg:cargo/chrono@0.4.45")
+        affected = {"ranges": [{"type": "SEMVER", "events": [{"introduced": "0.0.0-0"}]}]}
+
+        self.assertEqual((True, None), parser._is_version_in_ranges(purl, "0.4.45", affected)[:2])
+
+    def test_is_version_in_ranges_open_range_after_fixed(self):
+        parser = OSVParser()
+        purl = PackageURL.from_string("pkg:composer/symfony/http-kernel@2.3.0")
+        affected = {
+            "ranges": [
+                {
+                    "type": "ECOSYSTEM",
+                    "events": [
+                        {"introduced": "1.0.0"},
+                        {"fixed": "1.2.0"},
+                        {"introduced": "2.0.0"},
+                    ],
+                }
+            ]
+        }
+
+        self.assertEqual((False, None), parser._is_version_in_ranges(purl, "0.9.0", affected)[:2])
+        self.assertEqual((True, "1.2.0"), parser._is_version_in_ranges(purl, "1.1.0", affected)[:2])
+        self.assertEqual((False, None), parser._is_version_in_ranges(purl, "1.9.0", affected)[:2])
+        self.assertEqual((True, None), parser._is_version_in_ranges(purl, "2.0.0", affected)[:2])
+        self.assertEqual((True, None), parser._is_version_in_ranges(purl, "3.5.0", affected)[:2])
+
+    def test_is_version_in_ranges_open_range_introduced_not_parseable(self):
+        parser = OSVParser()
+        purl = PackageURL.from_string("pkg:pypi/example@1.4.0")
+        affected = {"ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "2.0.0a1"}]}]}
+
+        self.assertEqual((None, None), parser._is_version_in_ranges(purl, "1.4.0", affected)[:2])
+
+    def test_is_version_in_ranges_rpm_open_range(self):
+        parser = OSVParser()
+        purl = PackageURL.from_string("pkg:rpm/azurelinux/glibc@2.38-20.azl3?distro=azurelinux-3.0")
+        affected = {"ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]}
+
+        self.assertTrue(parser._is_version_in_ranges(purl, "2.38-20.azl3", affected)[0])
+
     def test_is_version_in_ranges_rpm_last_affected(self):
         parser = OSVParser()
         purl = PackageURL.from_string("pkg:rpm/azurelinux/glibc@2.38-20.azl3?distro=azurelinux-3.0")
@@ -407,6 +530,28 @@ A stack overflow in the XML.toJSONObject component of hutool-json v5.8.10 and or
 * ECOSYSTEM: Introduced: 1.0 - Fixed: 1.2
 
 * ECOSYSTEM: Introduced: 2.0 - Last affected: 2.3"""
+        self.assertEqual(expected_description, description)
+
+    def test_get_description_events_open_range(self):
+        description = OSVParser()._get_description(
+            {"summary": "summary"},
+            False,
+            None,
+            [
+                Event("ECOSYSTEM", introduced="1.0", fixed="1.2"),
+                Event("ECOSYSTEM", introduced="2.0"),
+            ],
+        )
+
+        expected_description = """summary
+
+**Confidence: Low** (Events could not be evaluated)
+
+**Events:**
+
+* ECOSYSTEM: Introduced: 1.0 - Fixed: 1.2
+
+* ECOSYSTEM: Introduced: 2.0 - Not fixed"""
         self.assertEqual(expected_description, description)
 
     def test_get_affected_ecosystems_packagist(self):
@@ -591,7 +736,7 @@ A stack overflow in the XML.toJSONObject component of hutool-json v5.8.10 and or
     def test_get_linux_package_osv_ecosystem_alpine_2(self):
         parser = OSVParser()
         package_osv_ecosystem = parser._get_linux_package_osv_ecosystem(
-            PackageURL.from_string("pkg:apk/alpine/busybox-binsh@1.67.0-r12?arch=x86_64&distro=3.21.3"),
+            PackageURL.from_string("pkg:apk/alpine/busybox-binsh@1.69.0-r12?arch=x86_64&distro=3.21.3"),
             None,
         )
         self.assertEqual("Alpine:v3.21", package_osv_ecosystem)

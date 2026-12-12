@@ -6,7 +6,9 @@
     "baseBranchPatterns": [
         "dev"
     ],
-    "dependencyDashboard": true,
+    "dependencyDashboard": {
+        "enabled": true
+    },
     "dependencyDashboardApproval": false,
     "labels": [
         "dependencies"

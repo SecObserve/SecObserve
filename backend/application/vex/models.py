@@ -1,5 +1,6 @@
 from typing import Any
 
+from dirtyfields import DirtyFieldsMixin
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import (
     CASCADE,
@@ -25,7 +26,7 @@ from application.vex.types import (
 )
 
 
-class VEX_Counter(Model):
+class VEX_Counter(Model, DirtyFieldsMixin):
     document_id_prefix = CharField(max_length=255)
     year = IntegerField(validators=[MinValueValidator(2000), MaxValueValidator(9999)])
     counter = IntegerField(default=0)

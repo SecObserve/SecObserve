@@ -17,6 +17,10 @@ from rest_framework.request import Request
 
 from application.access_control.models import Authorization_Group, User
 from application.access_control.queries.user import get_user_by_username
+from application.access_control.services.oidc_login_allowed_groups import (
+    OIDCLoginNotAllowed,
+    oidc_login_allowed,
+)
 from application.commons.models import Settings
 from application.core.services.product_invitation import product_invitation_accept
 
@@ -93,6 +97,8 @@ class OIDCAuthentication(BaseAuthentication):
             username = payload.get(os.environ["OIDC_USERNAME"])
             if not username:
                 raise AuthenticationFailed("No username found in JWT")
+            if not oidc_login_allowed(self._get_groups_from_token(payload)):
+                raise OIDCLoginNotAllowed()
             user = get_user_by_username(username)
             if user and user.is_service_account:
                 raise AuthenticationFailed("Service accounts cannot sign in with OpenID Connect")
@@ -226,7 +232,10 @@ class OIDCAuthentication(BaseAuthentication):
     def _synchronize_groups(self, user: User, payload: dict) -> None:
         oidc_groups = self._get_groups_from_token(payload)
         # Memberships that stay are kept, removing and adding them again would reset is_manager
-        groups = Authorization_Group.objects.exclude(oidc_group="").exclude(oidc_group__in=oidc_groups)
+        # Only actual memberships, remove() would record a removal for non-members in the audit trail as well
+        groups = (
+            Authorization_Group.objects.filter(users=user).exclude(oidc_group="").exclude(oidc_group__in=oidc_groups)
+        )
         for group in groups:
             group.users.remove(user)
 

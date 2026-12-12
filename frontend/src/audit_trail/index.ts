@@ -1,8 +1,8 @@
 import HistoryIcon from "@mui/icons-material/History";
 
-import ProductAuditEventList from "./ProductAuditEventList";
+import AuditEventList from "./AuditEventList";
 
 export default {
-    list: ProductAuditEventList,
+    list: AuditEventList,
     icon: HistoryIcon,
 };

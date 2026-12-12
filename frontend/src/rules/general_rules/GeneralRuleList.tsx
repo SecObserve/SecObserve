@@ -17,10 +17,15 @@ import {
 } from "react-admin";
 
 import general_rules from ".";
+import {
+    PERMISSION_GENERAL_RULE_CREATE,
+    PERMISSION_GENERAL_RULE_DELETE,
+    PERMISSION_GENERAL_RULE_EDIT,
+} from "../../access_control/types";
 import { getSettingListSize, getSettingRowsPerPage } from "../../access_control/users/functions";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import TextUrlField from "../../commons/custom_fields/TextUrlField";
-import { feature_general_rules_need_approval_enabled, is_superuser } from "../../commons/functions";
+import { feature_general_rules_need_approval_enabled, has_instance_permission } from "../../commons/functions";
 import ListHeader from "../../commons/layout/ListHeader";
 import { AutocompleteInputMedium } from "../../commons/layout/themes";
 import GeneralRuleEvaluate from "../GeneralRuleEvaluate";
@@ -56,12 +61,8 @@ function get_rule_url(rule_id: number): string {
     return `#/general_rules/${rule_id}/show`;
 }
 
-const BulkActionButtons = () => {
-    return <Fragment>{is_superuser() && <BulkDeleteButton mutationMode="pessimistic" />}</Fragment>;
-};
-
 const ListActions = () => {
-    return <TopToolbar>{is_superuser() && <CreateButton />}</TopToolbar>;
+    return <TopToolbar>{has_instance_permission(PERMISSION_GENERAL_RULE_CREATE) && <CreateButton />}</TopToolbar>;
 };
 
 const GeneralRuleList = () => {
@@ -80,7 +81,11 @@ const GeneralRuleList = () => {
                 <Datagrid
                     size={getSettingListSize()}
                     rowClick={false}
-                    bulkActionButtons={is_superuser() && <BulkActionButtons />}
+                    bulkActionButtons={
+                        has_instance_permission(PERMISSION_GENERAL_RULE_DELETE) && (
+                            <BulkDeleteButton mutationMode="pessimistic" />
+                        )
+                    }
                 >
                     <RuleNameURLField source="name" />
                     <ChipField source="type" />
@@ -96,8 +101,12 @@ const GeneralRuleList = () => {
                     />
                     <TextField source="scanner_prefix" />
                     <TextField source="title" label="Observation title" />
-                    {is_superuser() && <WithRecord render={(rule) => <RuleSimulation rule={rule} />} />}
-                    {is_superuser() && <WithRecord render={(rule) => <GeneralRuleEvaluate rule={rule} />} />}
+                    {has_instance_permission(PERMISSION_GENERAL_RULE_EDIT) && (
+                        <WithRecord render={(rule) => <RuleSimulation rule={rule} />} />
+                    )}
+                    {has_instance_permission(PERMISSION_GENERAL_RULE_EDIT) && (
+                        <WithRecord render={(rule) => <GeneralRuleEvaluate rule={rule} />} />
+                    )}
                 </Datagrid>
             </List>
         </Fragment>

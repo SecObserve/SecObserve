@@ -3,7 +3,7 @@
 
 services:
   redis:
-    image: redis:8.12.0-alpine
+    image: redis:8.12.1-alpine
     # Enable redis data persistence using the "Append Only File" with the
     # default policy of fsync every second. See https://redis.io/topics/persistence
     command: redis-server --appendonly yes --loglevel warning

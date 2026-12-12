@@ -1,5 +1,5 @@
 # build environment
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS build
 
 ARG VERSION=unknown
 
@@ -53,7 +53,9 @@ LABEL org.opencontainers.image.url="https://github.com/SecObserve/SecObserve"
 LABEL org.opencontainers.image.vendor="SecObserve"
 LABEL org.opencontainers.image.version=${VERSION}
 
-RUN addgroup -g 1001 -S ${group} && \
+# nginx is excluded, plain apk upgrade would replace nginx.org's build with Alpine's nginx package
+RUN apk upgrade --no-cache --ignore nginx && \
+    addgroup -g 1001 -S ${group} && \
     adduser -u 1001 -S ${user} -G ${group} && \
     chown -R ${user}:${group} /usr/share/nginx/html && \
     chmod -R 777 /usr/share/nginx/html && \

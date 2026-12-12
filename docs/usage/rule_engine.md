@@ -114,7 +114,7 @@ status := "In review" if {
 
 ## Simulation
 
-Rules can be simulated from the list of rules or when showing a single rule. The simulation produces a list of up to a 100 observations with their current values, that would be altered by the rule.
+Rules can be simulated from the list of rules or when showing a single rule. The simulation produces a list of up to a 100 observations with their current values, that would be altered by the rule. For general rules, the simulation only shows observations of products the user is a member of, while the evaluation changes observations of all products.
 
 ## Evaluation
 

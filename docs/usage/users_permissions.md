@@ -30,10 +30,10 @@ There are some general permissions based on the user's type:
 | Create Product              | X        | -        | X         |
 |                             |          |          |           |
 | View General Rules          | X        | X        | X         |
-| Create General Rules        | -        | -        | X         |
-| Edit General Rules          | -        | -        | X         |
-| Evaluate General Rules      | -        | -        | X         |
-| Delete General Rules        | -        | -        | X         |
+| Create General Rules        | - ^3)^   | -        | X         |
+| Edit General Rules          | - ^3)^   | -        | X         |
+| Evaluate General Rules      | - ^3)^   | -        | X         |
+| Delete General Rules        | - ^3)^   | -        | X         |
 |                             |          |          |           |
 | Change own password ^1)^    | X        | X        | X         |
 | Change all passwords  ^1)^  | -        | -        | X         |
@@ -41,15 +41,42 @@ There are some general permissions based on the user's type:
 | Create authorization groups | X        | -        | X         |
 | Manage authorization groups | X ^2)^   | X ^2)^   | X         |
 |                             |          |          |           |
-| Import VEX documents        | -        | -        | X         |
-| Manage VEX counters         | -        | -        | X         |
+| Import VEX documents        | - ^3)^   | -        | X         |
+| Manage VEX counters         | - ^3)^   | -        | X         |
+| Manage global webhooks      | -        | -        | X         |
 |                             |          |          |           |
 | Manage Settings             | -        | -        | X         |
+| Monitor background tasks    | - ^3)^   | -        | X         |
+| Run periodic tasks          | - ^3)^   | -        | X         |
 | Reset JWT secret            | -        | -        | X         |
 
 **^1)^** Not for OIDC users and service accounts
 
 **^2)^** Only if the user is a manager of the authorization group
+
+**^3)^** Unless a superuser has given the user an [instance permission](#instance-permissions)
+
+## Instance permissions
+
+Superusers can delegate some of their tasks to other users with instance permissions. An instance permission gives a user or an [authorization group](#authorization-groups) a role for one area of the whole SecObserve instance:
+
+| Area                       | Reader                                       | Maintainer                                                |
+|----------------------------|----------------------------------------------|-----------------------------------------------------------|
+| Background tasks           | View statistics and periodic task history   | Also run periodic tasks                                   |
+| General Rules              | - ^1)^                                       | Create, edit, approve, simulate, evaluate and delete General Rules |
+| VEX documents and counters | View imported VEX documents                  | Import and delete VEX documents, manage VEX counters |
+
+**^1)^** All users can view General Rules and VEX counters anyway, so there is no *Reader* role for General Rules.
+
+* Only superusers manage instance permissions, in the section *Instance Permissions* of a user or an authorization group.
+* Only superusers can change or delete an authorization group that has instance permissions, or change its members; the group's managers cannot.
+* Users see their own instance permissions on their user page and the instance permissions of their authorization groups on the page of the authorization group.
+* The list of users shows which users have instance permissions of their own and can be filtered by it.
+* A user or an authorization group can have one role per area. A user gets the permissions of all their roles, their own and those of their authorization groups.
+* External users cannot have instance permissions. A user with instance permissions cannot be made external until they are removed. External members of an authorization group don't get its instance permissions.
+* Superusers have all instance permissions.
+* General Rules and imported VEX documents change observations of **all** products, including products the user is not a member of. Only give *Maintainer* for these areas to users who are trusted with that. If an authorization group is mapped to an OIDC group, everybody who can change the members of that group in the user directory controls who gets its instance permissions.
+* A user sees changed instance permissions in the user interface within 5 minutes, when the browser window gets the focus again or after reloading the page.
 
 
 ## Service accounts
@@ -64,7 +91,7 @@ There are some general permissions based on the user's type:
 * Owner is not available as instance role.
 * Only service accounts can have an instance role.
 * A Maintainer instance role can also configure the designated approvers of every product, like a Maintainer of that product.
-* The instance role does not cover data without a product (general rules, imported VEX documents, VEX counters) and settings, they stay with superusers. It does not make the service account a member of the products, e.g. it receives no product notifications.
+* The instance role does not cover data without a product (general rules, imported VEX documents, VEX counters, global webhooks) and settings. Global webhooks and settings stay with superusers, the others need an [instance permission](#instance-permissions). It does not make the service account a member of the products, e.g. it receives no product notifications.
 * Otherwise a service account behaves like any other user: it is internal or external, can be a superuser if needed, and can be a member of products, product groups and authorization groups.
 
 ## Authorization groups

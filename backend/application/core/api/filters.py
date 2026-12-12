@@ -268,6 +268,11 @@ class ObservationFilter(FilterSet):
     created = DateTimeFromToRangeFilter(field_name="created")
     last_observation_log = DateTimeFromToRangeFilter(field_name="last_observation_log")
     import_last_seen = DateTimeFromToRangeFilter(field_name="import_last_seen")
+    # Relative to the day of the request, so that saved reports keep "Last 30 days" instead of fixed dates
+    created_age = ChoiceFilter(field_name="created", method="get_relative_age", choices=Age_Choices.AGE_CHOICES)
+    import_last_seen_age = ChoiceFilter(
+        field_name="import_last_seen", method="get_relative_age", choices=Age_Choices.AGE_CHOICES
+    )
     assessed = BooleanFilter(field_name="last_assessment", lookup_expr="isnull", exclude=True)
     last_assessment_status = ChoiceFilter(
         method="get_last_assessment_status",
@@ -362,6 +367,14 @@ class ObservationFilter(FilterSet):
             return queryset
 
         return queryset.filter(last_observation_log__gte=get_start_of_day(days))
+
+    def get_relative_age(self, queryset: QuerySet, name: str, value: Any) -> QuerySet:
+        days = Age_Choices.get_days_from_age(value)
+
+        if days is None:
+            return queryset
+
+        return queryset.filter(**{f"{name}__gte": get_start_of_day(days)})
 
     def get_cve_known_exploited(
         self,

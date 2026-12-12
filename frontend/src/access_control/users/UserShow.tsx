@@ -23,6 +23,8 @@ import UserProductNotificationEmbeddedList from "../../notifications/product_not
 import ApiTokenCreate from "../api_tokens/ApiTokenCreate";
 import ApiTokenEmbeddedList from "../api_tokens/ApiTokenEmbeddedList";
 import AuthorizationGroupEmbeddedList from "../authorization_groups/AuthorizationGroupEmbeddedList";
+import InstancePermissionAdd from "../instance_permissions/InstancePermissionAdd";
+import InstancePermissionEmbeddedList from "../instance_permissions/InstancePermissionEmbeddedList";
 import { ROLE_CHOICES } from "../types";
 import UserChangePassword from "./UserChangePassword";
 
@@ -200,6 +202,24 @@ const UserComponent = () => {
                                     </Box>
                                 )}
                                 <ApiTokenEmbeddedList type="user" user={user} />
+                            </AccordionDetails>
+                        </Accordion>
+                    )}
+                    {((is_superuser() && !user.is_superuser && !user.is_external) ||
+                        (current_user_id == user.id && user.has_instance_permissions)) && (
+                        <Accordion sx={{ marginBottom: 2, padding: 0 }} disableGutters>
+                            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                                <Typography variant="h6">Instance Permissions</Typography>
+                            </AccordionSummary>
+                            <AccordionDetails>
+                                <Stack spacing={1} sx={{ width: "100%" }}>
+                                    {is_superuser() && (
+                                        <Box>
+                                            <InstancePermissionAdd user={user} />
+                                        </Box>
+                                    )}
+                                    <InstancePermissionEmbeddedList user={user} />
+                                </Stack>
                             </AccordionDetails>
                         </Accordion>
                     )}

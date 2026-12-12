@@ -34,6 +34,7 @@ from application.access_control.api.filters import (
     ApiTokenFilter,
     AuthorizationGroupFilter,
     AuthorizationGroupMemberFilter,
+    InstancePermissionFilter,
     UserFilter,
 )
 from application.access_control.api.permissions import (
@@ -51,7 +52,9 @@ from application.access_control.api.serializers import (
     AuthorizationGroupMemberSerializer,
     AuthorizationGroupNameSerializer,
     AuthorizationGroupSerializer,
+    InstancePermissionSerializer,
     UserListSerializer,
+    UserListSuperuserSerializer,
     UserNameSerializer,
     UserPasswordSerializer,
     UserPasswortRulesSerializer,
@@ -63,6 +66,7 @@ from application.access_control.models import (
     API_Token_Multiple,
     Authorization_Group,
     Authorization_Group_Member,
+    Instance_Permission,
     JWT_Secret,
     User,
 )
@@ -72,6 +76,9 @@ from application.access_control.queries.authorization_group import (
 )
 from application.access_control.queries.authorization_group_member import (
     get_authorization_group_members,
+)
+from application.access_control.queries.instance_permission import (
+    get_instance_permission_list,
 )
 from application.access_control.queries.user import (
     get_user_by_id,
@@ -131,7 +138,7 @@ class UserViewSet(ModelViewSet):
 
     def get_serializer_class(self) -> type[BaseSerializer[Any]]:
         if self.action == "list":
-            return UserListSerializer
+            return UserListSuperuserSerializer if self.request.user.is_superuser else UserListSerializer
         if self.action in ["create", "update", "partial_update"]:
             return UserUpdateSerializer
 
@@ -324,6 +331,17 @@ class AuthorizationGroupMemberViewSet(ModelViewSet):
 
     def get_queryset(self) -> QuerySet[Authorization_Group_Member]:
         return get_authorization_group_members()
+
+
+class InstancePermissionViewSet(ModelViewSet):
+    serializer_class = InstancePermissionSerializer
+    filterset_class = InstancePermissionFilter
+    queryset = Instance_Permission.objects.none()
+    # Users can see their own instance permissions, only superusers can change them
+    permission_classes = (IsAuthenticated, UserHasSuperuserPermission)
+
+    def get_queryset(self) -> QuerySet[Instance_Permission]:
+        return get_instance_permission_list()
 
 
 class ApiTokenViewSet(ListModelMixin, GenericViewSet):

@@ -148,6 +148,7 @@ LOCAL_APPS = [
     "application.licenses",
     "application.metrics",
     "application.notifications",
+    "application.reports",
     "application.rules",
     "application.scancodeio",
     "application.vex",
@@ -516,6 +517,9 @@ if OSV_SCAN_RETRIES < 0:
 OSV_SCAN_RETRY_DELAY = env.int("OSV_SCAN_RETRY_DELAY", 300)
 if OSV_SCAN_RETRY_DELAY < 0:
     raise ValueError("OSV_SCAN_RETRY_DELAY must not be negative")
+
+# Directory with the EPSS, cvss-bt and license data files, for installations without internet access
+OFFLINE_DATA_DIR = env.str("OFFLINE_DATA_DIR", "")
 
 # Outbound webhooks
 WEBHOOK_RETRY_DELAYS = env.list("WEBHOOK_RETRY_DELAYS", cast=int, default=[60, 300, 1800, 7200, 21600])

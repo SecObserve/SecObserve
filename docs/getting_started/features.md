@@ -40,7 +40,7 @@
 | [Vulnerability scanning from OSV](../integrations/osv_scan.md) | :material-plus-circle-outline: |
 | [Vulnerability scanning from VulnerableCode](../integrations/vulnerablecode_scan.md) | :material-plus-circle-outline: |
 | [Import of components from ScanCode.io](../integrations/scancodeio.md) | :material-plus-circle-outline: |
-| [Export of data to Microsoft Excel and CSV](../integrations/observations_export.md) | :material-plus-circle-outline: |
+| [Export of data to Microsoft Excel and CSV, saved as reports](../usage/exports_reports.md) | :material-plus-circle-outline: |
 | [Export metrics to CodeCharta](../integrations/codecharta.md) | :material-plus-circle-outline: |
 | [Notifications to Microsoft Teams, Slack and email](../usage/notifications.md) | :material-plus-circle-outline: |
 | [Notifications via Standard Webhooks](../integrations/webhooks.md) | :material-plus-circle-outline: |
@@ -56,7 +56,7 @@
 | [Internal, external and admin users](../usage/users_permissions.md#user-types) | :material-plus-circle-outline: |
 | [Authorization groups](../usage/users_permissions.md#authorization-groups) | :material-plus-circle-outline: |
 | [Role-based access control](../usage/users_permissions.md#roles-and-permissions) | :material-plus-circle-outline: |
-| [Audit trail for changes of products and approvals](../usage/audit_trail.md) | :material-plus-circle-outline: |
+| [Audit trail for changes of products, approvals and the instance configuration](../usage/audit_trail.md) | :material-plus-circle-outline: |
 
 ## Installation and Upgrading
 
@@ -65,4 +65,5 @@
 | [Installation with Docker Compose](../getting_started/installation.md) | :material-plus-circle-outline: |
 | [Supported databases: PostgreSQL and MySQL](../getting_started/architecture.md) | :material-plus-circle-outline: |
 | [Flexible configuration](../getting_started/configuration.md) | :material-plus-circle-outline: |
+| [Installation in air-gapped environments without internet access](../getting_started/configuration.md#installations-without-internet-access) | :material-plus-circle-outline: |
 | [Automatic database migration during upgrades](../getting_started/upgrading.md) | :material-plus-circle-outline: |

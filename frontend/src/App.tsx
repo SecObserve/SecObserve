@@ -40,6 +40,7 @@ import licenses from "./licenses/licenses";
 import notifications from "./notifications/notifications";
 import product_notifications from "./notifications/product_notifications";
 import webhooks from "./notifications/webhooks";
+import reports from "./reports";
 import general_rules from "./rules/general_rules";
 import product_rules from "./rules/product_rules";
 import csaf from "./vex/csaf";
@@ -151,6 +152,13 @@ const AdminApp = () => {
                 recordRepresentation={(record) => `${trim_string(record.name)}`}
             />
             <Resource
+                name="reports"
+                {...reports} // nosemgrep: typescript.react.best-practice.react-props-spreading.react-props-spreading
+                // nosemgrep because the props are well defined in the import
+                options={{ label: "Reports" }}
+                recordRepresentation={(record) => `${trim_string(record.name)}`}
+            />
+            <Resource
                 name="general_rules"
                 {...general_rules} // nosemgrep: typescript.react.best-practice.react-props-spreading.react-props-spreading
                 // nosemgrep because the props are well defined in the import
@@ -166,7 +174,7 @@ const AdminApp = () => {
             />
             <Resource name="webhook_deliveries" />
             <Resource
-                name="product_audit_events"
+                name="audit_events"
                 {...audit_trail} // nosemgrep: typescript.react.best-practice.react-props-spreading.react-props-spreading
                 // nosemgrep because the props are well defined in the import
                 options={{ label: "Audit Trail" }}
@@ -316,6 +324,7 @@ const AdminApp = () => {
             <Resource name="vulnerability_checks" options={{ label: "Vulnerability Checks" }} />
             <Resource name="api_configurations" options={{ label: "API Configurations" }} />
             <Resource name="product_members" options={{ label: "User Members" }} />
+            <Resource name="instance_permissions" options={{ label: "Instance Permissions" }} />
             <Resource name="product_authorization_group_members" options={{ label: "Authorization Group Members" }} />
         </Admin>
     );

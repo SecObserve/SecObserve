@@ -477,7 +477,9 @@ class LicenseGroupViewSet(ModelViewSet):
         if not license_to_be_removed:
             raise ValidationError(f"License {license_id} not found")
 
-        license_group.licenses.remove(license_to_be_removed)
+        # remove() would record a removal in the audit trail even if the license is not in the group
+        if license_group.licenses.filter(pk=license_to_be_removed.pk).exists():
+            license_group.licenses.remove(license_to_be_removed)
 
         return Response(status=HTTP_204_NO_CONTENT)
 

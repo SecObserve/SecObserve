@@ -11,6 +11,7 @@ import {
 
 import { getSettingListSize, getSettingRowsPerPage } from "../../access_control/users/functions";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
+import { feature_email } from "../../commons/functions";
 import { NOTIFICATION_SETTINGS } from "../types";
 
 type UserProductNotificationEmbeddedListProps = {
@@ -73,7 +74,9 @@ const UserProductNotificationEmbeddedList = ({ user }: UserProductNotificationEm
                             sortBy="product_data.name"
                             render={(record: RaRecord) => productText(record)}
                         />
-                        {NOTIFICATION_SETTINGS.map((setting) => (
+                        {NOTIFICATION_SETTINGS.filter(
+                            (setting) => setting.source !== "member_added" || feature_email()
+                        ).map((setting) => (
                             <BooleanField
                                 key={setting.source}
                                 source={setting.source}

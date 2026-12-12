@@ -14,6 +14,7 @@ class TestCoreTasks(BaseTestCase):
     # ---------------------------------------------------------------
 
     @patch("application.background_tasks.periodic_tasks.core_tasks.expire_due_invitations")
+    @patch("application.background_tasks.periodic_tasks.core_tasks.delete_old_audit_events")
     @patch("application.background_tasks.periodic_tasks.core_tasks.delete_old_webhook_deliveries")
     @patch("application.background_tasks.periodic_tasks.core_tasks.delete_orphaned_product_notifications")
     @patch("application.background_tasks.periodic_tasks.core_tasks.housekeeping")
@@ -22,13 +23,15 @@ class TestCoreTasks(BaseTestCase):
         mock_delete_inactive_branches,
         mock_delete_product_notifications,
         mock_delete_webhook_deliveries,
+        mock_delete_audit_events,
         mock_expire_due_invitations,
     ):
         # Setup
         mock_delete_inactive_branches.return_value = "Deleted 1 inactive branches in 2 products."
         mock_delete_product_notifications.return_value = 3
         mock_delete_webhook_deliveries.return_value = 4
-        mock_expire_due_invitations.return_value = 5
+        mock_delete_audit_events.return_value = 5
+        mock_expire_due_invitations.return_value = 6
 
         # Execute
         task_housekeeping()
@@ -39,7 +42,7 @@ class TestCoreTasks(BaseTestCase):
         periodic_task = Periodic_Task.objects.get(task="Housekeeping")
         self.assertEqual(
             "Deleted 1 inactive branches in 2 products.\nDeleted 3 orphaned product notifications."
-            "\nDeleted 4 old webhook deliveries.\nExpired 5 product invitations.",
+            "\nDeleted 4 old webhook deliveries.\nDeleted 5 old audit events.\nExpired 6 product invitations.",
             periodic_task.message,
         )
 

@@ -12,6 +12,9 @@ from rest_framework.exceptions import AuthenticationFailed
 
 from application.access_control.models import Authorization_Group_Member, User
 from application.access_control.services.oidc_authentication import OIDCAuthentication
+from application.access_control.services.oidc_login_allowed_groups import (
+    OIDCLoginNotAllowed,
+)
 from application.commons.models import Settings
 from unittests.base_test_case import BaseTestCase
 
@@ -108,6 +111,143 @@ class TestOIDCAuthentication(BaseTestCase):
 
         self.assertEqual(self.user_internal, user)
         self.assertEqual(expected_payload, payload)
+
+    @patch.dict(
+        "os.environ",
+        {
+            "OIDC_GROUPS": "groups",
+            "OIDC_LOGIN_ALLOWED_GROUPS": "other_group",
+        },
+    )
+    @patch("application.access_control.services.oidc_authentication.decode")
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._get_openid_configuration")
+    @patch("application.access_control.services.oidc_authentication.PyJWKClient.__init__")
+    @patch("application.access_control.services.oidc_authentication.PyJWKClient.get_signing_key_from_jwt")
+    @patch("application.access_control.services.oidc_authentication.get_user_by_username")
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._create_user")
+    def test_authenticate_denies_nonmember_first_login_no_user_created(
+        self,
+        create_user_mock,
+        get_user_mock,
+        get_signing_key_mock,
+        pyjwkclient_mock,
+        openid_configuration_mock,
+        jwt_mock,
+    ):
+        user_count = User.objects.count()
+
+        openid_configuration_mock.return_value = ("test_jwks_uri", "https://authority")
+        pyjwkclient_mock.return_value = None
+        get_signing_key_mock.return_value = MockPyJWK("test_key")
+        jwt_mock.return_value = {"preferred_username": "test_username", "groups": ["test_group_1"]}
+        get_user_mock.return_value = None
+
+        request = HttpRequest()
+        request.META["HTTP_AUTHORIZATION"] = b"Bearer token"
+
+        with self.assertRaises(OIDCLoginNotAllowed) as e:
+            OIDCAuthentication().authenticate(request)
+
+        self.assertEqual("You are not allowed to log in to this instance", str(e.exception))
+        self.assertEqual(user_count, User.objects.count())
+        get_user_mock.assert_not_called()
+        create_user_mock.assert_not_called()
+
+    @patch.dict(
+        "os.environ",
+        {
+            "OIDC_GROUPS": "groups",
+            "OIDC_LOGIN_ALLOWED_GROUPS": "other_group",
+        },
+    )
+    @patch("application.access_control.services.oidc_authentication.decode")
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._get_openid_configuration")
+    @patch("application.access_control.services.oidc_authentication.PyJWKClient.__init__")
+    @patch("application.access_control.services.oidc_authentication.PyJWKClient.get_signing_key_from_jwt")
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._check_user_change")
+    def test_authenticate_denies_existing_user_keeps_is_active(
+        self,
+        check_user_change_mock,
+        get_signing_key_mock,
+        pyjwkclient_mock,
+        openid_configuration_mock,
+        jwt_mock,
+    ):
+        existing_user = User.objects.create_user(username="test_username", is_active=True)
+
+        openid_configuration_mock.return_value = ("test_jwks_uri", "https://authority")
+        pyjwkclient_mock.return_value = None
+        get_signing_key_mock.return_value = MockPyJWK("test_key")
+        jwt_mock.return_value = {"preferred_username": "test_username", "groups": ["test_group_1"]}
+
+        request = HttpRequest()
+        request.META["HTTP_AUTHORIZATION"] = b"Bearer token"
+
+        with self.assertRaises(OIDCLoginNotAllowed) as e:
+            OIDCAuthentication().authenticate(request)
+
+        self.assertEqual("You are not allowed to log in to this instance", str(e.exception))
+        check_user_change_mock.assert_not_called()
+
+        existing_user.refresh_from_db()
+        self.assertTrue(existing_user.is_active)
+        self.assertFalse(existing_user.is_oidc_user)
+
+    @patch.dict(
+        "os.environ",
+        {
+            "OIDC_GROUPS": "groups",
+            "OIDC_LOGIN_ALLOWED_GROUPS": "allowed_group",
+        },
+    )
+    @patch("application.access_control.services.oidc_authentication.decode")
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._get_openid_configuration")
+    @patch("application.access_control.services.oidc_authentication.PyJWKClient.__init__")
+    @patch("application.access_control.services.oidc_authentication.PyJWKClient.get_signing_key_from_jwt")
+    @patch("application.access_control.services.oidc_authentication.get_user_by_username")
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._synchronize_groups")
+    def test_authenticate_allows_member_first_login(
+        self,
+        synchronize_groups_mock,
+        get_user_mock,
+        get_signing_key_mock,
+        pyjwkclient_mock,
+        openid_configuration_mock,
+        jwt_mock,
+    ):
+        User.objects.filter(username="test_username").delete()
+        payload = {
+            "preferred_username": "test_username",
+            "given_name": "test_first_name",
+            "family_name": "test_last_name",
+            "name": "test_full_name",
+            "email": "test_email",
+            "groups": ["allowed_group"],
+        }
+        get_user_mock.return_value = None
+
+        openid_configuration_mock.return_value = ("test_jwks_uri", "https://authority")
+        pyjwkclient_mock.return_value = None
+        get_signing_key_mock.return_value = MockPyJWK("test_key")
+        jwt_mock.return_value = payload
+
+        request = HttpRequest()
+        request.META["HTTP_AUTHORIZATION"] = b"Bearer token"
+        user, returned_payload = OIDCAuthentication().authenticate(request)
+
+        self.assertEqual("test_username", user.username)
+        self.assertEqual("test_first_name", user.first_name)
+        self.assertEqual("test_last_name", user.last_name)
+        self.assertEqual("test_first_name test_last_name", user.full_name)
+        self.assertEqual("test_email", user.email)
+        self.assertEqual("0ed954ebe3ae6a9156654ac4e213ae1d0d07cbcde33f51a0f1100d3d66d34a49", user.oidc_groups_hash)
+        self.assertTrue(user.is_active)
+        self.assertTrue(user.is_oidc_user)
+        self.assertEqual(payload, returned_payload)
+
+        user = User.objects.get(username="test_username")
+        self.assertEqual("test_username", user.username)
+        synchronize_groups_mock.assert_called_with(user, payload)
 
     # --- authenticate_header ---
 

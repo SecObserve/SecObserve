@@ -23,7 +23,9 @@ import { ServiceReferenceInput } from "../../commons/custom_fields/ServiceRefere
 import { has_attribute } from "../../commons/functions";
 import { AutocompleteInputMedium } from "../../commons/layout/themes";
 import { usePublishBranchFilter } from "../../core/products/BranchFilterContext";
+import { usePublishFilterValues } from "../../core/products/FilterValuesContext";
 import { PURL_TYPE_CHOICES } from "../../core/types";
+import { REPORT_ENTITY_LICENSE_COMPONENTS } from "../../reports/functions";
 import { COMPONENT_TYPE_CHOICES, EVALUATION_RESULT_CHOICES } from "../types";
 import LicenseComponentBulkDeleteButton from "./LicenseComponentBulkDeleteButton";
 import { IDENTIFIER_LICENSE_COMPONENT_EMBEDDED_LIST, setListIdentifier } from "./functions";
@@ -151,6 +153,7 @@ const LicenseComponentEmbeddedList = ({
 
     // The list of an expanded row has no branch filter of its own, it shares the one of the list above it
     usePublishBranchFilter("licenses", listContext.filterValues?.branch, !expand);
+    usePublishFilterValues(REPORT_ENTITY_LICENSE_COMPONENTS, listContext.filterValues, listContext.sort, !expand);
 
     useEffect(() => {
         const storage = localStorage.getItem("RaStore.license_components.embedded");

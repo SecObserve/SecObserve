@@ -5,10 +5,14 @@ from application.access_control.api.views import (
     AuthorizationGroupMemberViewSet,
     AuthorizationGroupNameViewSet,
     AuthorizationGroupViewSet,
+    InstancePermissionViewSet,
     UserNameViewSet,
     UserViewSet,
 )
-from application.audit_trail.api.views import ProductAuditEventViewSet
+from application.audit_trail.api.views import (
+    AuditEventViewSet,
+    ProductAuditEventViewSet,
+)
 from application.background_tasks.api.views import PeriodicTaskViewSet
 from application.core.api.views_observation import (
     EvidenceViewSet,
@@ -61,6 +65,7 @@ from application.notifications.api.views import (
     WebhookDeliveryViewSet,
     WebhookViewSet,
 )
+from application.reports.api.views import ReportViewSet
 from application.rules.api.views import GeneralRuleViewSet, ProductRuleViewSet
 from application.scancodeio.api.views import ScanCodeIOProjectViewSet
 from application.vex.api.views import (
@@ -84,6 +89,7 @@ router.register("users", UserViewSet, basename="users")
 router.register("user_names", UserNameViewSet, basename="user_names")
 router.register("authorization_groups", AuthorizationGroupViewSet, basename="authorization_groups")
 router.register("authorization_group_names", AuthorizationGroupNameViewSet, basename="authorization_group_names")
+router.register("instance_permissions", InstancePermissionViewSet, basename="instance_permissions")
 router.register(
     "authorization_group_members",
     AuthorizationGroupMemberViewSet,
@@ -103,6 +109,7 @@ router.register(
     basename="product_authorization_group_members",
 )
 router.register("product_audit_events", ProductAuditEventViewSet, basename="product_audit_events")
+router.register("audit_events", AuditEventViewSet, basename="audit_events")
 router.register("branches", BranchViewSet, basename="branches")
 router.register("branch_names", BranchNameViewSet, basename="branch_names")
 router.register("services", ServiceViewSet, basename="services")
@@ -179,5 +186,6 @@ router.register(
     basename="license_policy_authorization_group_members",
 )
 router.register("periodic_tasks", PeriodicTaskViewSet, basename="periodic_tasks")
+router.register("reports", ReportViewSet, basename="reports")
 app_name = "api"
 urlpatterns = router.urls

@@ -26,6 +26,8 @@ This summary is imported every Sunday (UTC) after the update of the SPDX license
 
 With the initial startup of SecObserve, and with the first startup after an upgrade to a version with these license details, the data from ScanCode LicenseDB and choosealicense.com is imported once in the background, as it takes a few minutes.
 
+Without internet access, the data of SPDX, ScanCode LicenseDB and choosealicense.com can be read from a directory, see [Installations without internet access](../getting_started/configuration.md#installations-without-internet-access).
+
 ## LicenseLynx
 
 [LicenseLynx](https://licenselynx.org/) is a project focused on deterministically map unknown or ambiguous license names and their canonical license names. Imported license names which are not SPDX licenses will be mapped with LicenseLynx to find the correct SPDX license if possible.

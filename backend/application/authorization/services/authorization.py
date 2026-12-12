@@ -1,12 +1,16 @@
 from typing import Any, Optional
 
+from django.db.models import Q
 from rest_framework.exceptions import PermissionDenied
 
-from application.access_control.models import User
+from application.access_control.models import Instance_Permission, User
 from application.access_control.services.current_user import get_current_user
 from application.authorization.services.roles_permissions import (
+    Instance_Areas,
+    Instance_Roles,
     Permissions,
     Roles,
+    get_instance_roles_with_permissions,
     get_roles_with_permissions,
 )
 from application.core.models import (
@@ -130,6 +134,34 @@ def user_has_permission(  # pylint: disable=too-many-return-statements,too-many-
     raise NoAuthorizationImplementedError(
         f"No authorization implemented for class {type(obj).__name__} and permission {permission}"
     )
+
+
+def get_instance_permissions(user: User = None) -> set[Permissions]:
+    if user is None:
+        user = get_current_user()
+
+    if user is None:
+        return set()
+
+    instance_roles_with_permissions = get_instance_roles_with_permissions()
+    if user.is_superuser:
+        return set().union(*(p for roles in instance_roles_with_permissions.values() for p in roles.values()))
+
+    # A user can become external at OIDC login, product API token users must never have instance permissions
+    if user.is_external or user.username.startswith("-product-"):
+        return set()
+
+    permissions: set[Permissions] = set()
+    for area, role in Instance_Permission.objects.filter(Q(user=user) | Q(authorization_group__users=user)).values_list(
+        "area", "role"
+    ):
+        if area in Instance_Areas and role in Instance_Roles:
+            permissions |= instance_roles_with_permissions[Instance_Areas(area)].get(Instance_Roles(role), set())
+    return permissions
+
+
+def user_has_instance_permission(permission: Permissions, user: User = None) -> bool:
+    return permission in get_instance_permissions(user)
 
 
 def user_has_permission_or_403(obj: Any, permission: Permissions, user: User = None) -> None:

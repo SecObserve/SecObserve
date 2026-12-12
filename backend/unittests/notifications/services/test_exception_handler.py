@@ -20,6 +20,9 @@ from rest_framework.status import (
 from rest_framework.test import APIClient
 
 from application.access_control.models import User
+from application.access_control.services.oidc_login_allowed_groups import (
+    OIDCLoginNotAllowed,
+)
 from application.notifications.api.exception_handler import custom_exception_handler
 from application.vex.models import VEX_Document
 from unittests.base_test_case import BaseTestCase
@@ -119,6 +122,19 @@ class TestExceptionHandler(BaseTestCase):
         data = {"message": "Not authentication"}
         self.assertEqual(data, response.data)
         mock_format.assert_called_with(response=response, exception=exception, username="user_internal@example.com")
+        mock_logging.assert_called_once()
+
+    @patch("application.notifications.api.exception_handler.logger.warning")
+    @patch("application.notifications.api.exception_handler.format_log_message")
+    @patch("application.notifications.api.exception_handler.get_current_username")
+    def test_oidc_login_not_allowed(self, mock_username, mock_format, mock_logging):
+        mock_username.return_value = "user_internal@example.com"
+
+        response = custom_exception_handler(OIDCLoginNotAllowed(), None)
+
+        self.assertEqual(HTTP_403_FORBIDDEN, response.status_code)
+        data = {"message": "You are not allowed to log in to this instance", "code": "oidc_login_not_allowed"}
+        self.assertEqual(data, response.data)
         mock_logging.assert_called_once()
 
     @patch("application.notifications.api.exception_handler.logger.warning")

@@ -1,11 +1,13 @@
 from unittest.mock import patch
 
 from django.core.management import call_command
+from django.db import IntegrityError, transaction
 from rest_framework.exceptions import PermissionDenied
 
 from application.access_control.models import (
     Authorization_Group,
     Authorization_Group_Member,
+    Instance_Permission,
     User,
 )
 from application.authorization.services.authorization import (
@@ -13,11 +15,18 @@ from application.authorization.services.authorization import (
     PermissionDoesNotExistError,
     RoleDoesNotExistError,
     get_highest_user_role,
+    get_instance_permissions,
     role_has_permission,
+    user_has_instance_permission,
     user_has_permission,
     user_has_permission_or_403,
 )
-from application.authorization.services.roles_permissions import Permissions, Roles
+from application.authorization.services.roles_permissions import (
+    Instance_Areas,
+    Instance_Roles,
+    Permissions,
+    Roles,
+)
 from application.core.models import (
     Product,
     Product_Authorization_Group_Member,
@@ -337,6 +346,70 @@ class TestAuthorization(BaseTestCase):
     def test_user_has_permission_webhook_global(self):
         self.assertFalse(user_has_permission(Webhook(), Permissions.Webhook_View, self.user_internal))
         self.assertTrue(user_has_permission(Webhook(), Permissions.Webhook_Delete, self.user_admin))
+
+    # --- Instance permissions ---
+
+    def test_get_instance_permissions_superuser(self):
+        permissions = get_instance_permissions(self.user_admin)
+        self.assertIn(Permissions.General_Rule_Approval, permissions)
+        self.assertIn(Permissions.VEX_Document_Import, permissions)
+        self.assertIn(Permissions.VEX_Counter_Delete, permissions)
+        self.assertIn(Permissions.Background_Task_Run, permissions)
+        self.assertEqual(12, len(permissions))
+
+    def test_get_instance_permissions_no_user(self):
+        with patch("application.authorization.services.authorization.get_current_user", return_value=None):
+            self.assertEqual(set(), get_instance_permissions())
+
+    def test_get_instance_permissions_per_area_and_role(self):
+        user = User.objects.create(username="delegate")
+        self.assertEqual(set(), get_instance_permissions(user))
+
+        Instance_Permission.objects.create(user=user, area=Instance_Areas.General_Rules, role=Instance_Roles.Maintainer)
+        Instance_Permission.objects.create(user=user, area=Instance_Areas.VEX, role=Instance_Roles.Reader)
+        Instance_Permission.objects.create(user=user, area=Instance_Areas.Background_Tasks, role=Instance_Roles.Reader)
+        self.assertEqual(
+            {
+                Permissions.General_Rule_Edit,
+                Permissions.General_Rule_Delete,
+                Permissions.General_Rule_Create,
+                Permissions.General_Rule_Approval,
+                Permissions.VEX_Document_View,
+                Permissions.Background_Task_View,
+            },
+            get_instance_permissions(user),
+        )
+        self.assertTrue(user_has_instance_permission(Permissions.VEX_Document_View, user))
+        self.assertFalse(user_has_instance_permission(Permissions.VEX_Counter_Edit, user))
+        self.assertFalse(user_has_instance_permission(Permissions.Background_Task_Run, user))
+
+    def test_get_instance_permissions_authorization_group(self):
+        user = User.objects.create(username="group_delegate")
+        external_user = User.objects.create(username="external_group_delegate", is_external=True)
+        authorization_group = Authorization_Group.objects.create(name="delegates")
+        authorization_group.users.add(user, external_user)
+        Instance_Permission.objects.create(user=user, area=Instance_Areas.VEX, role=Instance_Roles.Reader)
+        Instance_Permission.objects.create(
+            authorization_group=authorization_group, area=Instance_Areas.Background_Tasks, role=Instance_Roles.Reader
+        )
+
+        self.assertEqual(
+            {Permissions.VEX_Document_View, Permissions.Background_Task_View}, get_instance_permissions(user)
+        )
+        self.assertEqual(set(), get_instance_permissions(external_user))
+
+    def test_instance_permission_needs_user_xor_authorization_group(self):
+        user = User.objects.create(username="xor_user")
+        authorization_group = Authorization_Group.objects.create(name="xor_group")
+        for owner in ({}, {"user": user, "authorization_group": authorization_group}):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                Instance_Permission.objects.create(area=Instance_Areas.VEX, role=Instance_Roles.Reader, **owner)
+
+    def test_get_instance_permissions_external_and_product_api_token(self):
+        for username, is_external in [("external_delegate", True), ("-product-1-api_token-", False)]:
+            user = User.objects.create(username=username, is_external=is_external)
+            Instance_Permission.objects.create(user=user, area=Instance_Areas.VEX, role=Instance_Roles.Reader)
+            self.assertEqual(set(), get_instance_permissions(user))
 
     # --- VEX_Base ---
 

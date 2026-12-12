@@ -1,9 +1,9 @@
-import re
 from datetime import date
 from typing import Any, Optional
 
 from django.contrib.auth.hashers import make_password
 from rest_framework.serializers import (
+    BooleanField,
     CharField,
     DateField,
     IntegerField,
@@ -17,6 +17,7 @@ from application.access_control.models import (
     API_Token_Multiple,
     Authorization_Group,
     Authorization_Group_Member,
+    Instance_Permission,
     User,
 )
 from application.access_control.queries.api_token import get_api_tokens_for_user
@@ -24,10 +25,24 @@ from application.access_control.queries.authorization_group_member import (
     get_authorization_group_member,
 )
 from application.access_control.services.current_user import get_current_user
+from application.access_control.services.user_api_token import (
+    get_product_id_from_api_token_user_name,
+)
 from application.access_control.types import ObservationColumn
-from application.authorization.services.roles_permissions import Permissions, Roles
+from application.authorization.services.authorization import get_instance_permissions
+from application.authorization.services.roles_permissions import (
+    Instance_Areas,
+    Instance_Roles,
+    Permissions,
+    Roles,
+    get_instance_roles_with_permissions,
+)
 from application.commons.services.functions import get_comma_separated_as_list
-from application.core.models import Product_Authorization_Group_Member, Product_Member
+from application.core.models import (
+    Product,
+    Product_Authorization_Group_Member,
+    Product_Member,
+)
 from application.core.services.product_invitation import product_invitation_accept
 from application.notifications.models import Product_Notification
 
@@ -118,6 +133,14 @@ class UserListSerializer(UserNameSerializer):
         # eliminate false positive, password is not hardcoded
 
 
+class UserListSuperuserSerializer(UserListSerializer):
+    # Annotated by get_users_without_api_tokens for superusers
+    has_instance_permissions = BooleanField(read_only=True)
+
+    class Meta(UserListSerializer.Meta):
+        fields = UserListSerializer.Meta.fields + ["has_instance_permissions"]
+
+
 def _get_user_permissions(user: User = None) -> list[Permissions]:
     if not user:
         user = get_current_user()
@@ -137,6 +160,7 @@ class UserSerializer(UserListSerializer):
     has_product_group_members = SerializerMethodField()
     has_product_members = SerializerMethodField()
     has_api_tokens = SerializerMethodField()
+    has_instance_permissions = SerializerMethodField()
     has_product_notifications = SerializerMethodField()
 
     class Meta:
@@ -168,6 +192,7 @@ class UserSerializer(UserListSerializer):
             "has_product_group_members",
             "has_product_members",
             "has_api_tokens",
+            "has_instance_permissions",
             "has_product_notifications",
             "notification_email_active",
             "notification_ms_teams_active",
@@ -185,6 +210,7 @@ class UserSerializer(UserListSerializer):
             data.pop("has_product_group_members")
             data.pop("has_product_members")
             data.pop("has_api_tokens")
+            data.pop("has_instance_permissions")
             data.pop("has_product_notifications")
             data.pop("notification_email_active")
             data.pop("notification_ms_teams_active")
@@ -197,6 +223,14 @@ class UserSerializer(UserListSerializer):
             data.pop("notification_slack_webhook", None)
 
         return data
+
+    # Instance permissions need a query, so only the single user gets them, not every row of a list
+    def get_permissions(self, obj: User) -> list[Permissions]:
+        user = get_current_user()
+        # Like has_instance_permissions, other users' instance permissions are only shown to superusers
+        if user and not user.is_superuser and user.pk != obj.pk:
+            return _get_user_permissions(obj)
+        return _get_user_permissions(obj) + sorted(get_instance_permissions(obj))
 
     def get_full_name(self, obj: User) -> str:
         return obj.full_name
@@ -212,6 +246,9 @@ class UserSerializer(UserListSerializer):
 
     def get_has_api_tokens(self, obj: User) -> bool:
         return get_api_tokens_for_user(obj).exists()
+
+    def get_has_instance_permissions(self, obj: User) -> bool:
+        return Instance_Permission.objects.filter(user=obj).exists()
 
     def get_has_product_notifications(self, obj: User) -> bool:
         return Product_Notification.objects.filter(user=obj).exists()
@@ -233,6 +270,11 @@ class UserUpdateSerializer(ModelSerializer):
             "is_service_account",
             "instance_role",
         ]
+
+    def validate_is_external(self, value: bool) -> bool:
+        if value and self.instance and Instance_Permission.objects.filter(user=self.instance).exists():
+            raise ValidationError("User has instance permissions, remove them before making the user external")
+        return value
 
     def validate_is_service_account(self, value: bool) -> bool:
         if self.instance and value != self.instance.is_service_account:
@@ -275,11 +317,18 @@ class AuthorizationGroupSerializer(ModelSerializer):
     has_product_group_members = SerializerMethodField()
     has_product_members = SerializerMethodField()
     has_users = SerializerMethodField()
+    has_instance_permissions = SerializerMethodField()
     is_manager = SerializerMethodField()
 
     class Meta:
         model = Authorization_Group
         exclude = ["users"]
+
+    def get_has_instance_permissions(self, obj: Authorization_Group) -> bool:
+        user = get_current_user()
+        if user is not None and user.is_external:
+            return False
+        return obj.instance_permissions.exists()
 
     def get_has_product_group_members(self, obj: Authorization_Group) -> bool:
         return Product_Authorization_Group_Member.objects.filter(
@@ -295,6 +344,9 @@ class AuthorizationGroupSerializer(ModelSerializer):
         return Authorization_Group_Member.objects.filter(authorization_group=obj).exists()
 
     def get_is_manager(self, obj: Authorization_Group) -> bool:
+        # Only superusers can manage authorization groups with instance permissions
+        if obj.instance_permissions.exists():
+            return False
         user = get_current_user()
         return Authorization_Group_Member.objects.filter(authorization_group=obj, user=user, is_manager=True).exists()
 
@@ -346,6 +398,45 @@ class AuthorizationGroupMemberSerializer(ModelSerializer):
                 )
 
         return attrs
+
+
+class InstancePermissionSerializer(ModelSerializer):
+    class Meta:
+        model = Instance_Permission
+        fields = "__all__"
+
+    def validate_area(self, area: int) -> int:
+        if area not in Instance_Areas:
+            raise ValidationError(f"Area {area} does not exist")
+        return area
+
+    def validate_role(self, role: int) -> int:
+        if role not in Instance_Roles:
+            raise ValidationError(f"Role {role} does not exist")
+        return role
+
+    def validate(self, attrs: dict) -> dict:
+        self.instance: Instance_Permission
+        if self.instance is not None and any(
+            field in attrs and attrs[field] != getattr(self.instance, field)
+            for field in ("user", "authorization_group", "area")
+        ):
+            raise ValidationError("User, authorization group and area cannot be changed")
+
+        if self.instance is None:
+            # Both are nullable, so DRF defaults them to None on create
+            if (attrs["user"] is None) == (attrs["authorization_group"] is None):
+                raise ValidationError("Either user or authorization group must be set")
+            if attrs["user"] and attrs["user"].is_external:
+                raise ValidationError("External users cannot have instance permissions")
+
+        # Both fields are required on create, a partial update takes the missing ones from the instance
+        area = Instance_Areas(attrs["area"] if "area" in attrs else self.instance.area)
+        role = Instance_Roles(attrs["role"] if "role" in attrs else self.instance.role)
+        if role not in get_instance_roles_with_permissions()[area]:
+            raise ValidationError(f"Role {role.name} is not available for {area.name.replace('_', ' ')}")
+
+        return super().validate(attrs)
 
 
 class UserSettingsSerializer(ModelSerializer):
@@ -418,18 +509,21 @@ class ApiTokenSerializer(ModelSerializer):
         return obj.user.username
 
     def get_product(self, obj: API_Token_Multiple) -> Optional[int]:
-        if re.match("-product-(\\d)*(-.*)?-api_token-", obj.user.username):
-            product_member = Product_Member.objects.filter(user=obj.user, product__is_product_group=False).first()
-            if product_member:
-                return product_member.product.pk
-        return None
+        product = self._get_token_product(obj)
+        return product.pk if product and not product.is_product_group else None
 
     def get_product_group(self, obj: API_Token_Multiple) -> Optional[int]:
-        if re.match("-product-(\\d)*(-.*)?-api_token-", obj.user.username):
-            product_member = Product_Member.objects.filter(user=obj.user, product__is_product_group=True).first()
-            if product_member:
-                return product_member.product.pk
-        return None
+        product = self._get_token_product(obj)
+        return product.pk if product and product.is_product_group else None
+
+    def _get_token_product(self, obj: API_Token_Multiple) -> Optional[Product]:
+        product_id = get_product_id_from_api_token_user_name(obj.user.username)
+        if not product_id:
+            return None
+        product_member = (
+            Product_Member.objects.filter(user=obj.user, product_id=product_id).select_related("product").first()
+        )
+        return product_member.product if product_member else None
 
 
 class ApiTokenCreateRequestSerializer(Serializer):

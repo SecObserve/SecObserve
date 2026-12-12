@@ -17,6 +17,8 @@ import { fetch_get } from "../../access_control/auth_provider/fetch_instance";
 import { resolveDateFilters } from "../../commons/custom_fields/DateRangeFilter";
 import { feature_license_management, getIconAndFontColor } from "../../commons/functions";
 import { getOrderingQuery, httpClient } from "../../commons/ra-data-django-rest-framework";
+import reports from "../../reports";
+import { REPORT_ENTITY_LICENSE_COMPONENTS, REPORT_ENTITY_OBSERVATIONS, saveAsReport } from "../../reports/functions";
 import { useFilterValues } from "./FilterValuesContext";
 
 interface ExportMenuProps {
@@ -27,7 +29,9 @@ interface ExportMenuProps {
 const ExportMenu = (props: ExportMenuProps) => {
     const notify = useNotify();
     const navigate = useNavigate();
-    const { filterValues, sort } = useFilterValues();
+    const { entity, filterValues, sort } = useFilterValues();
+    const observationsSelected = entity === REPORT_ENTITY_OBSERVATIONS;
+    const licensesSelected = entity === REPORT_ENTITY_LICENSE_COMPONENTS;
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [exporting, setExporting] = useState(false);
     const open = Boolean(anchorEl);
@@ -106,9 +110,9 @@ const ExportMenu = (props: ExportMenuProps) => {
         );
     };
 
-    const currentViewQuery = () =>
+    const currentViewQuery = (relative = false) =>
         queryString.stringify({
-            ...resolveDateFilters(filterValues ?? {}),
+            ...resolveDateFilters(filterValues ?? {}, relative),
             ...(sort ? getOrderingQuery({ sort }) : {}),
             ...(props.is_product_group ? { product_group: props.product.id } : { product: props.product.id }),
         });
@@ -246,7 +250,7 @@ const ExportMenu = (props: ExportMenuProps) => {
                     },
                 }}
             >
-                {filterValues && (
+                {observationsSelected && (
                     <MenuItem onClick={exportCurrentViewExcel}>
                         <ListItemIcon>
                             <FontAwesomeIcon icon={faFileExcel} color={getIconAndFontColor()} />
@@ -254,7 +258,7 @@ const ExportMenu = (props: ExportMenuProps) => {
                         Current selection / Excel
                     </MenuItem>
                 )}
-                {filterValues && (
+                {observationsSelected && (
                     <MenuItem onClick={exportCurrentViewCsv}>
                         <ListItemIcon>
                             <FontAwesomeIcon icon={faFileCsv} color={getIconAndFontColor()} />
@@ -262,18 +266,31 @@ const ExportMenu = (props: ExportMenuProps) => {
                         Current selection / CSV
                     </MenuItem>
                 )}
-                {filterValues && (
+                {observationsSelected && (
                     <MenuItem
                         onClick={() => {
                             navigate("/pivot_table?" + currentViewQuery());
                             handleClose();
                         }}
-                        divider
                     >
                         <ListItemIcon>
                             <PivotTableChartIcon sx={{ color: getIconAndFontColor() }} />
                         </ListItemIcon>
                         Current selection / Pivot Table
+                    </MenuItem>
+                )}
+                {observationsSelected && (
+                    <MenuItem
+                        onClick={() => {
+                            saveAsReport(navigate, REPORT_ENTITY_OBSERVATIONS, currentViewQuery(true));
+                            handleClose();
+                        }}
+                        divider
+                    >
+                        <ListItemIcon>
+                            <reports.icon sx={{ color: getIconAndFontColor() }} />
+                        </ListItemIcon>
+                        Current selection / Save as report
                     </MenuItem>
                 )}
                 <MenuItem onClick={exportOpenObservationsExcel}>
@@ -331,15 +348,32 @@ const ExportMenu = (props: ExportMenuProps) => {
                         <ListItemIcon>
                             <FontAwesomeIcon icon={faFileExcel} color={getIconAndFontColor()} />
                         </ListItemIcon>
-                        Licenses / Excel
+                        All licenses / Excel
                     </MenuItem>
                 )}
                 {showLicenseExport() && (
-                    <MenuItem onClick={exportLicenseComponentsCsv} divider={props.product?.issue_tracker_active}>
+                    <MenuItem
+                        onClick={exportLicenseComponentsCsv}
+                        divider={!licensesSelected && props.product?.issue_tracker_active}
+                    >
                         <ListItemIcon>
                             <FontAwesomeIcon icon={faFileCsv} color={getIconAndFontColor()} />
                         </ListItemIcon>
-                        Licenses / CSV
+                        All licenses / CSV
+                    </MenuItem>
+                )}
+                {licensesSelected && (
+                    <MenuItem
+                        onClick={() => {
+                            saveAsReport(navigate, REPORT_ENTITY_LICENSE_COMPONENTS, currentViewQuery(true));
+                            handleClose();
+                        }}
+                        divider={props.product?.issue_tracker_active}
+                    >
+                        <ListItemIcon>
+                            <reports.icon sx={{ color: getIconAndFontColor() }} />
+                        </ListItemIcon>
+                        Current selection / Save as report
                     </MenuItem>
                 )}
                 {!props.is_product_group && props.product?.issue_tracker_active && (

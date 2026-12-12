@@ -125,6 +125,9 @@ class Settings(Model, DirtyFieldsMixin):
         validators=[MinValueValidator(1), MaxValueValidator(99)], null=True
     )
     observation_title_notification_parser_type = CharField(max_length=16, choices=Parser_Type.TYPE_CHOICES, blank=True)
+    member_added_notification_all_users = BooleanField(
+        default=False, help_text="Email every user who is added as a member, without their opt-in"
+    )
 
     background_product_metrics_interval_minutes = IntegerField(
         default=5,
@@ -248,6 +251,12 @@ class Settings(Model, DirtyFieldsMixin):
         validators=[MinValueValidator(0), MaxValueValidator(999999)],
         help_text="Time to live for VulnerableCode cache in hours",
     )
+    internal_components = TextField(
+        max_length=2048,
+        blank=True,
+        help_text="Regular expressions for purls of internal components, one per line, "
+        "which are not sent to OSV and VulnerableCode",
+    )
     feature_scancodeio_integration = BooleanField(default=False, help_text="Enable ScanCode.io integration")
     scancodeio_base_url = CharField(
         max_length=255,
@@ -309,7 +318,13 @@ class Settings(Model, DirtyFieldsMixin):
 
     feature_cross_scanner_deduplication = BooleanField(default=False)
     feature_show_product_header_chips = BooleanField(default=False)
-    feature_audit_trail = BooleanField(default=True, help_text="Enable audit trail for products")
+    feature_audit_trail = BooleanField(default=True, help_text="Enable audit trail")
+    audit_trail_retention_months = IntegerField(
+        default=0,
+        # A cutoff far beyond 100 years would fall before year 1 and raise an OverflowError
+        validators=[MinValueValidator(0), MaxValueValidator(1200)],
+        help_text="Months before audit events are deleted, 0 means keep forever",
+    )
     # Only set by the management command full_text_search, which creates and drops the indexes as well
     feature_full_text_search = BooleanField(default=False)
 

@@ -1,6 +1,7 @@
 import io
 import json
 import logging
+from copy import copy
 from dataclasses import dataclass
 from datetime import datetime
 from tempfile import TemporaryFile
@@ -15,10 +16,49 @@ from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Font
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.styles.cell_style import StyleArray
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet._write_only import WriteOnlyWorksheet
+from rest_framework.exceptions import ValidationError
 
 logger = logging.getLogger("secobserve.commons")
+
+# Without a name, LibreOffice falls back to a serif font
+_HEADER_FONT = Font(name="Calibri", size=11, bold=True)
+_HEADER_FILL = PatternFill("solid", fgColor="D9D9D9")
+_ALIGN_TOP = Alignment(vertical="top")
+_ALIGN_TOP_WRAP = Alignment(vertical="top", wrap_text=True)
+
+
+def _header_cell(worksheet: WriteOnlyWorksheet, value: str) -> WriteOnlyCell:
+    cell = WriteOnlyCell(worksheet, value=value)
+    cell.font = _HEADER_FONT
+    cell.fill = _HEADER_FILL
+    cell.alignment = _ALIGN_TOP_WRAP
+    return cell
+
+
+def _alignment_styles(worksheet: WriteOnlyWorksheet) -> list[StyleArray]:
+    styles = []
+    for alignment in (_ALIGN_TOP, _ALIGN_TOP_WRAP):
+        cell = WriteOnlyCell(worksheet)
+        cell.alignment = alignment
+        styles.append(cell._style)  # pylint: disable=protected-access
+    return styles
+
+
+def _data_cell(worksheet: WriteOnlyWorksheet, value: Any, styles: list[StyleArray]) -> Optional[WriteOnlyCell]:
+    if value is None:
+        return None
+    cell = WriteOnlyCell(worksheet)
+    # Copying a prepared style is much faster than setting the alignment for each cell.
+    # Only text with whitespace wraps, so URLs, PURLs and digests don't break into several lines.
+    wrap = isinstance(value, str) and any(c.isspace() for c in value)
+    cell._style = copy(styles[wrap])  # pylint: disable=protected-access
+    # After the style, because a date value sets the number format of the style
+    cell.value = value
+    return cell
 
 
 def _escape_formula(value: Any) -> Any:
@@ -50,6 +90,16 @@ class ExportColumn:
     width: int = 20
 
 
+def select_columns(columns: Sequence[ExportColumn], fields: Optional[list[str]]) -> list[ExportColumn]:
+    if not fields:
+        return list(columns)
+    columns_by_field = {column.field: column for column in columns}
+    unknown = [field for field in fields if field not in columns_by_field]
+    if unknown:
+        raise ValidationError(f"Unknown columns: {', '.join(unknown)}")
+    return [columns_by_field[field] for field in fields]
+
+
 def frontend_url(base_url_frontend: str, route: str, id_field: str) -> Concat:
     return Concat(
         Value(f"{base_url_frontend}#/{route}/"),
@@ -64,20 +114,18 @@ def export_excel_columns(rows: Iterable[Sequence[Any]], title: str, columns: Seq
     workbook = Workbook(write_only=True)
     workbook.iso_dates = True
     worksheet = workbook.create_sheet(title)
+    styles = _alignment_styles(worksheet)
     worksheet.freeze_panes = "A2"
 
-    font_bold = Font(bold=True)
     header = []
     for col_num, column in enumerate(columns, start=1):
         worksheet.column_dimensions[get_column_letter(col_num)].width = column.width
-        cell = WriteOnlyCell(worksheet, value=column.header)
-        cell.font = font_bold
-        header.append(cell)
+        header.append(_header_cell(worksheet, column.header))
     worksheet.append(header)
 
     row_count = 0
     for row in rows:
-        worksheet.append([_excel_value(value) for value in row])
+        worksheet.append([_data_cell(worksheet, _excel_value(value), styles) for value in row])
         row_count += 1
     worksheet.auto_filter.ref = f"A1:{get_column_letter(len(columns))}{row_count + 1}"
 
@@ -144,8 +192,7 @@ def export_excel(objects: Iterable[Any], title: str, excludes: list[str], foreig
     workbook = Workbook(write_only=True)
     workbook.iso_dates = True
     worksheet = workbook.create_sheet(title)
-
-    font_bold = Font(bold=True)
+    styles = _alignment_styles(worksheet)
 
     first_row = True
 
@@ -156,12 +203,7 @@ def export_excel(objects: Iterable[Any], title: str, excludes: list[str], foreig
             if key not in excludes and not callable(getattr(current_object, key)) and not key.startswith("_")
         ]
         if first_row:
-            header = []
-            for key in keys:
-                cell = WriteOnlyCell(worksheet, value=key.replace("_", " ").capitalize())
-                cell.font = font_bold
-                header.append(cell)
-            worksheet.append(header)
+            worksheet.append([_header_cell(worksheet, key.replace("_", " ").capitalize()) for key in keys])
             first_row = False
 
         row: list[Any] = []
@@ -175,7 +217,7 @@ def export_excel(objects: Iterable[Any], title: str, excludes: list[str], foreig
                 value = str(value)
             value = _escape_formula(value)
             try:
-                row.append(WriteOnlyCell(worksheet, value=value))
+                row.append(_data_cell(worksheet, value, styles))
             except Exception as e:
                 logger.warning("Cannot set cell with type %s", type(value))
                 logger.warning(str(e))

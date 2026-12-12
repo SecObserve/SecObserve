@@ -23,7 +23,6 @@ from rest_framework.viewsets import GenericViewSet, ModelViewSet
 
 from application.authorization.services.authorization import user_has_permission_or_403
 from application.authorization.services.roles_permissions import Permissions
-from application.commons.api.permissions import UserHasSuperuserPermission
 from application.vex.api.filters import (
     CSAFBranchFilter,
     CSAFFilter,
@@ -40,6 +39,7 @@ from application.vex.api.filters import (
 )
 from application.vex.api.permissions import (
     UserHasVEXCounterPermission,
+    UserHasVEXDocumentPermission,
     UserHasVEXPermission,
 )
 from application.vex.api.serializers import (
@@ -528,7 +528,7 @@ class VEXDocumentViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin, Des
     queryset = VEX_Document.objects.none()
     filterset_class = VEXDocumentFilter
     filter_backends = [DjangoFilterBackend]
-    permission_classes = (IsAuthenticated, UserHasSuperuserPermission)
+    permission_classes = (IsAuthenticated, UserHasVEXDocumentPermission)
 
     def get_queryset(self) -> QuerySet[VEX_Document]:
         return get_vex_documents()
@@ -539,14 +539,14 @@ class VEXStatementViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
     queryset = VEX_Statement.objects.none()
     filterset_class = VEXStatementFilter
     filter_backends = [DjangoFilterBackend]
-    permission_classes = (IsAuthenticated, UserHasSuperuserPermission)
+    permission_classes = (IsAuthenticated, UserHasVEXDocumentPermission)
 
     def get_queryset(self) -> QuerySet[VEX_Statement]:
         return get_vex_statements()
 
 
 class VEXImportView(APIView):
-    permission_classes = (IsAuthenticated, UserHasSuperuserPermission)
+    permission_classes = (IsAuthenticated, UserHasVEXDocumentPermission)
     parser_classes = [MultiPartParser]
 
     @extend_schema(
