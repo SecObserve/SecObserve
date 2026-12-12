@@ -493,6 +493,10 @@ b:1.0.0 --> a:1.0.0"""
             self.assertEqual("RSA-2048", algorithm.name)
             self.assertEqual("algorithm", algorithm.asset_type)
             self.assertEqual("", algorithm.algorithm)
+            self.assertEqual("unknown", algorithm.primitive)
+            self.assertEqual("", algorithm.algorithm_family)
+            self.assertEqual(0, algorithm.nist_quantum_security_level)
+            self.assertEqual("", algorithm.material_type)
             self.assertIsNone(algorithm.key_size)
             self.assertIsNone(algorithm.not_valid_after)
             self.assertEqual(
@@ -509,6 +513,10 @@ b:1.0.0 --> a:1.0.0"""
             self.assertEqual("RSA-4096 public key", public_key_2.name)
             self.assertNotEqual(public_key_1.crypto_properties, public_key_2.crypto_properties)
             self.assertEqual("related-crypto-material", public_key_1.asset_type)
+            self.assertEqual("public-key", public_key_1.material_type)
+            self.assertEqual("", public_key_1.primitive)
+            # Inherited from the algorithm
+            self.assertEqual(0, public_key_1.nist_quantum_security_level)
             self.assertEqual("RSA-4096", public_key_1.algorithm)
             self.assertEqual(4096, public_key_1.key_size)
             self.assertEqual([crypto_assets[3]], public_key_1.unsaved_related_assets)
@@ -518,6 +526,11 @@ b:1.0.0 --> a:1.0.0"""
             self.assertEqual("DigiCert TLS ECC P384 Root G5", certificate.name)
             self.assertEqual("certificate", certificate.asset_type)
             self.assertEqual("ECDSA-SHA-384", certificate.algorithm)
+            self.assertEqual(0, certificate.nist_quantum_security_level)
+            self.assertEqual("", certificate.material_type)
+            signature_algorithm = crypto_assets[1]
+            self.assertEqual("signature", signature_algorithm.primitive)
+            self.assertEqual("ECDSA", signature_algorithm.algorithm_family)
             self.assertEqual(datetime(2046, 1, 14, 23, 59, 59, tzinfo=timezone.utc), certificate.not_valid_after)
             # The reference that is not in the BOM is skipped
             self.assertEqual(
@@ -532,6 +545,7 @@ b:1.0.0 --> a:1.0.0"""
             private_key = crypto_assets[8]
             self.assertEqual("RSA-2048 private key", private_key.name)
             self.assertEqual("RSA-2048", private_key.algorithm)
+            self.assertEqual("private-key", private_key.material_type)
             self.assertEqual(2048, private_key.key_size)
             self.assertEqual("opt/certs/rsa2048.key", private_key.locations)
             self.assertEqual([crypto_assets[2]], private_key.unsaved_related_assets)
@@ -595,12 +609,38 @@ b:1.0.0 --> a:1.0.0"""
                     "type": "cryptographic-asset",
                     "bom-ref": "aes",
                     "name": "AES-256-GCM",
-                    "cryptoProperties": {"assetType": "algorithm"},
+                    "cryptoProperties": {
+                        "assetType": "algorithm",
+                        "algorithmProperties": {"nistQuantumSecurityLevel": 0},
+                    },
+                },
+                {
+                    "type": "cryptographic-asset",
+                    "bom-ref": "ml-kem",
+                    "name": "ML-KEM-768",
+                    "cryptoProperties": {
+                        "assetType": "algorithm",
+                        "algorithmProperties": {
+                            "primitive": "kem",
+                            "algorithmFamily": "ML-KEM",
+                            "nistQuantumSecurityLevel": 3,
+                        },
+                    },
+                },
+                {
+                    "type": "cryptographic-asset",
+                    "bom-ref": "ml-kem-key",
+                    "name": "ML-KEM-768 public key",
+                    "cryptoProperties": {
+                        "assetType": "related-crypto-material",
+                        "relatedCryptoMaterialProperties": {"type": "public-key", "algorithmRef": "ml-kem"},
+                    },
                 },
             ]
         }
 
-        key = CycloneDXParser().get_crypto_assets(data)[0]
+        crypto_assets = CycloneDXParser().get_crypto_assets(data)
+        key = crypto_assets[0]
 
         self.assertNotIn("value", loads(key.crypto_properties)["relatedCryptoMaterialProperties"])
         self.assertEqual(
@@ -608,6 +648,29 @@ b:1.0.0 --> a:1.0.0"""
         )
         self.assertEqual(datetime(2030, 1, 1, tzinfo=timezone.utc), key.not_valid_after)
         self.assertEqual("AES-256-GCM", key.algorithm)
+        self.assertEqual("secret-key", key.material_type)
+        self.assertEqual(0, key.nist_quantum_security_level)
+
+        self.assertEqual("kem", crypto_assets[3].primitive)
+        self.assertEqual("ML-KEM", crypto_assets[3].algorithm_family)
+        self.assertEqual(3, crypto_assets[3].nist_quantum_security_level)
+        self.assertEqual(3, crypto_assets[4].nist_quantum_security_level)
+        self.assertIsNone(crypto_assets[1].nist_quantum_security_level)
+
+    def test_nist_quantum_security_level(self):
+        parser = CycloneDXParser()
+
+        def level(value):
+            return parser._get_nist_quantum_security_level(
+                {"cryptoProperties": {"algorithmProperties": {"nistQuantumSecurityLevel": value}}}
+            )
+
+        self.assertEqual(0, level(0))
+        self.assertEqual(6, level(6))
+        self.assertIsNone(level(7))
+        self.assertIsNone(level("1"))
+        self.assertIsNone(level(True))
+        self.assertIsNone(parser._get_nist_quantum_security_level({}))
 
     def test_crypto_datetime(self):
         parser = CycloneDXParser()

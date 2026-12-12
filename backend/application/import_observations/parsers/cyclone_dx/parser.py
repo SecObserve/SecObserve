@@ -155,11 +155,22 @@ class CycloneDXParser(BaseParser, BaseFileParser):
             occurrences = (component_data.get("evidence") or {}).get("occurrences") or []
             locations = {occurrence.get("location") for occurrence in occurrences if occurrence.get("location")}
 
+            algorithm_properties = crypto_properties.get("algorithmProperties") or {}
+            algorithm = self._get_crypto_algorithm(certificate_properties or material_properties)
+            # Keys and certificates are as quantum-safe as their algorithm
+            nist_quantum_security_level = self._get_nist_quantum_security_level(component_data)
+            if nist_quantum_security_level is None and algorithm:
+                nist_quantum_security_level = self._get_nist_quantum_security_level(algorithm.json)
+
             crypto_assets[bom_ref] = Crypto_Asset(
                 name=component.name,
                 asset_type=crypto_properties.get("assetType") or "",
+                material_type=material_properties.get("type") or "",
+                primitive=algorithm_properties.get("primitive") or "",
+                algorithm_family=algorithm_properties.get("algorithmFamily") or "",
+                nist_quantum_security_level=nist_quantum_security_level,
                 crypto_properties=dumps(crypto_properties, sort_keys=True),
-                algorithm=self._get_crypto_algorithm(certificate_properties or material_properties),
+                algorithm=algorithm.name if algorithm else "",
                 key_size=self.get_int_or_none(material_properties.get("size")),
                 not_valid_after=self._get_datetime_or_none(
                     certificate_properties.get("notValidAfter") or material_properties.get("expirationDate")
@@ -205,7 +216,7 @@ class CycloneDXParser(BaseParser, BaseFileParser):
 
         return list(dict.fromkeys(ref for ref in refs if ref and isinstance(ref, str)))
 
-    def _get_crypto_algorithm(self, properties: dict[str, Any]) -> str:
+    def _get_crypto_algorithm(self, properties: dict[str, Any]) -> Optional[Component]:
         # CycloneDX 1.6 references the algorithm directly, 1.7 in the list of related assets.
         # The type of a related asset is free text, so the asset type of the referenced asset decides.
         refs = [properties.get("signatureAlgorithmRef"), properties.get("algorithmRef")]
@@ -217,9 +228,15 @@ class CycloneDXParser(BaseParser, BaseFileParser):
                 continue
             algorithm_data: dict[str, Any] = algorithm.json
             if (algorithm_data.get("cryptoProperties") or {}).get("assetType") == "algorithm":
-                return algorithm.name
+                return algorithm
 
-        return ""
+        return None
+
+    def _get_nist_quantum_security_level(self, component_data: dict[str, Any]) -> Optional[int]:
+        algorithm_properties = (component_data.get("cryptoProperties") or {}).get("algorithmProperties") or {}
+        level = algorithm_properties.get("nistQuantumSecurityLevel")
+        # Not get_int_or_none, because 0 is a valid level: not quantum-safe
+        return level if isinstance(level, int) and not isinstance(level, bool) and 0 <= level <= 6 else None
 
     def _get_datetime_or_none(self, value: Any) -> Optional[datetime]:
         if not value or not isinstance(value, str):

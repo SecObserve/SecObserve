@@ -10,16 +10,33 @@ import { ProductReferenceInput } from "../commons/custom_fields/ProductReference
 import { has_attribute } from "../commons/functions";
 import ListHeader from "../commons/layout/ListHeader";
 import { AutocompleteInputMedium } from "../commons/layout/themes";
-import { CRYPTO_ASSET_TYPE_CHOICES } from "./types";
+import {
+    CRYPTO_ASSET_TYPE_CHOICES,
+    CRYPTO_MATERIAL_TYPE_CHOICES,
+    CRYPTO_PRIMITIVE_CHOICES,
+    NIST_QUANTUM_SECURITY_LEVEL_CHOICES,
+} from "./types";
 
 // Same order as the columns
 const listFilters = [
     <TextInput source="name" alwaysOn />,
     <AutocompleteInputMedium source="asset_type" label="Asset type" choices={CRYPTO_ASSET_TYPE_CHOICES} alwaysOn />,
+    <AutocompleteInputMedium
+        source="material_type"
+        label="Material type"
+        choices={CRYPTO_MATERIAL_TYPE_CHOICES}
+        alwaysOn
+    />,
     <ProductReferenceInput alwaysOn />,
     <ProductGroupReferenceInput alwaysOn />,
     <TextInput source="branch_name" label="Branch / Version" alwaysOn />,
     <TextInput source="algorithm" alwaysOn />,
+    <AutocompleteInputMedium
+        source="nist_quantum_security_level"
+        label="Quantum level"
+        choices={NIST_QUANTUM_SECURITY_LEVEL_CHOICES}
+        alwaysOn
+    />,
 ];
 
 const CryptoAssetList = () => {
@@ -46,6 +63,13 @@ const CryptoAssetList = () => {
                                     choices={CRYPTO_ASSET_TYPE_CHOICES}
                                 />
                             )}
+                            {has_attribute("material_type", data, sort) && (
+                                <SelectField
+                                    source="material_type"
+                                    label="Material type"
+                                    choices={CRYPTO_MATERIAL_TYPE_CHOICES}
+                                />
+                            )}
                             <TextField source="product_name" label="Product" />
                             {has_attribute("product_group_name", data, sort) && (
                                 <TextField source="product_group_name" label="Group" />
@@ -54,8 +78,17 @@ const CryptoAssetList = () => {
                                 <TextField source="branch_name" label="Branch / Version" />
                             )}
                             {has_attribute("algorithm", data, sort) && <TextField source="algorithm" />}
+                            {has_attribute("primitive", data, sort) && (
+                                <SelectField source="primitive" choices={CRYPTO_PRIMITIVE_CHOICES} />
+                            )}
+                            {has_attribute("algorithm_family", data, sort) && (
+                                <TextField source="algorithm_family" label="Algorithm family" />
+                            )}
                             {has_attribute("key_size", data, sort) && (
                                 <NumberField source="key_size" label="Key size" />
+                            )}
+                            {has_attribute("nist_quantum_security_level", data, sort) && (
+                                <NumberField source="nist_quantum_security_level" label="Quantum level" />
                             )}
                             {has_attribute("not_valid_after", data, sort) && (
                                 <DateField source="not_valid_after" label="Not valid after" />

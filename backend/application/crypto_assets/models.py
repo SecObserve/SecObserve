@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import (
     CASCADE,
     CharField,
@@ -14,7 +15,11 @@ from django.db.models import (
 from django.utils import timezone
 
 from application.core.models import Branch, Product, Service
-from application.crypto_assets.types import Crypto_Asset_Type
+from application.crypto_assets.types import (
+    Crypto_Asset_Type,
+    Crypto_Material_Type,
+    Crypto_Primitive,
+)
 
 
 class Crypto_Asset(Model):
@@ -27,6 +32,11 @@ class Crypto_Asset(Model):
 
     name = CharField(max_length=255)
     asset_type = CharField(max_length=32, choices=Crypto_Asset_Type.TYPE_CHOICES, blank=True)
+    material_type = CharField(max_length=32, choices=Crypto_Material_Type.TYPE_CHOICES, blank=True)
+    primitive = CharField(max_length=32, choices=Crypto_Primitive.TYPE_CHOICES, blank=True)
+    algorithm_family = CharField(max_length=64, blank=True)
+    # NIST post-quantum security category, 0 means not quantum-safe
+    nist_quantum_security_level = IntegerField(null=True, validators=[MinValueValidator(0), MaxValueValidator(6)])
     crypto_properties = TextField(blank=True)
     algorithm = CharField(max_length=255, blank=True)
     key_size = IntegerField(null=True)

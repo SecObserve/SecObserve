@@ -19,7 +19,12 @@ import { DateField } from "../commons/custom_fields/DateField";
 import { useStyles } from "../commons/layout/themes";
 import CryptoAssetRelationList from "./CryptoAssetRelationList";
 import CryptoAssetShowAside from "./CryptoAssetShowAside";
-import { CRYPTO_ASSET_TYPE_CHOICES } from "./types";
+import {
+    CRYPTO_ASSET_TYPE_CHOICES,
+    CRYPTO_MATERIAL_TYPE_CHOICES,
+    CRYPTO_PRIMITIVE_CHOICES,
+    NIST_QUANTUM_SECURITY_LEVEL_CHOICES,
+} from "./types";
 
 const ShowActions = () => {
     const crypto_asset = useRecordContext();
@@ -61,11 +66,40 @@ const CryptoAssetComponent = () => {
                                         className={classes.fontBigBold}
                                     />
                                 </Labeled>
+                                {crypto_asset.material_type && (
+                                    <Labeled>
+                                        <SelectField
+                                            source="material_type"
+                                            label="Material type"
+                                            choices={CRYPTO_MATERIAL_TYPE_CHOICES}
+                                            className={classes.fontBigBold}
+                                        />
+                                    </Labeled>
+                                )}
                             </Stack>
                             <Stack direction="row" spacing={4}>
                                 {crypto_asset.algorithm && (
                                     <Labeled>
                                         <TextField source="algorithm" />
+                                    </Labeled>
+                                )}
+                                {crypto_asset.primitive && (
+                                    <Labeled>
+                                        <SelectField source="primitive" choices={CRYPTO_PRIMITIVE_CHOICES} />
+                                    </Labeled>
+                                )}
+                                {crypto_asset.algorithm_family && (
+                                    <Labeled>
+                                        <TextField source="algorithm_family" label="Algorithm family" />
+                                    </Labeled>
+                                )}
+                                {typeof crypto_asset.nist_quantum_security_level === "number" && (
+                                    <Labeled>
+                                        <SelectField
+                                            source="nist_quantum_security_level"
+                                            label="Quantum level"
+                                            choices={NIST_QUANTUM_SECURITY_LEVEL_CHOICES}
+                                        />
                                     </Labeled>
                                 )}
                                 {typeof crypto_asset.key_size === "number" && (

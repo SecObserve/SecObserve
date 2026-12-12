@@ -13,6 +13,7 @@ from application.crypto_assets.models import Crypto_Asset
 class CryptoAssetFilter(FilterSet):
     name = CharFilter(field_name="name", lookup_expr="icontains")
     algorithm = CharFilter(field_name="algorithm", lookup_expr="icontains")
+    algorithm_family = CharFilter(field_name="algorithm_family", lookup_expr="icontains")
     product_group = ModelChoiceFilter(
         field_name="product__product_group",
         queryset=Product.objects.filter(is_product_group=True),
@@ -30,8 +31,12 @@ class CryptoAssetFilter(FilterSet):
             ("product__product_group__name", "product_group_name"),
             ("name", "name"),
             ("asset_type", "asset_type"),
+            ("material_type", "material_type"),
             ("algorithm", "algorithm"),
+            ("primitive", "primitive"),
+            ("algorithm_family", "algorithm_family"),
             ("key_size", "key_size"),
+            ("nist_quantum_security_level", "nist_quantum_security_level"),
             ("not_valid_after", "not_valid_after"),
             ("branch__name", "branch_name"),
             ("origin_service__name", "origin_service_name"),
@@ -41,4 +46,12 @@ class CryptoAssetFilter(FilterSet):
 
     class Meta:
         model = Crypto_Asset
-        fields = ["product", "branch", "origin_service", "asset_type"]
+        fields = [
+            "product",
+            "branch",
+            "origin_service",
+            "asset_type",
+            "material_type",
+            "primitive",
+            "nist_quantum_security_level",
+        ]

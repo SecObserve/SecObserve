@@ -106,6 +106,21 @@ class TestImportCryptoAssets(TestCase):
         self.assertEqual(before.pk, after.pk)
         self.assertEqual('{"state": "compromised"}', after.crypto_properties)
 
+    def test_reimport_quantum_level_change(self):
+        key = self._asset("key", "{}", "a.pem")
+        process_crypto_assets([key], self.vulnerability_check)
+
+        # e.g. the algorithm of the key now has a level
+        key = self._asset("key", "{}", "a.pem")
+        key.nist_quantum_security_level = 0
+        key.material_type = "public-key"
+        numbers = process_crypto_assets([key], self.vulnerability_check)
+
+        self.assertEqual((0, 1, 0), numbers)
+        asset = self._assets()[0]
+        self.assertEqual(0, asset.nist_quantum_security_level)
+        self.assertEqual("public-key", asset.material_type)
+
     def test_other_file_not_touched(self):
         process_crypto_assets([self._asset("key", "{}", "a.pem")], self.vulnerability_check)
 

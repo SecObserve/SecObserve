@@ -20,7 +20,12 @@ import { ServiceReferenceInput } from "../commons/custom_fields/ServiceReference
 import { has_attribute } from "../commons/functions";
 import { AutocompleteInputMedium } from "../commons/layout/themes";
 import CryptoAssetBulkDeleteButton from "./CryptoAssetBulkDeleteButton";
-import { CRYPTO_ASSET_TYPE_CHOICES } from "./types";
+import {
+    CRYPTO_ASSET_TYPE_CHOICES,
+    CRYPTO_MATERIAL_TYPE_CHOICES,
+    CRYPTO_PRIMITIVE_CHOICES,
+    NIST_QUANTUM_SECURITY_LEVEL_CHOICES,
+} from "./types";
 
 type CryptoAssetEmbeddedListProps = {
     product: any;
@@ -44,7 +49,19 @@ const CryptoAssetEmbeddedList = ({ product }: CryptoAssetEmbeddedListProps) => {
                 choices={CRYPTO_ASSET_TYPE_CHOICES}
                 alwaysOn
             />,
-            <TextInput source="algorithm" alwaysOn />
+            <AutocompleteInputMedium
+                source="material_type"
+                label="Material type"
+                choices={CRYPTO_MATERIAL_TYPE_CHOICES}
+                alwaysOn
+            />,
+            <TextInput source="algorithm" alwaysOn />,
+            <AutocompleteInputMedium
+                source="nist_quantum_security_level"
+                label="Quantum level"
+                choices={NIST_QUANTUM_SECURITY_LEVEL_CHOICES}
+                alwaysOn
+            />
         );
         if (product?.has_services) {
             filters.push(<ServiceReferenceInput source="origin_service" product={product.id} alwaysOn />);
@@ -89,8 +106,24 @@ const CryptoAssetEmbeddedList = ({ product }: CryptoAssetEmbeddedListProps) => {
                         {has_attribute("asset_type", data, sort) && (
                             <SelectField source="asset_type" label="Asset type" choices={CRYPTO_ASSET_TYPE_CHOICES} />
                         )}
+                        {has_attribute("material_type", data, sort) && (
+                            <SelectField
+                                source="material_type"
+                                label="Material type"
+                                choices={CRYPTO_MATERIAL_TYPE_CHOICES}
+                            />
+                        )}
                         {has_attribute("algorithm", data, sort) && <TextField source="algorithm" />}
+                        {has_attribute("primitive", data, sort) && (
+                            <SelectField source="primitive" choices={CRYPTO_PRIMITIVE_CHOICES} />
+                        )}
+                        {has_attribute("algorithm_family", data, sort) && (
+                            <TextField source="algorithm_family" label="Algorithm family" />
+                        )}
                         {has_attribute("key_size", data, sort) && <NumberField source="key_size" label="Key size" />}
+                        {has_attribute("nist_quantum_security_level", data, sort) && (
+                            <NumberField source="nist_quantum_security_level" label="Quantum level" />
+                        )}
                         {has_attribute("not_valid_after", data, sort) && (
                             <DateField source="not_valid_after" label="Not valid after" />
                         )}

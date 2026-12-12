@@ -17,11 +17,17 @@ When a file is uploaded again for the same product, branch / version, service an
 The tab `Crypto Assets` in the Product view lists the cryptographic assets of the product. It is only shown if the product has cryptographic assets. Columns without a value in any row of the page are hidden. For each asset, the list shows:
 
 * **Asset type:** `Algorithm`, `Certificate`, `Protocol` or `Related crypto material` (e.g. keys)
+* **Material type:** The type of related crypto material, e.g. `Public key`, `Private key` or `Secret key`
 * **Algorithm:** The algorithm referenced by a certificate or key
+* **Primitive:** The cryptographic primitive of an algorithm, e.g. `Signature`, `Block cipher` or `Key encapsulation mechanism`
+* **Algorithm family:** The family of an algorithm, e.g. `AES`, `RSASSA-PSS` or `ML-KEM` (only in CycloneDX 1.7)
 * **Key size:** The size of a key
+* **Quantum level:** The NIST post-quantum security category from 1 to 6, `0` means that the asset is not quantum-safe. Keys and certificates without their own level get the level of their algorithm.
 * **Not valid after:** The end of the validity of a certificate or the expiration date of a key
 
-The entry `Crypto Assets` in the navigation lists the cryptographic assets of all products the user is allowed to see, with filters for name, asset type, product, product group, branch / version and algorithm. Columns without a value in any row of the page are hidden. It shows, for example, in which products a certain certificate is used. The entry is only shown if the user can see at least one cryptographic asset.
+Filtering for the quantum level `0 (not quantum-safe)` shows all algorithms, keys and certificates that have to be migrated to post-quantum cryptography.
+
+The entry `Crypto Assets` in the navigation lists the cryptographic assets of all products the user is allowed to see, with filters for name, asset type, material type, product, product group, branch / version, algorithm and quantum level. Columns without a value in any row of the page are hidden. It shows, for example, in which products a certain certificate is used. The entry is only shown if the user can see at least one cryptographic asset.
 
 After clicking on an entry, the details of the asset are shown, including its locations and all of its `cryptoProperties`.
 
