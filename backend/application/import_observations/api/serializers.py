@@ -91,6 +91,9 @@ class FileImportSBOMResponseSerializer(Serializer):
     license_components_new = IntegerField()
     license_components_updated = IntegerField()
     license_components_deleted = IntegerField()
+    crypto_assets_new = IntegerField()
+    crypto_assets_updated = IntegerField()
+    crypto_assets_deleted = IntegerField()
 
 
 class APIImportObservationsResponseSerializer(Serializer):

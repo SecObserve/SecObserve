@@ -32,7 +32,7 @@ class TestImportCryptoAssets(TestCase):
         return Crypto_Asset(name=name, crypto_properties=properties, locations=locations, key_size=key_size)
 
     def test_new_assets_with_duplicates(self):
-        process_crypto_assets(
+        numbers = process_crypto_assets(
             [
                 self._asset("key", '{"fingerprint": "1"}', "a.pem"),
                 self._asset("key", '{"fingerprint": "2"}', "b.pem"),
@@ -40,6 +40,11 @@ class TestImportCryptoAssets(TestCase):
             ],
             self.vulnerability_check,
         )
+
+        self.assertEqual((2, 0, 0), numbers)
+        self.assertEqual(2, self.vulnerability_check.last_import_crypto_assets_new)
+        self.assertEqual(0, self.vulnerability_check.last_import_crypto_assets_updated)
+        self.assertEqual(0, self.vulnerability_check.last_import_crypto_assets_deleted)
 
         assets = self._assets()
         self.assertEqual(2, len(assets))
@@ -63,7 +68,7 @@ class TestImportCryptoAssets(TestCase):
         past = timezone.now() - timedelta(days=1)
         Crypto_Asset.objects.filter(upload_filename=FILENAME).update(last_change=past, import_last_seen=past)
 
-        process_crypto_assets(
+        numbers = process_crypto_assets(
             [
                 self._asset("unchanged", "{}", "a.pem"),
                 self._asset("changed", "{}", "b.pem", 4096),
@@ -71,6 +76,8 @@ class TestImportCryptoAssets(TestCase):
             ],
             self.vulnerability_check,
         )
+
+        self.assertEqual((1, 2, 1), numbers)
 
         after = {asset.name: asset for asset in self._assets()}
         self.assertEqual({"unchanged", "changed", "new"}, set(after.keys()))
@@ -96,9 +103,29 @@ class TestImportCryptoAssets(TestCase):
 
     def test_empty_import_deletes(self):
         process_crypto_assets([self._asset("key", "{}", "a.pem")], self.vulnerability_check)
-        process_crypto_assets([], self.vulnerability_check)
+        numbers = process_crypto_assets([], self.vulnerability_check)
 
+        self.assertEqual((0, 0, 1), numbers)
         self.assertEqual(0, len(self._assets()))
+
+    def test_unchanged_reimport_counts_updated(self):
+        process_crypto_assets([self._asset("key", "{}", "a.pem")], self.vulnerability_check)
+        numbers = process_crypto_assets([self._asset("key", "{}", "a.pem")], self.vulnerability_check)
+
+        self.assertEqual((0, 1, 0), numbers)
+        self.vulnerability_check.refresh_from_db()
+        self.assertEqual(0, self.vulnerability_check.last_import_crypto_assets_new)
+        self.assertEqual(1, self.vulnerability_check.last_import_crypto_assets_updated)
+        self.assertEqual(0, self.vulnerability_check.last_import_crypto_assets_deleted)
+
+    def test_empty_import_numbers_none(self):
+        numbers = process_crypto_assets([], self.vulnerability_check)
+
+        self.assertEqual((0, 0, 0), numbers)
+        self.vulnerability_check.refresh_from_db()
+        self.assertIsNone(self.vulnerability_check.last_import_crypto_assets_new)
+        self.assertIsNone(self.vulnerability_check.last_import_crypto_assets_updated)
+        self.assertIsNone(self.vulnerability_check.last_import_crypto_assets_deleted)
 
     def _relations(self) -> set[tuple[str, str]]:
         return {

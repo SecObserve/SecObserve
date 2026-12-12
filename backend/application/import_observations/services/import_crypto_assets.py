@@ -15,7 +15,9 @@ UPDATE_BATCH_SIZE = 1000
 UPDATE_FIELDS = ("asset_type", "algorithm", "key_size", "not_valid_after", "locations")
 
 
-def process_crypto_assets(crypto_assets: list[Crypto_Asset], vulnerability_check: Vulnerability_Check) -> None:
+def process_crypto_assets(
+    crypto_assets: list[Crypto_Asset], vulnerability_check: Vulnerability_Check
+) -> tuple[int, int, int]:
     now = timezone.now()
 
     existing_assets: dict[str, Crypto_Asset] = {
@@ -59,6 +61,19 @@ def process_crypto_assets(crypto_assets: list[Crypto_Asset], vulnerability_check
     Crypto_Asset.objects.filter(pk__in=[existing_asset.pk for existing_asset in existing_assets.values()]).delete()
 
     _sync_relations(crypto_assets, vulnerability_check)
+
+    # Like for license components, every asset found again counts as updated, even if nothing has changed
+    numbers = (len(assets_new), len(assets_changed) + len(unchanged_asset_ids), len(existing_assets))
+    (
+        vulnerability_check.last_import_crypto_assets_new,
+        vulnerability_check.last_import_crypto_assets_updated,
+        vulnerability_check.last_import_crypto_assets_deleted,
+    ) = (
+        (None, None, None) if numbers == (0, 0, 0) else numbers
+    )
+    vulnerability_check.save()
+
+    return numbers
 
 
 def _get_unique_assets(crypto_assets: list[Crypto_Asset]) -> dict[str, Crypto_Asset]:
