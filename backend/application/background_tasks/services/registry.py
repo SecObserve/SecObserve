@@ -12,7 +12,6 @@ PERIODIC_TASKS: dict[str, str] = {
     "Import SPDX licenses": "application.background_tasks.periodic_tasks.license_tasks.task_spdx_license_import",
     "Housekeeping": "application.background_tasks.periodic_tasks.core_tasks.task_housekeeping",
     "Expire risk acceptances": "application.background_tasks.periodic_tasks.core_tasks.task_expire_risk_acceptances",
-    "Expire product invitations": "application.background_tasks.periodic_tasks.core_tasks.task_expire_invitations",
     "Calculate product metrics": (
         "application.background_tasks.periodic_tasks.metrics_tasks.task_calculate_product_metrics"
     ),

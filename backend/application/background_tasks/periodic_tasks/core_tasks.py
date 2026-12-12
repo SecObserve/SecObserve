@@ -27,6 +27,7 @@ def task_housekeeping() -> str:
     message = housekeeping()
     message += f"\nDeleted {delete_orphaned_product_notifications()} orphaned product notifications."
     message += f"\nDeleted {delete_old_webhook_deliveries()} old webhook deliveries."
+    message += f"\nExpired {expire_due_invitations()} product invitations."
     return message
 
 
@@ -39,16 +40,4 @@ def task_housekeeping() -> str:
 @so_periodic_task("Expire risk acceptances")
 def task_expire_risk_acceptances() -> str:
     message = expire_risk_acceptances()
-    return message
-
-
-@db_periodic_task(
-    crontab_in_time_zone(
-        minute=settings_static.invitation_expiry_crontab_minute,
-        hour=settings_static.invitation_expiry_crontab_hour,
-    )
-)
-@so_periodic_task("Expire product invitations")
-def task_expire_invitations() -> str:
-    message = f"Expired {expire_due_invitations()} product invitations."
     return message

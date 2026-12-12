@@ -143,7 +143,7 @@ While superusers have permission to view and edit all data, internal and externa
 * If a user with this email address exists already, the user becomes a member right away and gets the email that they have been added.
 * Otherwise SecObserve sends an invitation email. The person becomes a member at the first login with OpenID Connect, or when an administrator creates a user with this email address. Without OpenID Connect, an administrator has to create the user.
 
-An invitation is valid for 7 days. Pending invitations can be sent again or revoked, a background task marks expired invitations once a day. An invitation is not accepted when the identity provider marks the email address as not verified (`email_verified` is `false`).
+An invitation is valid for 7 days. Pending invitations can be sent again or revoked, the nightly [housekeeping](branches.md#housekeeping) task marks expired invitations. An invitation is not accepted when the identity provider marks the email address as not verified (`email_verified` is `false`).
 
 ## Management of users and authorization groups
 
