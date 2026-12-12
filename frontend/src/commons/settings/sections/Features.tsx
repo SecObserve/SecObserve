@@ -276,6 +276,13 @@ export const FeaturesInputs = () => (
                 </Stack>
             </Grid>
         </Grid>
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
+                <Stack spacing={2}>
+                    <BooleanInput source="feature_crypto_assets" label="Enable crypto assets" />
+                </Stack>
+            </Grid>
+        </Grid>
     </>
 );
 
@@ -473,6 +480,15 @@ export const FeaturesFields = () => {
                     <Stack spacing={2}>
                         <Labeled label="Audit trail retention (months)">
                             <NumberField source="audit_trail_retention_months" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
+            </Grid>
+            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        <Labeled label="Enable crypto assets">
+                            <BooleanField source="feature_crypto_assets" />
                         </Labeled>
                     </Stack>
                 </Grid>

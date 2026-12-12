@@ -35,7 +35,7 @@ class Component_Type:
     TYPE_FILE = "File"
     TYPE_MACHINE_LEARNING_MODEL = "Machine learning model"
     TYPE_DATA = "Data"
-    TYPE_CRYPROGHRAPHIC_ASSET = "Cryptographic asset"
+    TYPE_CRYPTOGRAPHIC_ASSET = "Cryptographic asset"
 
     TYPE_CHOICES = [
         (TYPE_APPLICATION, TYPE_APPLICATION),
@@ -50,7 +50,7 @@ class Component_Type:
         (TYPE_FILE, TYPE_FILE),
         (TYPE_MACHINE_LEARNING_MODEL, TYPE_MACHINE_LEARNING_MODEL),
         (TYPE_DATA, TYPE_DATA),
-        (TYPE_CRYPROGHRAPHIC_ASSET, TYPE_CRYPROGHRAPHIC_ASSET),
+        (TYPE_CRYPTOGRAPHIC_ASSET, TYPE_CRYPTOGRAPHIC_ASSET),
     ]
 
 

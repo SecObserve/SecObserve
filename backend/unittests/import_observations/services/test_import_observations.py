@@ -847,7 +847,7 @@ class TestFileUploadObservations(BaseTestCase):
         with CaptureQueriesContext(connection) as context:
             numbers = self._import_file(product, LICENSES_FILE)
 
-        self.assertEqual((0, 67, 0), numbers[3:])
+        self.assertEqual((0, 67, 0), numbers[3:6])
 
         # The core components are only needed for new license components
         self.assertEqual(0, len(self._table_queries(context, "SELECT", "core_component")))
@@ -922,7 +922,7 @@ class TestFileUploadObservations(BaseTestCase):
             with CaptureQueriesContext(connection) as context:
                 numbers = self._import_file(product, changed_file)
 
-        self.assertEqual((0, 67, 0), numbers[3:])
+        self.assertEqual((0, 67, 0), numbers[3:6])
 
         components_after = {c["component_name"]: c for c in self._license_components(product)}
         evidences_after = self._license_evidences(product)
@@ -1067,6 +1067,9 @@ class TestFileUploadObservations(BaseTestCase):
             new_license_objects,
             updated_license_objects,
             deleted_license_objects,
+            _,
+            _,
+            _,
         ) = file_upload_observations(file_upload_parameters)
 
         if deduplicate_cross_scanner:
@@ -1195,6 +1198,9 @@ class TestFileUploadObservations(BaseTestCase):
             new_license_objects,
             updated_license_objects,
             deleted_license_objects,
+            _,
+            _,
+            _,
         ) = file_upload_observations(file_upload_parameters)
 
         self.assertEqual(new_observations, 0)
@@ -1452,6 +1458,113 @@ class TestFileUploadObservations(BaseTestCase):
         branch.refresh_from_db()
         self.assertIsNotNone(branch.last_import)
 
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    @patch("application.import_observations.services.import_observations.process_crypto_assets")
+    def test_file_upload_crypto_assets_sbom(
+        self,
+        mock_process_crypto_assets,
+        mock_apply_vex_statements_for_observation,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        mock_process_crypto_assets.return_value = (9, 1, 2)
+
+        numbers = self._file_upload_crypto_assets(sbom=True)
+
+        mock_process_crypto_assets.assert_called_once()
+        self.assertEqual(9, len(mock_process_crypto_assets.call_args.args[0]))
+        self.assertEqual((9, 1, 2), numbers[6:])
+
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    @patch("application.import_observations.services.import_observations.process_crypto_assets")
+    def test_file_upload_crypto_assets_not_with_observations(
+        self,
+        mock_process_crypto_assets,
+        mock_apply_vex_statements_for_observation,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        numbers = self._file_upload_crypto_assets(sbom=False)
+
+        mock_process_crypto_assets.assert_not_called()
+        self.assertEqual((0, 0, 0), numbers[6:])
+
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    @patch("application.import_observations.services.import_observations.process_crypto_assets")
+    def test_file_upload_crypto_assets_feature_false(
+        self,
+        mock_process_crypto_assets,
+        mock_apply_vex_statements_for_observation,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        settings = Settings.load()
+        settings.feature_crypto_assets = False
+        settings.save()
+
+        try:
+            self._file_upload_crypto_assets(sbom=True)
+        finally:
+            settings.feature_crypto_assets = True
+            settings.save()
+
+        mock_process_crypto_assets.assert_not_called()
+
+    def _file_upload_crypto_assets(self, sbom: bool) -> tuple[int, ...]:
+        with open("unittests/import_observations/parsers/cyclone_dx/files/cbom.json", "r") as cbom_file:
+            return file_upload_observations(
+                FileUploadParameters(
+                    product=Product.objects.get(id=1),
+                    branch=Branch.objects.get(id=1),
+                    file=File(cbom_file),
+                    service_name="",
+                    docker_image_name_tag="",
+                    endpoint_url="",
+                    kubernetes_cluster="",
+                    kubernetes_namespace="",
+                    kubernetes_resource_type="",
+                    kubernetes_resource_name="",
+                    suppress_licenses=True,
+                    sbom=sbom,
+                )
+            )
+
     def test_file_upload_observations_sbom_wrong_parser_no_last_import(self):
         Branch.objects.filter(pk=1).update(last_import=None)
 
@@ -1527,6 +1640,9 @@ class TestFileUploadObservations(BaseTestCase):
             new_license_objects,
             updated_license_objects,
             deleted_license_objects,
+            _,
+            _,
+            _,
         ) = file_upload_observations(file_upload_parameters)
 
         settings = Settings.load()
@@ -1676,6 +1792,9 @@ argon2-cffi:23.1.0 --> argon2-cffi-bindings:21.2.0"""
             new_license_objects,
             updated_license_objects,
             deleted_license_objects,
+            _,
+            _,
+            _,
         ) = file_upload_observations(file_upload_parameters)
 
         settings = Settings.load()
@@ -1914,6 +2033,9 @@ argon2-cffi:23.1.0 --> argon2-cffi-bindings:21.2.0"""
             new_license_objects,
             updated_license_objects,
             deleted_license_objects,
+            _,
+            _,
+            _,
         ) = file_upload_observations(file_upload_parameters)
 
         settings = Settings.load()
@@ -2100,6 +2222,9 @@ argon2-cffi:23.1.0 --> argon2-cffi-bindings:21.2.0"""
             new_license_objects,
             updated_license_objects,
             deleted_license_objects,
+            _,
+            _,
+            _,
         ) = file_upload_observations(file_upload_parameters)
 
         settings = Settings.load()

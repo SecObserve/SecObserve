@@ -99,6 +99,8 @@ class Permissions(IntEnum):
     License_Component_Edit = 6002
     License_Component_Delete = 6003
 
+    Crypto_Asset_Delete = 6103
+
     Concluded_License_View = 7001
     Concluded_License_Edit = 7002
     Concluded_License_Delete = 7003
@@ -346,6 +348,7 @@ def get_roles_with_permissions() -> dict[Roles, set[Permissions]]:
             Permissions.VEX_Delete,
             Permissions.License_Component_Edit,
             Permissions.License_Component_Delete,
+            Permissions.Crypto_Asset_Delete,
             Permissions.Concluded_License_View,
             Permissions.Concluded_License_Edit,
             Permissions.Concluded_License_Create,
@@ -405,6 +408,7 @@ def get_roles_with_permissions() -> dict[Roles, set[Permissions]]:
             Permissions.VEX_Delete,
             Permissions.License_Component_Edit,
             Permissions.License_Component_Delete,
+            Permissions.Crypto_Asset_Delete,
             Permissions.Concluded_License_View,
             Permissions.Concluded_License_Edit,
             Permissions.Concluded_License_Create,

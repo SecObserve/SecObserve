@@ -65,6 +65,9 @@ from application.import_observations.parsers.base_parser import (
     BaseAPIParser,
     BaseFileParser,
 )
+from application.import_observations.services.import_crypto_assets import (
+    process_crypto_assets,
+)
 from application.import_observations.services.import_license_components import (
     process_license_components,
 )
@@ -135,7 +138,7 @@ class ApiImportParameters:
 
 def file_upload_observations(
     file_upload_parameters: FileUploadParameters,
-) -> Tuple[int, int, int, int, int, int]:
+) -> Tuple[int, int, int, int, int, int, int, int, int]:
 
     settings = Settings.load()
     parser, parser_instance, data = detect_parser(file_upload_parameters.file)
@@ -196,6 +199,9 @@ def file_upload_observations(
             "last_import_licenses_new": None,
             "last_import_licenses_updated": None,
             "last_import_licenses_deleted": None,
+            "last_import_crypto_assets_new": None,
+            "last_import_crypto_assets_updated": None,
+            "last_import_crypto_assets_deleted": None,
             "scanner": scanner,
         },
     )
@@ -209,6 +215,10 @@ def file_upload_observations(
             imported_license_components, scanner, vulnerability_check
         )
 
+    numbers_crypto_assets = (0, 0, 0)
+    if settings.feature_crypto_assets and file_upload_parameters.sbom:
+        numbers_crypto_assets = process_crypto_assets(parser_instance.get_crypto_assets(data), vulnerability_check)
+
     _set_branch_last_import(file_upload_parameters.branch)
 
     return (
@@ -218,6 +228,9 @@ def file_upload_observations(
         numbers_license_components[0],
         numbers_license_components[1],
         numbers_license_components[2],
+        numbers_crypto_assets[0],
+        numbers_crypto_assets[1],
+        numbers_crypto_assets[2],
     )
 
 

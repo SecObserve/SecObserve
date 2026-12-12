@@ -325,6 +325,7 @@ class Settings(Model, DirtyFieldsMixin):
         validators=[MinValueValidator(0), MaxValueValidator(1200)],
         help_text="Months before audit events are deleted, 0 means keep forever",
     )
+    feature_crypto_assets = BooleanField(default=True, help_text="Enable crypto assets")
     # Only set by the management command full_text_search, which creates and drops the indexes as well
     feature_full_text_search = BooleanField(default=False)
 

@@ -34,6 +34,9 @@ const FileUploadSBOM = () => {
         let new_license_components = 0;
         let updated_license_components = 0;
         let deleted_license_components = 0;
+        let new_crypto_assets = 0;
+        let updated_crypto_assets = 0;
+        let deleted_crypto_assets = 0;
 
         let upload_error = false;
         let error_message = "";
@@ -58,6 +61,9 @@ const FileUploadSBOM = () => {
                     new_license_components += result.json.license_components_new;
                     updated_license_components += result.json.license_components_updated;
                     deleted_license_components += result.json.license_components_deleted;
+                    new_crypto_assets += result.json.crypto_assets_new ?? 0;
+                    updated_crypto_assets += result.json.crypto_assets_updated ?? 0;
+                    deleted_crypto_assets += result.json.crypto_assets_deleted ?? 0;
                 })
                 .catch((error) => {
                     upload_error = true;
@@ -77,13 +83,23 @@ const FileUploadSBOM = () => {
             notify("Error '" + error_message + "' while processing '" + error_sbom + "'", { type: "warning" });
         } else {
             setOpen(false);
-            const message =
+            let message =
                 new_license_components +
                 " new license components\n" +
                 updated_license_components +
                 " updated license components\n" +
                 deleted_license_components +
                 " deleted license components";
+            if (new_crypto_assets + updated_crypto_assets + deleted_crypto_assets > 0) {
+                message +=
+                    "\n" +
+                    new_crypto_assets +
+                    " new crypto assets\n" +
+                    updated_crypto_assets +
+                    " updated crypto assets\n" +
+                    deleted_crypto_assets +
+                    " deleted crypto assets";
+            }
             notify(message, {
                 type: "success",
                 multiLine: true,

@@ -25,6 +25,12 @@
 | [Flexible license policies to evaluate the impact of different license conditions](../usage/license_management.md#managing-license-policies) | :material-plus-circle-outline: |
 | [Organize licenses with similar conditions in license groups](../usage/license_management.md#managing-license-groups) | :material-plus-circle-outline: |
 
+## Cryptography
+
+| Feature | Supported |
+|---------|:------------:|
+| [Inventory of cryptographic assets from CycloneDX CBOMs](../usage/crypto_assets.md) | :material-plus-circle-outline: |
+
 ## Integrations
 
 | Feature | Supported |

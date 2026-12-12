@@ -1,6 +1,7 @@
 from typing import Any, Optional
 
 from application.core.models import Branch, Observation, Product
+from application.crypto_assets.models import Crypto_Asset
 from application.import_observations.models import Api_Configuration
 from application.licenses.models import License_Component
 
@@ -22,6 +23,10 @@ class BaseParser:
     ) -> tuple[list[License_Component], str]:
         # data is used in the child classes
         return [], ""
+
+    def get_crypto_assets(self, data: Any) -> list[Crypto_Asset]:  # pylint: disable=unused-argument
+        # data is used in the child classes
+        return []
 
     def get_int_or_none(self, value: Optional[str]) -> int | None:
         if value:

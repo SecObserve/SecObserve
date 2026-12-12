@@ -46,7 +46,7 @@ class TestImport(BaseTestCase):
     def _test_api(self, data: APITest, mock_file_upload_observations, mock_authenticate):
         user = User.objects.get(username=data.username)
         mock_authenticate.return_value = user, None
-        mock_file_upload_observations.return_value = 1, 2, 3, 4, 5, 6
+        mock_file_upload_observations.return_value = 1, 2, 3, 4, 5, 6, 7, 8, 9
 
         with open(path.dirname(__file__) + "/test_views.py", "rb") as file:
             uploaded_file = SimpleUploadedFile("file.txt", file.read(), content_type="multipart/form-data")
@@ -439,6 +439,9 @@ class TestImport(BaseTestCase):
                 "license_components_deleted": 6,
                 "license_components_new": 4,
                 "license_components_updated": 5,
+                "crypto_assets_new": 7,
+                "crypto_assets_updated": 8,
+                "crypto_assets_deleted": 9,
             },
         )
         self._test_api(data)
@@ -453,6 +456,9 @@ class TestImport(BaseTestCase):
                 "license_components_deleted": 6,
                 "license_components_new": 4,
                 "license_components_updated": 5,
+                "crypto_assets_new": 7,
+                "crypto_assets_updated": 8,
+                "crypto_assets_deleted": 9,
             },
         )
         self._test_api(data)
@@ -511,6 +517,9 @@ class TestImport(BaseTestCase):
                 "license_components_deleted": 6,
                 "license_components_new": 4,
                 "license_components_updated": 5,
+                "crypto_assets_new": 7,
+                "crypto_assets_updated": 8,
+                "crypto_assets_deleted": 9,
             },
             expected_status_code=200,
         )
@@ -549,6 +558,9 @@ class TestImport(BaseTestCase):
                 "license_components_deleted": 6,
                 "license_components_new": 4,
                 "license_components_updated": 5,
+                "crypto_assets_new": 7,
+                "crypto_assets_updated": 8,
+                "crypto_assets_deleted": 9,
             },
             expected_status_code=200,
         )
@@ -573,6 +585,9 @@ class TestImport(BaseTestCase):
                 "license_components_deleted": 6,
                 "license_components_new": 4,
                 "license_components_updated": 5,
+                "crypto_assets_new": 7,
+                "crypto_assets_updated": 8,
+                "crypto_assets_deleted": 9,
             },
         )
         self._test_api(data)
