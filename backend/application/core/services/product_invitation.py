@@ -7,6 +7,7 @@ from rest_framework.exceptions import ValidationError
 from application.access_control.models import User
 from application.access_control.queries.user import get_user_by_email
 from application.authorization.services.roles_permissions import Roles
+from application.commons.models import Settings
 from application.core.models import Product, Product_Invitation, Product_Member
 from application.core.types import Product_Invitation_Status
 from application.notifications.services.send_notifications_product_member import (
@@ -63,6 +64,10 @@ def product_invitation_accept(user: User) -> list[Product_Member]:
     and returned; existing memberships keep their role and are not returned, but their
     invitation still becomes Accepted.
     """
+    # Invitations created while the feature was enabled must not grant memberships after it has been disabled
+    if not Settings.load().feature_email_invitations:
+        return []
+
     email = (user.email or "").strip().lower()
     if not email:
         return []

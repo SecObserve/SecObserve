@@ -6,6 +6,7 @@ from rest_framework.exceptions import ValidationError
 
 from application.access_control.models import User
 from application.authorization.services.roles_permissions import Roles
+from application.commons.models import Settings
 from application.core.models import Product, Product_Invitation, Product_Member
 from application.core.services.product_invitation import (
     create_invitation,
@@ -16,6 +17,12 @@ from application.core.types import Product_Invitation_Status
 from unittests.base_test_case import BaseTestCase
 
 MODULE = "application.core.services.product_invitation"
+
+
+def _set_feature_email_invitations(enabled: bool) -> None:
+    settings = Settings.load()
+    settings.feature_email_invitations = enabled
+    settings.save()
 
 
 class CreateInvitationTestCase(BaseTestCase):
@@ -84,6 +91,26 @@ class CreateInvitationTestCase(BaseTestCase):
 
 
 class ProductInvitationAcceptTestCase(BaseTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        _set_feature_email_invitations(True)
+
+    @patch(f"{MODULE}.send_member_added_notification")
+    def test_accept_does_nothing_when_feature_disabled(self, mock_send_member_added_notification):
+        product = Product.objects.create(name="product_accept_disabled")
+        invitation = create_invitation(product, "disabled@example.com", Roles.Writer, None)
+        user = User.objects.create(username="disabled@example.com", email="disabled@example.com")
+        _set_feature_email_invitations(False)
+
+        self.assertEqual([], product_invitation_accept(user))
+
+        self.assertFalse(Product_Member.objects.filter(product=product, user=user).exists())
+        self.assertEqual(
+            Product_Invitation_Status.INVITATION_STATUS_PENDING,
+            Product_Invitation.objects.get(pk=invitation.pk).status,
+        )
+        mock_send_member_added_notification.assert_not_called()
+
     @patch(f"{MODULE}.send_member_added_notification")
     def test_accept_creates_member_and_accepts_invitation(self, mock_send_member_added_notification):
         product = Product.objects.create(name="product_accept")

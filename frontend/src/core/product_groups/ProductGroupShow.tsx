@@ -32,7 +32,7 @@ import {
 } from "../../access_control/types";
 import audit_trail from "../../audit_trail";
 import ProductAuditEventEmbeddedList from "../../audit_trail/ProductAuditEventEmbeddedList";
-import { feature_audit_trail } from "../../commons/functions";
+import { feature_audit_trail, feature_email_invitations } from "../../commons/functions";
 import MetricsHeader from "../../metrics/MetricsHeader";
 import MetricsSeveritiesCurrent from "../../metrics/MetricsSeveritiesCurrent";
 import MetricsSeveritiesTimeline from "../../metrics/MetricsSeveritiesTimeLine";
@@ -161,16 +161,17 @@ const ProductGroupShow = () => {
                                 )}
                                 <ProductMemberEmbeddedList product={product_group} />
 
-                                {product_group?.permissions?.includes(PERMISSION_PRODUCT_MEMBER_CREATE) && (
-                                    <Fragment>
-                                        <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
-                                        <Typography variant="h6" sx={{ marginBottom: 1 }}>
-                                            Invitations
-                                        </Typography>
-                                        <ProductInvitationAdd id={product_group.id} />
-                                        <ProductInvitationEmbeddedList product={product_group} />
-                                    </Fragment>
-                                )}
+                                {feature_email_invitations() &&
+                                    product_group?.permissions?.includes(PERMISSION_PRODUCT_MEMBER_CREATE) && (
+                                        <Fragment>
+                                            <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
+                                            <Typography variant="h6" sx={{ marginBottom: 1 }}>
+                                                Invitations
+                                            </Typography>
+                                            <ProductInvitationAdd id={product_group.id} />
+                                            <ProductInvitationEmbeddedList product={product_group} />
+                                        </Fragment>
+                                    )}
 
                                 <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
                                 <Typography variant="h6" sx={{ marginBottom: 1 }}>

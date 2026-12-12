@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from application.access_control.models import User
 from application.authorization.services.roles_permissions import Roles
+from application.commons.models import Settings
 from application.core.models import Product_Invitation, Product_Member
 from application.core.types import Product_Invitation_Status
 from application.notifications.services.product_notification import (
@@ -21,7 +22,25 @@ def _format_datetime(value) -> str:
     return str(timezone.localtime(value).isoformat())
 
 
+def _set_feature_email_invitations(enabled: bool) -> None:
+    settings = Settings.load()
+    settings.feature_email_invitations = enabled
+    settings.save()
+
+
 class TestAuthorizationProductInvitations(TestAuthorizationBase):
+    def setUp(self) -> None:
+        super().setUp()
+        _set_feature_email_invitations(True)
+
+    def test_feature_disabled(self):
+        _set_feature_email_invitations(False)
+
+        post_data = {"role": 3, "product": 1, "email": "new_user@example.com"}
+        expected_data = "{'message': 'Email invitations are disabled'}"
+        self._test_api(APITest("db_internal_write", "post", "/api/product_invitations/", post_data, 403, expected_data))
+        self._test_api(APITest("db_admin", "get", "/api/product_invitations/", None, 403, expected_data))
+
     @patch("application.notifications.services.send_notifications_product_member.send_email_notification_background")
     def test_authorization_product_invitations(self, mock_send_email):
         # A pending invitation has been created directly, db_admin is allowed to list it

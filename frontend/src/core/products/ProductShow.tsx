@@ -44,6 +44,7 @@ import audit_trail from "../../audit_trail";
 import ProductAuditEventEmbeddedList from "../../audit_trail/ProductAuditEventEmbeddedList";
 import {
     feature_audit_trail,
+    feature_email_invitations,
     feature_license_management,
     feature_scancodeio_integration,
 } from "../../commons/functions";
@@ -309,14 +310,15 @@ const ProductShow = () => {
                                         <ProductMemberAdd id={product.id} />
                                     )}
                                     <ProductMemberEmbeddedList product={product} />
-                                    {product?.permissions?.includes(PERMISSION_PRODUCT_MEMBER_CREATE) && (
-                                        <Fragment>
-                                            <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
-                                            <Typography variant="h6">Invitations</Typography>
-                                            <ProductInvitationAdd id={product.id} />
-                                            <ProductInvitationEmbeddedList product={product} />
-                                        </Fragment>
-                                    )}
+                                    {feature_email_invitations() &&
+                                        product?.permissions?.includes(PERMISSION_PRODUCT_MEMBER_CREATE) && (
+                                            <Fragment>
+                                                <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
+                                                <Typography variant="h6">Invitations</Typography>
+                                                <ProductInvitationAdd id={product.id} />
+                                                <ProductInvitationEmbeddedList product={product} />
+                                            </Fragment>
+                                        )}
 
                                     <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
                                     <Typography variant="h6">Authorization group members</Typography>

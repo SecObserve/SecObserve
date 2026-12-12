@@ -165,6 +165,8 @@ While superusers have permission to view and edit all data, internal and externa
 
 ## Invitations
 
+Invitations are disabled by default. An administrator can enable them with the feature flag `FEATURE_EMAIL_INVITATIONS` in the [Settings](../getting_started/configuration.md#administration-in-secobserve). Sending the invitation emails needs a configured email server. While the feature is disabled, open invitations don't grant any membership.
+
 `Maintainer` and `Owner` of a product or product group can invite a person by email address in *Members → Invitations*, together with the role the person gets. Only an `Owner` can invite another `Owner`. Only `Maintainer` and `Owner` see the invitations.
 
 * If a user with this email address exists already, the user becomes a member right away and gets the email that they have been added.

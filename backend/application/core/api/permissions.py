@@ -12,6 +12,7 @@ from application.authorization.api.permissions_base import (
 )
 from application.authorization.services.authorization import get_highest_user_role
 from application.authorization.services.roles_permissions import Permissions, Roles
+from application.commons.models import Settings
 from application.core.models import Product
 
 
@@ -74,6 +75,8 @@ class UserHasProductMemberPermission(BasePermission):
 
 class UserHasProductInvitationPermission(BasePermission):
     def has_permission(self, request: Request, view: APIView) -> bool:
+        if not Settings.load().feature_email_invitations:
+            raise PermissionDenied("Email invitations are disabled")
         return check_post_permission(request, Product, "product", Permissions.Product_Member_Create)
 
     def has_object_permission(self, request: Request, view: APIView, obj: Any) -> bool:
