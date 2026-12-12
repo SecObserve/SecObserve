@@ -1,3 +1,4 @@
+from json import dumps
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -33,6 +34,36 @@ class TestCryptoAsset(TestCase):
         crypto_asset_2 = Crypto_Asset(name="RSA-4096 public key", crypto_properties='{"fingerprint": "2"}')
 
         self.assertNotEqual(get_identity_hash(crypto_asset_1), get_identity_hash(crypto_asset_2))
+
+    def test_get_identity_hash_ignores_references(self):
+        def crypto_asset(ref: str) -> Crypto_Asset:
+            crypto_properties = {
+                "certificateProperties": {
+                    "serialNumber": "123",
+                    "signatureAlgorithmRef": f"{ref}-sig",
+                    "subjectPublicKeyRef": f"{ref}-key",
+                    "relatedCryptographicAssets": [{"type": "algorithm", "ref": f"{ref}-alg"}],
+                },
+                "relatedCryptoMaterialProperties": {"algorithmRef": f"{ref}-alg"},
+                "protocolProperties": {
+                    "cryptoRefArray": [f"{ref}-suite"],
+                    "cipherSuites": [{"name": "TLS_AES_128_GCM_SHA256", "algorithms": [f"{ref}-aes"]}],
+                },
+            }
+            return Crypto_Asset(name="certificate", crypto_properties=dumps(crypto_properties, sort_keys=True))
+
+        self.assertEqual(get_identity_hash(crypto_asset("uuid-1")), get_identity_hash(crypto_asset("uuid-2")))
+        self.assertEqual(
+            get_identity_hash(
+                Crypto_Asset(
+                    name="certificate",
+                    crypto_properties='{"certificateProperties": {"serialNumber": "123"}, '
+                    '"protocolProperties": {"cipherSuites": [{"name": "TLS_AES_128_GCM_SHA256"}]}, '
+                    '"relatedCryptoMaterialProperties": {}}',
+                )
+            ),
+            get_identity_hash(crypto_asset("uuid-1")),
+        )
 
 
 class TestCryptoAssetsBulkDelete(DjangoTestCase):

@@ -8,7 +8,7 @@ Cryptographic assets are enabled by default. They can be disabled with `Enable c
 
 Cryptographic assets are imported together with license components, when a CycloneDX file is uploaded as an SBOM (see [Upload SBOMs](upload_sbom.md)). Uploading a CycloneDX file with vulnerabilities (see [Import observations](import_observations.md)) doesn't import cryptographic assets. All components with the type `cryptographic-asset` are imported as cryptographic assets. They are not imported as license components and are not evaluated by license policies.
 
-Cryptographic assets have no version, so assets are identified by their name together with their `cryptoProperties`. Two keys with the same name but different fingerprints are therefore different assets. If the same asset is found in several places, it is stored only once, with all of its locations.
+Cryptographic assets have no version, so assets are identified by their name together with their `cryptoProperties`. Two keys with the same name but different fingerprints are therefore different assets. References to other assets (see below) are left out, because some tools generate new `bom-ref`s for each scan. If the same asset is found in several places, it is stored only once, with all of its locations.
 
 When a file is uploaded again for the same product, branch / version, service and filename, new assets are added, changed assets are updated and assets that are no longer in the file are deleted.
 
