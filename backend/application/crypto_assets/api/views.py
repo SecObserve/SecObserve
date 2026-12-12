@@ -27,6 +27,6 @@ class CryptoAssetViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
     def get_queryset(self) -> QuerySet[Crypto_Asset]:
         return (
             get_crypto_assets()
-            .select_related("product", "branch", "origin_service")
+            .select_related("product__product_group", "branch", "origin_service")
             .prefetch_related(Prefetch("used_by", queryset=Crypto_Asset.objects.only("id", "name")))
         )

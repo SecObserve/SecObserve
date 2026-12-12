@@ -46,6 +46,12 @@ class TestAuthorizationCryptoAssets(TestAuthorizationBase):
         expected_data = f"{{'count': 2, 'next': None, 'previous': None, 'results': [{_item(1, 1, 'crypto_asset_3')}, {_item(3, 1)}]}}"
         self._test_api(APITest("db_internal_write", "get", "/api/crypto_assets/", None, 200, expected_data))
 
+        expected_data = f"{{'count': 1, 'next': None, 'previous': None, 'results': [{_item(2, 2)}]}}"
+        self._test_api(APITest("db_admin", "get", "/api/crypto_assets/?product=2", None, 200, expected_data))
+
+        expected_data = f"{{'count': 2, 'next': None, 'previous': None, 'results': [{_item(1, 1, 'crypto_asset_3')}, {_item(3, 1)}]}}"
+        self._test_api(APITest("db_admin", "get", "/api/crypto_assets/?product_group=3", None, 200, expected_data))
+
         # Assets that use asset 1
         expected_data = f"{{'count': 1, 'next': None, 'previous': None, 'results': [{_item(3, 1)}]}}"
         self._test_api(APITest("db_internal_write", "get", "/api/crypto_assets/?uses=1", None, 200, expected_data))
@@ -54,7 +60,7 @@ class TestAuthorizationCryptoAssets(TestAuthorizationBase):
         expected_data = f"{{'count': 1, 'next': None, 'previous': None, 'results': [{_item(1, 1, 'crypto_asset_3')}]}}"
         self._test_api(APITest("db_internal_write", "get", "/api/crypto_assets/?used_by=3", None, 200, expected_data))
 
-        expected_data = "{'id': 1, 'branch_name': '', 'origin_service_name': '', 'used_by_names': 'crypto_asset_3', 'product_name': 'db_product_internal', 'identity_hash': 'hash_1', 'upload_filename': '', 'name': 'crypto_asset_1', 'asset_type': 'algorithm', 'crypto_properties': '{\"assetType\": \"algorithm\"}', 'algorithm': '', 'key_size': None, 'not_valid_after': None, 'locations': 'etc/ssl/cert.pem', 'created': '2026-01-01T01:00:00+01:00', 'import_last_seen': '2026-01-01T01:00:00+01:00', 'last_change': '2026-01-01T01:00:00+01:00', 'product': 1, 'branch': None, 'origin_service': None}"
+        expected_data = "{'id': 1, 'branch_name': '', 'origin_service_name': '', 'used_by_names': 'crypto_asset_3', 'product_name': 'db_product_internal', 'product_group_name': 'db_product_group', 'identity_hash': 'hash_1', 'upload_filename': '', 'name': 'crypto_asset_1', 'asset_type': 'algorithm', 'crypto_properties': '{\"assetType\": \"algorithm\"}', 'algorithm': '', 'key_size': None, 'not_valid_after': None, 'locations': 'etc/ssl/cert.pem', 'created': '2026-01-01T01:00:00+01:00', 'import_last_seen': '2026-01-01T01:00:00+01:00', 'last_change': '2026-01-01T01:00:00+01:00', 'product': 1, 'branch': None, 'origin_service': None}"
         self._test_api(APITest("db_internal_write", "get", "/api/crypto_assets/1/", None, 200, expected_data))
 
         expected_data = "{'message': 'No Crypto_Asset matches the given query.'}"
@@ -80,12 +86,22 @@ class TestAuthorizationCryptoAssets(TestAuthorizationBase):
         expected_data = f"{{'count': 1, 'next': None, 'previous': None, 'results': [{_item(1, 1)}]}}"
         self._test_api(APITest("db_internal_write", "get", "/api/crypto_assets/", None, 200, expected_data))
 
+        Crypto_Asset.objects.filter(pk=2).update(branch_id=3)
+        expected_data = f"{{'count': 1, 'next': None, 'previous': None, 'results': [{_item(2, 2, branch=3)}]}}"
+        self._test_api(APITest("db_admin", "get", "/api/crypto_assets/?branch_name=EXTERNAL", None, 200, expected_data))
 
-def _item(pk: int, product: int, used_by_names: str = "") -> str:
+
+_PRODUCT_NAMES = {1: "db_product_internal", 2: "db_product_external"}
+_PRODUCT_GROUP_NAMES = {1: "db_product_group", 2: ""}
+
+
+def _item(pk: int, product: int, used_by_names: str = "", branch: int | None = None) -> str:
+    branch_name = "db_branch_external" if branch == 3 else ""
     return (
-        f"{{'id': {pk}, 'branch_name': '', 'origin_service_name': '', 'used_by_names': '{used_by_names}', "
+        f"{{'id': {pk}, 'branch_name': '{branch_name}', 'origin_service_name': '', 'used_by_names': '{used_by_names}', "
+        f"'product_name': '{_PRODUCT_NAMES[product]}', 'product_group_name': '{_PRODUCT_GROUP_NAMES[product]}', "
         f"'identity_hash': 'hash_{pk}', 'upload_filename': '', 'name': 'crypto_asset_{pk}', 'asset_type': 'algorithm', "
         "'algorithm': '', 'key_size': None, 'not_valid_after': None, 'created': '2026-01-01T01:00:00+01:00', "
         "'import_last_seen': '2026-01-01T01:00:00+01:00', 'last_change': '2026-01-01T01:00:00+01:00', "
-        f"'product': {product}, 'branch': None, 'origin_service': None}}"
+        f"'product': {product}, 'branch': {branch}, 'origin_service': None}}"
     )

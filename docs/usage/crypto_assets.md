@@ -21,9 +21,11 @@ The tab `Crypto Assets` in the Product view lists the cryptographic assets of th
 * **Key size:** The size of a key
 * **Not valid after:** The end of the validity of a certificate
 
+The entry `Crypto Assets` in the navigation lists the cryptographic assets of all products the user is allowed to see, with filters for name, asset type, product, product group, branch / version and algorithm. Columns without a value in any row of the page are hidden. It shows, for example, in which products a certain certificate is used. The entry is only shown if the user can see at least one cryptographic asset.
+
 After clicking on an entry, the details of the asset are shown, including its locations and all of its `cryptoProperties`.
 
-Users with the role `Maintainer` or `Owner` can select assets in the list and delete them. Assets that are still in the uploaded file are created again with the next import.
+Users with the role `Maintainer` or `Owner` can select assets in the `Crypto Assets` tab of a product and delete them. Assets that are still in the uploaded file are created again with the next import.
 
 ## Relations between cryptographic assets
 

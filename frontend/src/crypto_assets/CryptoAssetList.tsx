@@ -1,0 +1,75 @@
+import { Fragment } from "react";
+import { Datagrid, List, NumberField, SelectField, TextField, TextInput, WithListContext } from "react-admin";
+
+import crypto_assets from ".";
+import { getSettingListSize, getSettingRowsPerPage } from "../access_control/users/functions";
+import { CustomPagination } from "../commons/custom_fields/CustomPagination";
+import { DateField } from "../commons/custom_fields/DateField";
+import { ProductGroupReferenceInput } from "../commons/custom_fields/ProductGroupReferenceInput";
+import { ProductReferenceInput } from "../commons/custom_fields/ProductReferenceInput";
+import { has_attribute } from "../commons/functions";
+import ListHeader from "../commons/layout/ListHeader";
+import { AutocompleteInputMedium } from "../commons/layout/themes";
+import { CRYPTO_ASSET_TYPE_CHOICES } from "./types";
+
+// Same order as the columns
+const listFilters = [
+    <TextInput source="name" alwaysOn />,
+    <AutocompleteInputMedium source="asset_type" label="Asset type" choices={CRYPTO_ASSET_TYPE_CHOICES} alwaysOn />,
+    <ProductReferenceInput alwaysOn />,
+    <ProductGroupReferenceInput alwaysOn />,
+    <TextInput source="branch_name" label="Branch / Version" alwaysOn />,
+    <TextInput source="algorithm" alwaysOn />,
+];
+
+const CryptoAssetList = () => {
+    return (
+        <Fragment>
+            <ListHeader icon={crypto_assets.icon} title="Crypto Assets" />
+            <List
+                perPage={getSettingRowsPerPage()}
+                pagination={<CustomPagination />}
+                filters={listFilters}
+                sort={{ field: "name", order: "ASC" }}
+                disableSyncWithLocation={false}
+                actions={false}
+                storeKey="crypto_assets.list"
+            >
+                <WithListContext
+                    render={({ data, sort }) => (
+                        <Datagrid size={getSettingListSize()} rowClick="show" bulkActionButtons={false}>
+                            <TextField source="name" />
+                            {has_attribute("asset_type", data, sort) && (
+                                <SelectField
+                                    source="asset_type"
+                                    label="Asset type"
+                                    choices={CRYPTO_ASSET_TYPE_CHOICES}
+                                />
+                            )}
+                            <TextField source="product_name" label="Product" />
+                            {has_attribute("product_group_name", data, sort) && (
+                                <TextField source="product_group_name" label="Group" />
+                            )}
+                            {has_attribute("branch_name", data, sort) && (
+                                <TextField source="branch_name" label="Branch / Version" />
+                            )}
+                            {has_attribute("algorithm", data, sort) && <TextField source="algorithm" />}
+                            {has_attribute("key_size", data, sort) && (
+                                <NumberField source="key_size" label="Key size" />
+                            )}
+                            {has_attribute("not_valid_after", data, sort) && (
+                                <DateField source="not_valid_after" label="Not valid after" />
+                            )}
+                            {has_attribute("origin_service_name", data, sort) && (
+                                <TextField source="origin_service_name" label="Service" />
+                            )}
+                            <DateField source="last_change" showTime />
+                        </Datagrid>
+                    )}
+                />
+            </List>
+        </Fragment>
+    );
+};
+
+export default CryptoAssetList;

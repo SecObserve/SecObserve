@@ -14,6 +14,8 @@ class CryptoAssetListSerializer(ModelSerializer):
     branch_name = CharField(source="branch.name", default="", read_only=True)
     origin_service_name = CharField(source="origin_service.name", default="", read_only=True)
     used_by_names = SerializerMethodField()
+    product_name = CharField(source="product.name", read_only=True)
+    product_group_name = CharField(source="product.product_group.name", default="", read_only=True)
 
     class Meta:
         model = Crypto_Asset
@@ -25,8 +27,6 @@ class CryptoAssetListSerializer(ModelSerializer):
 
 
 class CryptoAssetSerializer(CryptoAssetListSerializer):
-    product_name = CharField(source="product.name", read_only=True)
-
     class Meta:
         model = Crypto_Asset
         exclude = ["related_assets"]

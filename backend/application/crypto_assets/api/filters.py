@@ -1,11 +1,23 @@
-from django_filters import CharFilter, FilterSet, NumberFilter, OrderingFilter
+from django_filters import (
+    CharFilter,
+    FilterSet,
+    ModelChoiceFilter,
+    NumberFilter,
+    OrderingFilter,
+)
 
+from application.core.models import Product
 from application.crypto_assets.models import Crypto_Asset
 
 
 class CryptoAssetFilter(FilterSet):
     name = CharFilter(field_name="name", lookup_expr="icontains")
     algorithm = CharFilter(field_name="algorithm", lookup_expr="icontains")
+    product_group = ModelChoiceFilter(
+        field_name="product__product_group",
+        queryset=Product.objects.filter(is_product_group=True),
+    )
+    branch_name = CharFilter(field_name="branch__name", lookup_expr="icontains")
     # Assets that use the given asset
     uses = NumberFilter(field_name="related_assets")
     # Assets that are used by the given asset
@@ -14,6 +26,8 @@ class CryptoAssetFilter(FilterSet):
     ordering = OrderingFilter(
         # tuple-mapping retains order
         fields=(
+            ("product__name", "product_name"),
+            ("product__product_group__name", "product_group_name"),
             ("name", "name"),
             ("asset_type", "asset_type"),
             ("algorithm", "algorithm"),
