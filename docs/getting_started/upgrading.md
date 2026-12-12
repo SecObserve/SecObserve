@@ -10,6 +10,12 @@
 
 * There will be specific upgrade instructions if necessary, e.g. when there are new configuration parameters.
 
+## Release 1.70.0
+
+**Notable changes**
+
+* [CycloneDX CBOMs](https://cyclonedx.org/capabilities/cbom/) can be imported with the SBOM import to store and show an inventory of cryptographic assets.
+
 ## Release 1.69.0
 
 **Notable changes**
