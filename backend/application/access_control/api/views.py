@@ -193,8 +193,6 @@ class UserViewSet(ModelViewSet):
         # These settings are checked for presence instead of truthiness,
         # otherwise they could not be cleared or switched off
         validated_data = request_serializer.validated_data
-        if "email" in validated_data:
-            user.email = validated_data["email"]
         for field in (
             "setting_hidden_observation_columns",
             "notification_ms_teams_webhook",

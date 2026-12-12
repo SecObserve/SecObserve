@@ -7,7 +7,7 @@ import { useWatch } from "react-hook-form";
 
 import Toolbar from "../../commons/custom_fields/Toolbar";
 import WebhookTestButton from "../../commons/custom_fields/WebhookTestButton";
-import { validate_255, validate_2048 } from "../../commons/custom_validators";
+import { validate_2048 } from "../../commons/custom_validators";
 import { is_oidc_user } from "../../commons/functions";
 import { TextInputExtraWide } from "../../commons/layout/themes";
 import {
@@ -300,16 +300,15 @@ const UserSettings = () => {
                     >
                         <Stack spacing={2}>
                             <NotificationChannelRow activeSource="notification_email_active" activeLabel="Email">
-                                {(readOnly) => (
+                                {() => (
                                     <TextInputExtraWide
                                         source="email"
                                         label="Email address to send notifications to"
-                                        validate={validate_255}
-                                        readOnly={readOnly || is_oidc_user()}
+                                        readOnly
                                         helperText={
                                             is_oidc_user()
                                                 ? "The email address is maintained by the identity provider"
-                                                : undefined
+                                                : "The email address is maintained by an administrator"
                                         }
                                     />
                                 )}
