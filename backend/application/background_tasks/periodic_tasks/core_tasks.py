@@ -7,6 +7,7 @@ from application.commons import settings_static
 from application.core.services.housekeeping import (
     housekeeping,
 )
+from application.core.services.product_invitation import expire_due_invitations
 from application.core.services.risk_acceptance_expiry_task import (
     expire_risk_acceptances,
 )
@@ -28,6 +29,7 @@ def task_housekeeping() -> str:
     message += f"\nDeleted {delete_orphaned_product_notifications()} orphaned product notifications."
     message += f"\nDeleted {delete_old_webhook_deliveries()} old webhook deliveries."
     message += f"\nDeleted {delete_old_audit_events()} old audit events."
+    message += f"\nExpired {expire_due_invitations()} product invitations."
     return message
 
 

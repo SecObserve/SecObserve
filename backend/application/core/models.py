@@ -19,7 +19,9 @@ from django.db.models import (
     JSONField,
     ManyToManyField,
     Model,
+    Q,
     TextField,
+    UniqueConstraint,
 )
 from django.utils import timezone
 from encrypted_model_fields.fields import EncryptedCharField
@@ -28,6 +30,7 @@ from application.access_control.models import Authorization_Group, User
 from application.core.types import (
     Assessment_Status,
     OSVLinuxDistribution,
+    Product_Invitation_Status,
     Severity,
     Status,
     VEX_Justification,
@@ -267,6 +270,37 @@ class Product_Member(Model, DirtyFieldsMixin):
 
     def __str__(self) -> str:
         return f"{self.product} / {self.user}"
+
+
+class Product_Invitation(Model, DirtyFieldsMixin):
+    product = ForeignKey(Product, on_delete=CASCADE, related_name="invitations")
+    email = CharField(max_length=254)
+    role = IntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    invited_by = ForeignKey(
+        User,
+        on_delete=SET_NULL,
+        related_name="product_invitations_invited_by",
+        null=True,
+    )
+    created = DateTimeField(auto_now_add=True)
+    expires_at = DateTimeField()
+    status = CharField(
+        max_length=16,
+        choices=Product_Invitation_Status.INVITATION_STATUS_CHOICES,
+        default=Product_Invitation_Status.INVITATION_STATUS_PENDING,
+    )
+
+    class Meta:
+        constraints = [
+            UniqueConstraint(
+                fields=["product", "email"],
+                condition=Q(status=Product_Invitation_Status.INVITATION_STATUS_PENDING),
+                name="unique_pending_invitation_per_product_email",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.product} / {self.email}"
 
 
 class Product_Authorization_Group_Member(Model, DirtyFieldsMixin):
