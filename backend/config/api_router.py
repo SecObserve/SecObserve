@@ -32,6 +32,7 @@ from application.core.api.views_product import (
     ProductAuthorizationGroupMemberViewSet,
     ProductGroupNameViewSet,
     ProductGroupViewSet,
+    ProductInvitationViewSet,
     ProductMemberViewSet,
     ProductNameViewSet,
     ProductViewSet,
@@ -101,6 +102,7 @@ router.register("product_names", ProductNameViewSet, basename="product_names")
 router.register("product_groups", ProductGroupViewSet, basename="product_groups")
 router.register("product_group_names", ProductGroupNameViewSet, basename="product_group_names")
 router.register("product_members", ProductMemberViewSet, basename="product_members")
+router.register("product_invitations", ProductInvitationViewSet, basename="product_invitations")
 router.register(
     "product_authorization_group_members",
     ProductAuthorizationGroupMemberViewSet,

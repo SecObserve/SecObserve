@@ -5,6 +5,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import TokenIcon from "@mui/icons-material/Token";
 import WebhookIcon from "@mui/icons-material/Webhook";
 import { Badge, Divider, Stack, Typography } from "@mui/material";
+import { Fragment } from "react";
 import {
     EditButton,
     PrevNextButtons,
@@ -31,7 +32,7 @@ import {
 } from "../../access_control/types";
 import audit_trail from "../../audit_trail";
 import ProductAuditEventEmbeddedList from "../../audit_trail/ProductAuditEventEmbeddedList";
-import { feature_audit_trail } from "../../commons/functions";
+import { feature_audit_trail, feature_email_invitations } from "../../commons/functions";
 import MetricsHeader from "../../metrics/MetricsHeader";
 import MetricsSeveritiesCurrent from "../../metrics/MetricsSeveritiesCurrent";
 import MetricsSeveritiesTimeline from "../../metrics/MetricsSeveritiesTimeLine";
@@ -48,6 +49,8 @@ import observations from "../observations";
 import ObservationsEmbeddedList from "../observations/ObservationEmbeddedList";
 import ProductAuthorizationGroupMemberAdd from "../product_authorization_group_members/ProductAuthorizationGroupMemberAdd";
 import ProductAuthorizationGroupMemberEmbeddedList from "../product_authorization_group_members/ProductAuthorizationGroupMemberEmbeddedList";
+import ProductInvitationAdd from "../product_members/ProductInvitationAdd";
+import ProductInvitationEmbeddedList from "../product_members/ProductInvitationEmbeddedList";
 import ProductMemberAdd from "../product_members/ProductMemberAdd";
 import ProductMemberEmbeddedList from "../product_members/ProductMemberEmbeddedList";
 import product from "../products";
@@ -157,6 +160,18 @@ const ProductGroupShow = () => {
                                     <ProductMemberAdd id={product_group.id} />
                                 )}
                                 <ProductMemberEmbeddedList product={product_group} />
+
+                                {feature_email_invitations() &&
+                                    product_group?.permissions?.includes(PERMISSION_PRODUCT_MEMBER_CREATE) && (
+                                        <Fragment>
+                                            <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
+                                            <Typography variant="h6" sx={{ marginBottom: 1 }}>
+                                                Invitations
+                                            </Typography>
+                                            <ProductInvitationAdd id={product_group.id} />
+                                            <ProductInvitationEmbeddedList product={product_group} />
+                                        </Fragment>
+                                    )}
 
                                 <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
                                 <Typography variant="h6" sx={{ marginBottom: 1 }}>

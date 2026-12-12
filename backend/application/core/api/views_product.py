@@ -4,12 +4,13 @@ from typing import Any, cast
 from django.db.models import QuerySet
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.filters import SearchFilter
-from rest_framework.mixins import ListModelMixin, RetrieveModelMixin
+from rest_framework.mixins import CreateModelMixin, ListModelMixin, RetrieveModelMixin
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -41,6 +42,7 @@ from application.core.api.filters import (
     ProductAuthorizationGroupMemberFilter,
     ProductFilter,
     ProductGroupFilter,
+    ProductInvitationFilter,
     ProductMemberFilter,
     ServiceFilter,
 )
@@ -48,10 +50,12 @@ from application.core.api.permissions import (
     UserHasBranchPermission,
     UserHasProductAuthorizationGroupMemberPermission,
     UserHasProductGroupPermission,
+    UserHasProductInvitationPermission,
     UserHasProductMemberPermission,
     UserHasProductPermission,
     UserHasServicePermission,
 )
+from application.core.api.serializers_invitation import ProductInvitationSerializer
 from application.core.api.serializers_observation import (
     ObservationBulkAssessmentSerializer,
     ObservationBulkDeleteSerializer,
@@ -79,6 +83,7 @@ from application.core.models import (
     Observation,
     Product,
     Product_Authorization_Group_Member,
+    Product_Invitation,
     Product_Member,
     Service,
 )
@@ -89,6 +94,7 @@ from application.core.queries.product import (
     populate_product_count_annotations,
     populate_product_group_product_counts,
 )
+from application.core.queries.product_invitation import get_product_invitations
 from application.core.queries.product_member import (
     get_product_authorization_group_members,
     get_product_member,
@@ -110,7 +116,7 @@ from application.core.services.product_api_token import (
     revoke_product_api_token,
 )
 from application.core.services.security_gate import explain_security_gate
-from application.core.types import Status
+from application.core.types import Product_Invitation_Status, Status
 from application.issue_tracker.services.issue_tracker import (
     push_observations_to_issue_tracker,
 )
@@ -121,6 +127,9 @@ from application.licenses.services.export_license_components import (
 )
 from application.licenses.services.license_component import (
     license_components_bulk_delete,
+)
+from application.notifications.services.send_notifications_product_member import (
+    send_invitation_notification,
 )
 from application.rules.services.evaluator import apply_all_rules_for_product
 
@@ -502,6 +511,51 @@ class ProductAuthorizationGroupMemberViewSet(ModelViewSet):
 
     def get_queryset(self) -> QuerySet[Product_Authorization_Group_Member]:
         return get_product_authorization_group_members().select_related("product").select_related("authorization_group")
+
+
+# No update and no delete: resend and revoke are the only changes of an invitation
+class ProductInvitationViewSet(GenericViewSet, CreateModelMixin, ListModelMixin, RetrieveModelMixin):
+    serializer_class = ProductInvitationSerializer
+    filterset_class = ProductInvitationFilter
+    permission_classes = (IsAuthenticated, UserHasProductInvitationPermission)
+    queryset = Product_Invitation.objects.none()
+    filter_backends = [DjangoFilterBackend]
+
+    def get_queryset(self) -> QuerySet[Product_Invitation]:
+        return get_product_invitations().select_related("product").select_related("invited_by")
+
+    @extend_schema(
+        methods=["PATCH"],
+        request=None,
+        responses={HTTP_204_NO_CONTENT: None},
+    )
+    @action(detail=True, methods=["patch"])
+    def resend(self, request: Request, pk: int) -> Response:  # pylint: disable=unused-argument
+        invitation = self.get_object()
+        if invitation.status != Product_Invitation_Status.INVITATION_STATUS_PENDING:
+            raise ValidationError("Only pending invitations can be resent")
+        if invitation.expires_at < timezone.now():
+            raise ValidationError("The invitation has expired, invite the user again")
+
+        send_invitation_notification(invitation)
+
+        return Response(status=HTTP_204_NO_CONTENT)
+
+    @extend_schema(
+        methods=["PATCH"],
+        request=None,
+        responses={HTTP_204_NO_CONTENT: None},
+    )
+    @action(detail=True, methods=["patch"])
+    def revoke(self, request: Request, pk: int) -> Response:  # pylint: disable=unused-argument
+        invitation = self.get_object()
+        if invitation.status != Product_Invitation_Status.INVITATION_STATUS_PENDING:
+            raise ValidationError("Only pending invitations can be revoked")
+
+        invitation.status = Product_Invitation_Status.INVITATION_STATUS_REVOKED
+        invitation.save()
+
+        return Response(status=HTTP_204_NO_CONTENT)
 
 
 class BranchViewSet(ModelViewSet):

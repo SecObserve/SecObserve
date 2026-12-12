@@ -24,7 +24,7 @@ def get_user_by_username(username: str) -> Optional[User]:
 
 def get_user_by_email(email: str) -> Optional[User]:
     try:
-        return User.objects.get(email=email)
+        return User.objects.get(email__iexact=email)
     except User.DoesNotExist:
         return None
     except User.MultipleObjectsReturned:

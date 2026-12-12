@@ -241,6 +241,7 @@ export const FeaturesInputs = () => (
                         label="Enable cross scanner deduplication"
                     />
                     <BooleanInput source="feature_show_product_header_chips" label="Show chips in Product header" />
+                    <BooleanInput source="feature_email_invitations" label="Enable email invitations" />
                 </Stack>
             </Grid>
             <Grid size={3}>
@@ -447,6 +448,9 @@ export const FeaturesFields = () => {
                         </Labeled>
                         <Labeled label="Show chips in Product header">
                             <BooleanField source="feature_show_product_header_chips" />
+                        </Labeled>
+                        <Labeled label="Enable email invitations">
+                            <BooleanField source="feature_email_invitations" />
                         </Labeled>
                     </Stack>
                 </Grid>

@@ -1,17 +1,21 @@
+from datetime import timedelta
 from typing import Optional
 from unittest.mock import patch
+
+from django.utils import timezone
 
 from application.access_control.models import User
 from application.authorization.services.roles_permissions import Roles
 from application.commons.models import Settings
 from application.core.api.serializers_product import ProductMemberSerializer
-from application.core.models import Product
+from application.core.models import Product, Product_Invitation
 from application.notifications.models import Product_Notification
 from application.notifications.services.product_notification import (
     create_product_notification_override,
     get_or_create_template,
 )
 from application.notifications.services.send_notifications_product_member import (
+    send_invitation_notification,
     send_member_added_notification,
 )
 from unittests.base_test_case import BaseTestCase
@@ -158,3 +162,43 @@ class SendMemberAddedNotificationTestCase(BaseTestCase):
         kwargs = mock_send_background.call_args.kwargs
         self.assertEqual(" Jane", kwargs["first_name"])
         self.assertEqual(f"https://secobserve.example.com/#/products/{product.pk}/show", kwargs["url"])
+
+    @patch(f"{MODULE}.send_email_notification_background")
+    def test_invitation_email(self, mock_send_background):
+        inviter, product = self._create_member_data()
+        invitation = Product_Invitation.objects.create(
+            product=product,
+            email="invitee@example.com",
+            role=Roles.Writer,
+            invited_by=inviter,
+            expires_at=timezone.now() + timedelta(days=7),
+        )
+
+        with patch(f"{MODULE}.get_base_url_frontend", return_value="https://secobserve.example.com/"):
+            send_invitation_notification(invitation)
+
+        mock_send_background.assert_called_once()
+        call_args = mock_send_background.call_args
+        self.assertEqual("invitee@example.com", call_args.args[0])
+        self.assertEqual("email/product_invitation.tpl", call_args.args[2])
+        # The greeting must not use the name of the inviter
+        self.assertNotIn("first_name", call_args.kwargs)
+        self.assertEqual(inviter.full_name, call_args.kwargs["invited_by"])
+        self.assertEqual(f"https://secobserve.example.com/#/products/{product.pk}/show", call_args.kwargs["url"])
+        self.assertEqual(invitation.expires_at, call_args.kwargs["expires_at"])
+
+    @patch.dict("os.environ", {"OIDC_AUTHORITY": ""})
+    @patch(f"{MODULE}.send_email_notification_background")
+    def test_invitation_email_without_oidc(self, mock_send_background):
+        inviter, product = self._create_member_data()
+        invitation = Product_Invitation.objects.create(
+            product=product,
+            email="invitee@example.com",
+            role=Roles.Writer,
+            invited_by=inviter,
+            expires_at=timezone.now() + timedelta(days=7),
+        )
+
+        send_invitation_notification(invitation)
+
+        self.assertFalse(mock_send_background.call_args.kwargs["oidc_enabled"])

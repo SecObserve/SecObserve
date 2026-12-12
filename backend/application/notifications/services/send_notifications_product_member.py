@@ -1,9 +1,11 @@
+import os
+
 from application.access_control.models import User
 from application.access_control.services.current_user import get_current_user
 from application.authorization.services.roles_permissions import Roles
 from application.commons.models import Settings
 from application.commons.services.functions import get_base_url_frontend
-from application.core.models import Product
+from application.core.models import Product, Product_Invitation
 from application.notifications.models import Product_Notification
 from application.notifications.services.send_notifications_exception import (
     send_email_notification_background,
@@ -39,6 +41,35 @@ def send_member_added_notification(user: User, product: Product, role: Roles) ->
         product_name=product.name,
         added_by=added_by,
         url=url,
+    )
+
+
+def send_invitation_notification(invitation: Product_Invitation) -> None:
+    """Send an invitation email to the email address of a product or product group invitation.
+
+    Used when an invitation is created and when it is resent. Sending happens in a
+    background task, so a failure can never break the invitation flow.
+    """
+    product = invitation.product
+    role_name = Roles(invitation.role).name
+    product_kind, url = _product_kind_and_url(product)
+
+    current_user = get_current_user()
+    invited_by = (
+        invitation.invited_by.full_name if invitation.invited_by else (current_user.full_name if current_user else "")
+    )
+    send_email_notification_background(
+        invitation.email,
+        f"You are invited to the {product_kind} {product.name}",
+        "email/product_invitation.tpl",
+        role_name=role_name,
+        product_kind=product_kind,
+        product_name=product.name,
+        invited_by=invited_by,
+        url=url,
+        expires_at=invitation.expires_at,
+        # oidc_reauthentication.oidc_is_configured would create a circular import via oidc_authentication
+        oidc_enabled=bool(os.environ.get("OIDC_AUTHORITY")),
     )
 
 

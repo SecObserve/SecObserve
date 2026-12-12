@@ -1005,3 +1005,72 @@ class MockResponse:
         if not self.raise_for_status_called:
             raise Exception("raise_for_status not called")
         return self._json
+
+
+class TestOIDCInvitationConsumption(BaseTestCase):
+    """Invitations matching the email of a first-time OIDC user are consumed on provisioning."""
+
+    @patch("application.access_control.services.oidc_authentication.product_invitation_accept")
+    @patch("application.access_control.services.oidc_authentication.User.save")
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._synchronize_groups")
+    def test_create_user_consumes_invitations(self, synchronize_groups_mock, user_save_mock, invitation_accept_mock):
+        oidc_authentication = OIDCAuthentication()
+        payload = {
+            "preferred_username": "invited_user",
+            "given_name": "test_first_name",
+            "family_name": "test_last_name",
+            "name": "test_full_name",
+            "email": "invited_user@example.com",
+            "groups": ["test_group_1"],
+        }
+
+        user = oidc_authentication._create_user("invited_user", payload)
+
+        self.assertEqual("invited_user", user.username)
+        invitation_accept_mock.assert_called_once_with(user)
+        synchronize_groups_mock.assert_called_with(user, payload)
+
+    @patch("application.access_control.services.oidc_authentication.product_invitation_accept")
+    @patch("application.access_control.services.oidc_authentication.User.save")
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._synchronize_groups")
+    def test_create_user_unverified_email_keeps_invitations(
+        self, synchronize_groups_mock, user_save_mock, invitation_accept_mock
+    ):
+        oidc_authentication = OIDCAuthentication()
+        payload = {
+            "preferred_username": "unverified_user",
+            "given_name": "test_first_name",
+            "family_name": "test_last_name",
+            "name": "test_full_name",
+            "email": "invited_user@example.com",
+            "email_verified": False,
+            "groups": ["test_group_1"],
+        }
+
+        oidc_authentication._create_user("unverified_user", payload)
+
+        invitation_accept_mock.assert_not_called()
+
+    @patch("application.access_control.services.oidc_authentication.product_invitation_accept")
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._synchronize_groups")
+    def test_create_user_invitation_acceptance_error_rolls_back(self, synchronize_groups_mock, invitation_accept_mock):
+        # User.save is NOT mocked: the whole provisioning must roll back for this test to be meaningful
+        invitation_accept_mock.side_effect = Exception("invitation acceptance failed")
+
+        oidc_authentication = OIDCAuthentication()
+        payload = {
+            "preferred_username": "invited_user_rollback",
+            "given_name": "test_first_name",
+            "family_name": "test_last_name",
+            "name": "test_full_name",
+            "email": "invited_rollback@example.com",
+            "groups": ["test_group_1"],
+        }
+
+        with self.assertRaises(Exception):
+            oidc_authentication._create_user("invited_user_rollback", payload)
+
+        self.assertIsNone(
+            User.objects.filter(username="invited_user_rollback").first(),
+            "user creation must roll back when invitation acceptance fails",
+        )
