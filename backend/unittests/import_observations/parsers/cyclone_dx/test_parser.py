@@ -547,6 +547,68 @@ b:1.0.0 --> a:1.0.0"""
 
         self.assertEqual(["sig", "key", "suite", "aes"], CycloneDXParser()._get_crypto_refs(crypto_properties))
 
+    def test_get_crypto_refs_ikev2_and_secured_by_spec_1_6(self):
+        crypto_properties = {
+            "relatedCryptoMaterialProperties": {"securedBy": {"mechanism": "Software", "algorithmRef": "wrap"}},
+            "protocolProperties": {"ikev2TransformTypes": {"encr": ["aes"], "ke": ["ecdh", "aes"], "esn": True}},
+        }
+
+        self.assertEqual(["wrap", "aes", "ecdh"], CycloneDXParser()._get_crypto_refs(crypto_properties))
+
+    def test_get_crypto_refs_ikev2_spec_1_7(self):
+        crypto_properties = {
+            "protocolProperties": {
+                "ikev2TransformTypes": {
+                    "encr": [{"name": "ENCR_AES_GCM_16", "keyLength": 128, "algorithm": "aes"}],
+                    "prf": [{"name": "PRF_HMAC_SHA2_256"}],
+                    "auth": [{"name": "ECDSA", "algorithm": "ecdsa"}],
+                }
+            },
+        }
+
+        self.assertEqual(["aes", "ecdsa"], CycloneDXParser()._get_crypto_refs(crypto_properties))
+
+    def test_crypto_assets_key_value_expiration_algorithm(self):
+        key_properties = {
+            "assetType": "related-crypto-material",
+            "relatedCryptoMaterialProperties": {
+                "type": "secret-key",
+                "value": "secret",
+                "expirationDate": "2030-01-01T00:00:00Z",
+                # type is free text, the asset type of the referenced asset decides
+                "relatedCryptographicAssets": [
+                    {"type": "wrapping", "ref": "other-key"},
+                    {"type": "cipher", "ref": "aes"},
+                ],
+            },
+        }
+        data = {
+            "components": [
+                {"type": "cryptographic-asset", "bom-ref": "key", "name": "key", "cryptoProperties": key_properties},
+                {
+                    "type": "cryptographic-asset",
+                    "bom-ref": "other-key",
+                    "name": "other key",
+                    "cryptoProperties": {"assetType": "related-crypto-material"},
+                },
+                {
+                    "type": "cryptographic-asset",
+                    "bom-ref": "aes",
+                    "name": "AES-256-GCM",
+                    "cryptoProperties": {"assetType": "algorithm"},
+                },
+            ]
+        }
+
+        key = CycloneDXParser().get_crypto_assets(data)[0]
+
+        self.assertNotIn("value", loads(key.crypto_properties)["relatedCryptoMaterialProperties"])
+        self.assertEqual(
+            "secret", data["components"][0]["cryptoProperties"]["relatedCryptoMaterialProperties"]["value"]
+        )
+        self.assertEqual(datetime(2030, 1, 1, tzinfo=timezone.utc), key.not_valid_after)
+        self.assertEqual("AES-256-GCM", key.algorithm)
+
     def test_crypto_datetime(self):
         parser = CycloneDXParser()
         self.assertEqual(datetime(2030, 1, 1, tzinfo=timezone.utc), parser._get_datetime_or_none("2030-01-01T00:00:00"))

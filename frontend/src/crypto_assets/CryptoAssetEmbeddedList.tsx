@@ -17,6 +17,7 @@ import { BranchReferenceInput } from "../commons/custom_fields/BranchReferenceIn
 import { CustomPagination } from "../commons/custom_fields/CustomPagination";
 import { DateField } from "../commons/custom_fields/DateField";
 import { ServiceReferenceInput } from "../commons/custom_fields/ServiceReferenceInput";
+import { has_attribute } from "../commons/functions";
 import { AutocompleteInputMedium } from "../commons/layout/themes";
 import CryptoAssetBulkDeleteButton from "./CryptoAssetBulkDeleteButton";
 import { CRYPTO_ASSET_TYPE_CHOICES } from "./types";
@@ -65,6 +66,8 @@ const CryptoAssetEmbeddedList = ({ product }: CryptoAssetEmbeddedListProps) => {
         return <div>Loading...</div>;
     }
 
+    const { data, sort } = listContext;
+
     return (
         <ResourceContextProvider value="crypto_assets">
             <ListContextProvider value={listContext}>
@@ -79,13 +82,21 @@ const CryptoAssetEmbeddedList = ({ product }: CryptoAssetEmbeddedListProps) => {
                             )
                         }
                     >
-                        {product?.has_branches && <TextField source="branch_name" label="Branch / Version" />}
+                        {product?.has_branches && has_attribute("branch_name", data, sort) && (
+                            <TextField source="branch_name" label="Branch / Version" />
+                        )}
                         <TextField source="name" />
-                        <SelectField source="asset_type" label="Asset type" choices={CRYPTO_ASSET_TYPE_CHOICES} />
-                        <TextField source="algorithm" />
-                        <NumberField source="key_size" label="Key size" />
-                        <DateField source="not_valid_after" label="Not valid after" />
-                        {product?.has_services && <TextField source="origin_service_name" label="Service" />}
+                        {has_attribute("asset_type", data, sort) && (
+                            <SelectField source="asset_type" label="Asset type" choices={CRYPTO_ASSET_TYPE_CHOICES} />
+                        )}
+                        {has_attribute("algorithm", data, sort) && <TextField source="algorithm" />}
+                        {has_attribute("key_size", data, sort) && <NumberField source="key_size" label="Key size" />}
+                        {has_attribute("not_valid_after", data, sort) && (
+                            <DateField source="not_valid_after" label="Not valid after" />
+                        )}
+                        {product?.has_services && has_attribute("origin_service_name", data, sort) && (
+                            <TextField source="origin_service_name" label="Service" />
+                        )}
                         <DateField source="last_change" showTime />
                     </Datagrid>
                     <CustomPagination />

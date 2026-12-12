@@ -145,9 +145,13 @@ class CycloneDXParser(BaseParser, BaseFileParser):
                 continue
 
             component_data: dict[str, Any] = component.json
-            crypto_properties = component_data.get("cryptoProperties") or {}
+            crypto_properties = dict(component_data.get("cryptoProperties") or {})
             certificate_properties = crypto_properties.get("certificateProperties") or {}
             material_properties = crypto_properties.get("relatedCryptoMaterialProperties") or {}
+            if "value" in material_properties:
+                # The value can be secret material, like a private key or a password
+                material_properties = {key: value for key, value in material_properties.items() if key != "value"}
+                crypto_properties["relatedCryptoMaterialProperties"] = material_properties
             occurrences = (component_data.get("evidence") or {}).get("occurrences") or []
             locations = {occurrence.get("location") for occurrence in occurrences if occurrence.get("location")}
 
@@ -157,7 +161,9 @@ class CycloneDXParser(BaseParser, BaseFileParser):
                 crypto_properties=dumps(crypto_properties, sort_keys=True),
                 algorithm=self._get_crypto_algorithm(certificate_properties or material_properties),
                 key_size=self.get_int_or_none(material_properties.get("size")),
-                not_valid_after=self._get_datetime_or_none(certificate_properties.get("notValidAfter")),
+                not_valid_after=self._get_datetime_or_none(
+                    certificate_properties.get("notValidAfter") or material_properties.get("expirationDate")
+                ),
                 locations="\n".join(sorted(locations)),
             )
             crypto_refs[bom_ref] = self._get_crypto_refs(crypto_properties)
@@ -188,20 +194,32 @@ class CycloneDXParser(BaseParser, BaseFileParser):
             refs += properties.get("cryptoRefArray") or []
             for cipher_suite in properties.get("cipherSuites") or []:
                 refs += cipher_suite.get("algorithms") or []
+            # CycloneDX 1.6: lists of bom-refs, 1.7: objects with an algorithm reference
+            for transforms in (properties.get("ikev2TransformTypes") or {}).values():
+                if isinstance(transforms, list):
+                    refs += [
+                        transform.get("algorithm") if isinstance(transform, dict) else transform
+                        for transform in transforms
+                    ]
+            refs.append((properties.get("securedBy") or {}).get("algorithmRef"))
 
         return list(dict.fromkeys(ref for ref in refs if ref and isinstance(ref, str)))
 
     def _get_crypto_algorithm(self, properties: dict[str, Any]) -> str:
-        # CycloneDX 1.6 references the algorithm directly, 1.7 in the list of related assets
-        algorithm_ref = properties.get("signatureAlgorithmRef") or properties.get("algorithmRef")
-        if not algorithm_ref:
-            for related_asset in properties.get("relatedCryptographicAssets") or []:
-                if related_asset.get("type") == "algorithm" and related_asset.get("ref"):
-                    algorithm_ref = related_asset.get("ref")
-                    break
+        # CycloneDX 1.6 references the algorithm directly, 1.7 in the list of related assets.
+        # The type of a related asset is free text, so the asset type of the referenced asset decides.
+        refs = [properties.get("signatureAlgorithmRef"), properties.get("algorithmRef")]
+        refs += [related_asset.get("ref") for related_asset in properties.get("relatedCryptographicAssets") or []]
 
-        algorithm = self.components.get(algorithm_ref) if algorithm_ref else None
-        return algorithm.name if algorithm else ""
+        for ref in refs:
+            algorithm = self.components.get(ref) if ref and isinstance(ref, str) else None
+            if not algorithm:
+                continue
+            algorithm_data: dict[str, Any] = algorithm.json
+            if (algorithm_data.get("cryptoProperties") or {}).get("assetType") == "algorithm":
+                return algorithm.name
+
+        return ""
 
     def _get_datetime_or_none(self, value: Any) -> Optional[datetime]:
         if not value or not isinstance(value, str):

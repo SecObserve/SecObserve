@@ -9,6 +9,7 @@ from application.crypto_assets.models import Crypto_Asset
 
 # Keys of the cryptoProperties that hold bom-refs of other assets, see CycloneDXParser._get_crypto_refs
 REFERENCE_KEYS = {
+    "algorithm",
     "algorithmRef",
     "algorithms",
     "cryptoRefArray",
@@ -16,22 +17,42 @@ REFERENCE_KEYS = {
     "signatureAlgorithmRef",
     "subjectPublicKeyRef",
 }
+# Keys of the cryptoProperties that change during the lifecycle of an asset, without changing its identity
+LIFECYCLE_KEYS = {
+    "activationDate",
+    "certificateState",
+    "deactivationDate",
+    "destructionDate",
+    "revocationDate",
+    "state",
+    "updateDate",
+}
+IGNORED_KEYS = REFERENCE_KEYS | LIFECYCLE_KEYS
+# Keys of the ikev2TransformTypes, they hold lists of bom-refs in CycloneDX 1.6 and objects in 1.7
+IKEV2_TRANSFORM_KEYS = {"encr", "prf", "integ", "ke", "auth"}
 
 
 def get_identity_hash(crypto_asset: Crypto_Asset) -> str:
     # Crypto assets have no version, the content of the cryptoProperties tells assets with the same name apart.
     # Bom-refs are not used, not even in references to other assets, because some producers generate
     # random UUIDs for each scan. The references are stored as relations instead.
-    crypto_properties = _without_references(loads(crypto_asset.crypto_properties or "{}"))
+    # Lifecycle states and dates are not used either, so that e.g. a revoked key stays the same asset.
+    crypto_properties = _identity_properties(loads(crypto_asset.crypto_properties or "{}"))
     hash_string = crypto_asset.name + dumps(crypto_properties, sort_keys=True)
     return hashlib.sha256(hash_string.encode("utf-8")).hexdigest()
 
 
-def _without_references(value: Any) -> Any:
+def _identity_properties(value: Any, key: str = "") -> Any:
     if isinstance(value, dict):
-        return {key: _without_references(item) for key, item in value.items() if key not in REFERENCE_KEYS}
+        return {
+            item_key: _identity_properties(item, item_key)
+            for item_key, item in value.items()
+            if item_key not in IGNORED_KEYS
+        }
     if isinstance(value, list):
-        return [_without_references(item) for item in value]
+        if key in IKEV2_TRANSFORM_KEYS:
+            value = [item for item in value if not isinstance(item, str)]
+        return [_identity_properties(item) for item in value]
     return value
 
 

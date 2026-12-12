@@ -12,7 +12,7 @@ BULK_BATCH_SIZE = 100
 UPDATE_BATCH_SIZE = 1000
 
 # Fields that can change without changing the identity of a crypto asset
-UPDATE_FIELDS = ("asset_type", "algorithm", "key_size", "not_valid_after", "locations")
+UPDATE_FIELDS = ("asset_type", "crypto_properties", "algorithm", "key_size", "not_valid_after", "locations")
 
 
 def process_crypto_assets(

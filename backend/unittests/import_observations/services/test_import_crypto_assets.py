@@ -93,6 +93,19 @@ class TestImportCryptoAssets(TestCase):
         self.assertEqual(4096, changed.key_size)
         self.assertGreater(changed.last_change, past)
 
+    def test_reimport_lifecycle_change_keeps_asset(self):
+        process_crypto_assets([self._asset("key", '{"state": "active"}', "a.pem")], self.vulnerability_check)
+        before = self._assets()[0]
+
+        numbers = process_crypto_assets(
+            [self._asset("key", '{"state": "compromised"}', "a.pem")], self.vulnerability_check
+        )
+
+        self.assertEqual((0, 1, 0), numbers)
+        after = self._assets()[0]
+        self.assertEqual(before.pk, after.pk)
+        self.assertEqual('{"state": "compromised"}', after.crypto_properties)
+
     def test_other_file_not_touched(self):
         process_crypto_assets([self._asset("key", "{}", "a.pem")], self.vulnerability_check)
 

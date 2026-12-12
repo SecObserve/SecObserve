@@ -35,6 +35,25 @@ class TestCryptoAsset(TestCase):
 
         self.assertNotEqual(get_identity_hash(crypto_asset_1), get_identity_hash(crypto_asset_2))
 
+    def test_get_identity_hash_ignores_lifecycle(self):
+        def crypto_asset(state: str, date: str) -> Crypto_Asset:
+            crypto_properties = {
+                "certificateProperties": {
+                    "serialNumber": "123",
+                    "certificateState": [{"state": state}],
+                    **{
+                        key: date for key in ("activationDate", "deactivationDate", "revocationDate", "destructionDate")
+                    },
+                },
+                "relatedCryptoMaterialProperties": {"state": state, "updateDate": date},
+            }
+            return Crypto_Asset(name="certificate", crypto_properties=dumps(crypto_properties))
+
+        self.assertEqual(
+            get_identity_hash(crypto_asset("active", "2026-01-01T00:00:00Z")),
+            get_identity_hash(crypto_asset("revoked", "2026-06-01T00:00:00Z")),
+        )
+
     def test_get_identity_hash_ignores_references(self):
         def crypto_asset(ref: str) -> Crypto_Asset:
             crypto_properties = {
@@ -44,10 +63,20 @@ class TestCryptoAsset(TestCase):
                     "subjectPublicKeyRef": f"{ref}-key",
                     "relatedCryptographicAssets": [{"type": "algorithm", "ref": f"{ref}-alg"}],
                 },
-                "relatedCryptoMaterialProperties": {"algorithmRef": f"{ref}-alg"},
+                "relatedCryptoMaterialProperties": {
+                    "algorithmRef": f"{ref}-alg",
+                    "securedBy": {"mechanism": "Software", "algorithmRef": f"{ref}-alg"},
+                },
                 "protocolProperties": {
                     "cryptoRefArray": [f"{ref}-suite"],
                     "cipherSuites": [{"name": "TLS_AES_128_GCM_SHA256", "algorithms": [f"{ref}-aes"]}],
+                    "ikev2TransformTypes": {
+                        # CycloneDX 1.7
+                        "encr": [{"name": "ENCR_AES_GCM_16", "keyLength": 128, "algorithm": f"{ref}-aes"}],
+                        # CycloneDX 1.6
+                        "ke": [f"{ref}-ke"],
+                        "esn": True,
+                    },
                 },
             }
             return Crypto_Asset(name="certificate", crypto_properties=dumps(crypto_properties, sort_keys=True))
@@ -58,8 +87,10 @@ class TestCryptoAsset(TestCase):
                 Crypto_Asset(
                     name="certificate",
                     crypto_properties='{"certificateProperties": {"serialNumber": "123"}, '
-                    '"protocolProperties": {"cipherSuites": [{"name": "TLS_AES_128_GCM_SHA256"}]}, '
-                    '"relatedCryptoMaterialProperties": {}}',
+                    '"protocolProperties": {"cipherSuites": [{"name": "TLS_AES_128_GCM_SHA256"}], '
+                    '"ikev2TransformTypes": {"encr": [{"name": "ENCR_AES_GCM_16", "keyLength": 128}], '
+                    '"ke": [], "esn": true}}, '
+                    '"relatedCryptoMaterialProperties": {"securedBy": {"mechanism": "Software"}}}',
                 )
             ),
             get_identity_hash(crypto_asset("uuid-1")),
