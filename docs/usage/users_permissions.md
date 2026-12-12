@@ -151,6 +151,9 @@ While superusers have permission to view and edit all data, internal and externa
 | Create VEX ^3)^          | -      | -      | X          | X     | -      |
 | Edit VEX ^3)^            | -      | -      | X          | X     | -      |
 | Delete VEX^3)^           | -      | -      | X          | X     | -      |
+|                          |        |        |            |       |        |
+| View Crypto Assets       | X      | X      | X          | X     | -      |
+| Delete Crypto Assets     | -      | -      | X          | X     | -      |
 
 **^1)^** Only manually created observations can be edited
 

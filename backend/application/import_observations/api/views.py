@@ -325,6 +325,9 @@ def _file_upload_observations(  # pylint: disable=too-many-locals
         license_components_new,
         license_components_updated,
         license_components_deleted,
+        _,
+        _,
+        _,
     ) = file_upload_observations(file_upload_parameters)
 
     num_observations = observations_new + observations_updated + observations_resolved
@@ -369,15 +372,23 @@ def _file_upload_sbom(
         license_components_new,
         license_components_updated,
         license_components_deleted,
+        crypto_assets_new,
+        crypto_assets_updated,
+        crypto_assets_deleted,
     ) = file_upload_observations(file_upload_parameters)
 
     num_license_components = license_components_new + license_components_updated + license_components_deleted
+    num_crypto_assets = crypto_assets_new + crypto_assets_updated + crypto_assets_deleted
 
     response_data = {}
     if num_license_components > 0:
         response_data["license_components_new"] = license_components_new
         response_data["license_components_updated"] = license_components_updated
         response_data["license_components_deleted"] = license_components_deleted
+    if num_crypto_assets > 0:
+        response_data["crypto_assets_new"] = crypto_assets_new
+        response_data["crypto_assets_updated"] = crypto_assets_updated
+        response_data["crypto_assets_deleted"] = crypto_assets_deleted
     return response_data
 
 

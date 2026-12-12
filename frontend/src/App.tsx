@@ -28,6 +28,7 @@ import observations from "./core/observations";
 import product_groups from "./core/product_groups";
 import products from "./core/products";
 import Reviews from "./core/reviews/Reviews";
+import crypto_assets from "./crypto_assets";
 import { Dashboard } from "./dashboard";
 import parsers from "./import_observations/parsers";
 import concluded_licenses from "./licenses/concluded_licenses";
@@ -268,6 +269,12 @@ const AdminApp = () => {
                 {...vex_statements} // nosemgrep: typescript.react.best-practice.react-props-spreading.react-props-spreading
                 // nosemgrep because the props are well defined in the import
                 options={{ label: "VEX Statements" }}
+            />
+            <Resource
+                name="crypto_assets"
+                {...crypto_assets} // nosemgrep: typescript.react.best-practice.react-props-spreading.react-props-spreading
+                // nosemgrep because the props are well defined in the import
+                options={{ label: "Cryptographic Assets" }}
             />
             <Resource
                 name="license_components"

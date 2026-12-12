@@ -44,6 +44,7 @@ import audit_trail from "../../audit_trail";
 import ProductAuditEventEmbeddedList from "../../audit_trail/ProductAuditEventEmbeddedList";
 import {
     feature_audit_trail,
+    feature_crypto_assets,
     feature_email_invitations,
     feature_license_management,
     feature_scancodeio_integration,
@@ -51,6 +52,8 @@ import {
 import TabsWithSubMenu from "../../commons/layout/TabsWithSubMenu";
 import { useStyles } from "../../commons/layout/themes";
 import observations from "../../core/observations";
+import crypto_assets from "../../crypto_assets";
+import CryptoAssetEmbeddedList from "../../crypto_assets/CryptoAssetEmbeddedList";
 import ApiConfigurationCreate from "../../import_observations/api_configurations/ApiConfigurationCreate";
 import ApiConfigurationEmbeddedList from "../../import_observations/api_configurations/ApiConfigurationEmbeddedList";
 import ImportMenu from "../../import_observations/import/ImportMenu";
@@ -267,6 +270,11 @@ const ProductShow = () => {
                                         icon={<license_components.icon />}
                                     >
                                         <ProductShowLicenseComponents product={product} />
+                                    </Tab>
+                                )}
+                                {feature_crypto_assets() && product.has_crypto_assets && (
+                                    <Tab label="Crypto Assets" path="crypto_assets" icon={<crypto_assets.icon />}>
+                                        <CryptoAssetEmbeddedList product={product} />
                                     </Tab>
                                 )}
                                 <Tab label="Settings" path="settings" icon={<SettingsIcon />}>

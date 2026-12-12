@@ -65,6 +65,7 @@ from application.core.services.security_gate import (
     SECURITY_GATE_FIELDS,
 )
 from application.core.types import Assessment_Status, Status
+from application.crypto_assets.models import Crypto_Asset
 from application.import_observations.models import Api_Configuration
 from application.issue_tracker.types import Issue_Tracker
 from application.licenses.models import License_Component, License_Policy
@@ -489,6 +490,7 @@ class ProductSerializer(ProductListSerializer):  # pylint: disable=too-many-publ
     product_group_new_observations_in_review = SerializerMethodField()
     has_branches = SerializerMethodField()
     has_licenses = SerializerMethodField()
+    has_crypto_assets = SerializerMethodField()
     product_group_license_policy = SerializerMethodField()
     has_api_configurations = SerializerMethodField()
     has_branch_osv_linux_distribution = SerializerMethodField()
@@ -568,6 +570,9 @@ class ProductSerializer(ProductListSerializer):  # pylint: disable=too-many-publ
 
     def get_has_licenses(self, obj: Product) -> bool:
         return License_Component.objects.filter(product=obj).exists()
+
+    def get_has_crypto_assets(self, obj: Product) -> bool:
+        return Crypto_Asset.objects.filter(product=obj).exists()
 
     def get_product_group_license_policy(self, obj: Product) -> Optional[int]:
         if not obj.product_group or not obj.product_group.license_policy:
