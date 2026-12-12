@@ -25,7 +25,7 @@ def create_invitation(product: Product, email: str, role: int, invited_by: Optio
     """
     email = email.strip().lower()
 
-    # The periodic task may not have expired them yet, they must not block a new invitation
+    # The housekeeping may not have expired them yet, they must not block a new invitation
     Product_Invitation.objects.filter(
         product=product,
         email=email,

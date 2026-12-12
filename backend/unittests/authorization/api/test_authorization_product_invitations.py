@@ -316,6 +316,19 @@ class TestAuthorizationProductInvitations(TestAuthorizationBase):
             )
         )
 
+        # A Reader of the product does not see the invitations and their email addresses
+        self._test_api(
+            APITest(
+                "db_internal_read",
+                "get",
+                "/api/product_invitations/?product=1",
+                None,
+                200,
+                "{'count': 0, 'next': None, 'previous': None, 'results': []}",
+                no_second_user=True,
+            )
+        )
+
         # An email address of an existing user who is not a member adds the user directly
         user = User.objects.get(username="db_external")
         user.email = "db_external@example.com"

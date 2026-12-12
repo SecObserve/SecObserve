@@ -5,6 +5,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import TokenIcon from "@mui/icons-material/Token";
 import WebhookIcon from "@mui/icons-material/Webhook";
 import { Badge, Divider, Stack, Typography } from "@mui/material";
+import { Fragment } from "react";
 import {
     EditButton,
     PrevNextButtons,
@@ -160,14 +161,16 @@ const ProductGroupShow = () => {
                                 )}
                                 <ProductMemberEmbeddedList product={product_group} />
 
-                                <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
-                                <Typography variant="h6" sx={{ marginBottom: 1 }}>
-                                    Invitations
-                                </Typography>
                                 {product_group?.permissions?.includes(PERMISSION_PRODUCT_MEMBER_CREATE) && (
-                                    <ProductInvitationAdd id={product_group.id} />
+                                    <Fragment>
+                                        <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
+                                        <Typography variant="h6" sx={{ marginBottom: 1 }}>
+                                            Invitations
+                                        </Typography>
+                                        <ProductInvitationAdd id={product_group.id} />
+                                        <ProductInvitationEmbeddedList product={product_group} />
+                                    </Fragment>
                                 )}
-                                <ProductInvitationEmbeddedList product={product_group} />
 
                                 <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
                                 <Typography variant="h6" sx={{ marginBottom: 1 }}>

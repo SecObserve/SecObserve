@@ -309,12 +309,14 @@ const ProductShow = () => {
                                         <ProductMemberAdd id={product.id} />
                                     )}
                                     <ProductMemberEmbeddedList product={product} />
-                                    <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
-                                    <Typography variant="h6">Invitations</Typography>
                                     {product?.permissions?.includes(PERMISSION_PRODUCT_MEMBER_CREATE) && (
-                                        <ProductInvitationAdd id={product.id} />
+                                        <Fragment>
+                                            <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
+                                            <Typography variant="h6">Invitations</Typography>
+                                            <ProductInvitationAdd id={product.id} />
+                                            <ProductInvitationEmbeddedList product={product} />
+                                        </Fragment>
                                     )}
-                                    <ProductInvitationEmbeddedList product={product} />
 
                                     <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
                                     <Typography variant="h6">Authorization group members</Typography>
