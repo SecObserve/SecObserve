@@ -19,6 +19,7 @@ import { DateField } from "../commons/custom_fields/DateField";
 import { useStyles } from "../commons/layout/themes";
 import CryptoAssetRelationList from "./CryptoAssetRelationList";
 import CryptoAssetShowAside from "./CryptoAssetShowAside";
+import { IDENTIFIER_CRYPTO_ASSET_EMBEDDED_LIST, IDENTIFIER_CRYPTO_ASSET_LIST } from "./functions";
 import {
     CRYPTO_ASSET_TYPE_CHOICES,
     CRYPTO_MATERIAL_TYPE_CHOICES,
@@ -28,14 +29,25 @@ import {
 
 const ShowActions = () => {
     const crypto_asset = useRecordContext();
+    let filter = null;
+    let storeKey = null;
+
+    if (localStorage.getItem(IDENTIFIER_CRYPTO_ASSET_LIST) === "true") {
+        filter = {};
+        storeKey = "crypto_assets.list";
+    } else if (crypto_asset && localStorage.getItem(IDENTIFIER_CRYPTO_ASSET_EMBEDDED_LIST) === "true") {
+        filter = { product: crypto_asset.product };
+        storeKey = "crypto_assets.embedded";
+    }
+
     return (
         <TopToolbar>
-            {crypto_asset && (
+            {filter && storeKey && (
                 <PrevNextButtons
-                    filter={{ product: crypto_asset.product }}
+                    filter={filter}
                     linkType="show"
                     sort={{ field: "name", order: "ASC" }}
-                    storeKey="crypto_assets.embedded"
+                    storeKey={storeKey}
                 />
             )}
         </TopToolbar>

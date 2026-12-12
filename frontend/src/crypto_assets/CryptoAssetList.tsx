@@ -10,6 +10,7 @@ import { ProductReferenceInput } from "../commons/custom_fields/ProductReference
 import { has_attribute } from "../commons/functions";
 import ListHeader from "../commons/layout/ListHeader";
 import { AutocompleteInputMedium } from "../commons/layout/themes";
+import { IDENTIFIER_CRYPTO_ASSET_LIST, setListIdentifier } from "./functions";
 import {
     CRYPTO_ASSET_TYPE_CHOICES,
     CRYPTO_MATERIAL_TYPE_CHOICES,
@@ -40,6 +41,8 @@ const listFilters = [
 ];
 
 const CryptoAssetList = () => {
+    setListIdentifier(IDENTIFIER_CRYPTO_ASSET_LIST);
+
     return (
         <Fragment>
             <ListHeader icon={crypto_assets.icon} title="Crypto Assets" />

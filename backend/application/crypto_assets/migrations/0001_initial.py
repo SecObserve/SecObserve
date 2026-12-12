@@ -120,7 +120,7 @@ class Migration(migrations.Migration):
                     "origin_service",
                     models.ForeignKey(
                         null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
+                        on_delete=django.db.models.deletion.RESTRICT,
                         related_name="crypto_assets",
                         to="core.service",
                     ),

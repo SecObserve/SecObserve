@@ -20,6 +20,7 @@ import { ServiceReferenceInput } from "../commons/custom_fields/ServiceReference
 import { has_attribute } from "../commons/functions";
 import { AutocompleteInputMedium } from "../commons/layout/themes";
 import CryptoAssetBulkDeleteButton from "./CryptoAssetBulkDeleteButton";
+import { IDENTIFIER_CRYPTO_ASSET_EMBEDDED_LIST, setListIdentifier } from "./functions";
 import {
     CRYPTO_ASSET_TYPE_CHOICES,
     CRYPTO_MATERIAL_TYPE_CHOICES,
@@ -36,6 +37,8 @@ const showCryptoAsset = (id: Identifier) => {
 };
 
 const CryptoAssetEmbeddedList = ({ product }: CryptoAssetEmbeddedListProps) => {
+    setListIdentifier(IDENTIFIER_CRYPTO_ASSET_EMBEDDED_LIST);
+
     function listFilters() {
         const filters = [];
         if (product?.has_branches) {

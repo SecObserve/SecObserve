@@ -3,6 +3,7 @@ from typing import Any
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import (
     CASCADE,
+    RESTRICT,
     CharField,
     DateTimeField,
     ForeignKey,
@@ -27,7 +28,7 @@ class Crypto_Asset(Model):
 
     product = ForeignKey(Product, related_name="crypto_assets", on_delete=CASCADE)
     branch = ForeignKey(Branch, related_name="crypto_assets", on_delete=CASCADE, null=True)
-    origin_service = ForeignKey(Service, related_name="crypto_assets", on_delete=CASCADE, null=True)
+    origin_service = ForeignKey(Service, related_name="crypto_assets", on_delete=RESTRICT, null=True)
     upload_filename = CharField(max_length=255, blank=True)
 
     name = CharField(max_length=255)
