@@ -1,4 +1,4 @@
-name: "secobserve"
+name: "secobserve_end_2_end_tests"
 
 networks:
   secobserve:
@@ -77,9 +77,8 @@ services:
     networks:
       - secobserve
 
-
   playwright:
-    image: mcr.microsoft.com/playwright:v1.65.1
+    image: mcr.microsoft.com/playwright:v1.65.2
     depends_on:
       frontend:
         condition: service_healthy
