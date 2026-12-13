@@ -264,6 +264,9 @@ relative_files = true
 include = ["application/**", "config/**"]
 omit = ["**/migrations/**"]
 plugins = ["django_coverage_plugin"]
+# Needed for the unit tests running with --parallel
+parallel = true
+concurrency = ["multiprocessing"]
 
 [tool.coverage.report]
 show_missing = true

@@ -202,9 +202,10 @@ class TestDesignatedAssessmentApprover(TestCase):
 class TestAssessmentApprovalEnforcement(BaseTestCase):
     """Enforcement of the designated-approver restriction in the approval services."""
 
+    fixtures = ["unittests/fixtures/unittests_fixtures.json"]
+
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
         # Observation log 1 belongs to observation 1 / product 1, authored by user 2.
         self.log = Observation_Log.objects.get(pk=1)
         self.log.assessment_status = Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL
