@@ -1,5 +1,4 @@
 from os import path
-from unittest import TestCase
 
 from rest_framework.exceptions import ValidationError
 
@@ -9,9 +8,10 @@ from application.import_observations.parsers.azure_defender.parser import (
     AzureDefenderParser,
 )
 from application.import_observations.services.parser_detector import detect_parser
+from unittests.base_test_case import ParserTestCase
 
 
-class TestAzureDefenderParser(TestCase):
+class TestAzureDefenderParser(ParserTestCase):
     def test_no_observations(self):
         with open(path.dirname(__file__) + "/files/no_observations.csv") as testfile:
             with self.assertRaises(ValidationError) as e:

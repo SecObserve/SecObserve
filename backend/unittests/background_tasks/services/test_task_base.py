@@ -10,6 +10,13 @@ from unittests.base_test_case import BaseTestCase
 
 
 class TestTaskBase(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        # "test_task" must not end up in the real set, test_registry checks it is complete
+        patcher = patch("application.background_tasks.services.task_base.PERIODIC_TASK_NAMES", set())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     # ---------------------------------------------------------------
     # so_periodic_task
     # ---------------------------------------------------------------

@@ -16,7 +16,7 @@ from unittests.base_test_case import BaseTestCase
 
 class TestLicenseComponent(BaseTestCase):
     @classmethod
-    def setUpClass(cls):
+    def setUpTestData(cls):
         call_command(
             "loaddata",
             [
@@ -25,8 +25,6 @@ class TestLicenseComponent(BaseTestCase):
                 "unittests/fixtures/unittests_license_fixtures.json",
             ],
         )
-
-        super().setUpClass()
 
     def test_set_effective_license_with_concluded_license(self):
         """

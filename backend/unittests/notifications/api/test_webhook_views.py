@@ -17,9 +17,10 @@ from unittests.base_test_case import BaseTestCase
 
 
 class TestWebhookViews(BaseTestCase):
+    fixtures = ["unittests/fixtures/unittests_fixtures.json"]
+
     def setUp(self):
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
         patcher = patch(
             "application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate"
         )

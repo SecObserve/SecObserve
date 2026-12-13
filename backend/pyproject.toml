@@ -92,7 +92,6 @@ django-silk = { version = "5.6.0", optional = true }  # https://github.com/jazzb
 # Unittest dependencies
 # ------------------------------------------------------------------------------
 coverage = { version = "7.18.0", optional = true }  # https://github.com/nedbat/coveragepy
-django-coverage-plugin = { version = "3.2.2", optional = true }  # https://github.com/nedbat/django_coverage_plugin
 
 # Code quality dependencies
 # ------------------------------------------------------------------------------
@@ -110,7 +109,7 @@ import-linter = { version = "2.17", optional = true }  # https://github.com/sedd
 
 [tool.poetry.extras]
 dev = ["Werkzeug", "ipdb", "django-extensions", "django-silk"]
-unittests = ["coverage", "django-extensions", "django-coverage-plugin"]
+unittests = ["coverage", "django-extensions"]
 code_quality = ["flake8", "flake8-isort", "Flake8-pyproject", "black", "pylint", "pylint-django", "mypy", "django-stubs", "djangorestframework-stubs", "types-PyMySQL", "import-linter"]
 
 [tool.black]
@@ -263,7 +262,9 @@ branch = true
 relative_files = true
 include = ["application/**", "config/**"]
 omit = ["**/migrations/**"]
-plugins = ["django_coverage_plugin"]
+# Needed for the unit tests running with --parallel
+parallel = true
+concurrency = ["multiprocessing"]
 
 [tool.coverage.report]
 show_missing = true

@@ -1,12 +1,12 @@
 from os import path
-from unittest import TestCase
 
 from application.core.models import Product
 from application.import_observations.parsers.spdx.parser import SPDXParser
 from application.import_observations.services.parser_detector import detect_parser
+from unittests.base_test_case import ParserTestCase
 
 
-class TestSPDXParser(TestCase):
+class TestSPDXParser(ParserTestCase):
     def test_no_observation(self):
         with open(path.dirname(__file__) + "/files/no_observation.json") as testfile:
             parser, parser_instance, data = detect_parser(testfile)

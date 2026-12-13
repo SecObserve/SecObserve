@@ -66,13 +66,19 @@ LICENSES_FILE = "unittests/import_observations/parsers/cyclone_dx/files/licenses
 
 
 class TestFileUploadObservations(BaseTestCase):
-    def setUp(self):
+    @classmethod
+    def setUpTestData(cls):
         Observation.objects.all().delete()
         Observation_Log.objects.all().delete()
         Rule.objects.all().delete()
         Vulnerability_Check.objects.all().delete()
-        call_command("loaddata", "unittests/fixtures/import_observations_fixtures.json")
-        super().setUp()
+        call_command(
+            "loaddata",
+            [
+                "unittests/fixtures/initial_license_data.json",
+                "unittests/fixtures/import_observations_fixtures.json",
+            ],
+        )
 
     @patch("application.import_observations.services.import_observations.get_subscribed_webhooks")
     @patch("application.import_observations.services.import_observations.emit_observation_event")
@@ -958,11 +964,6 @@ class TestFileUploadObservations(BaseTestCase):
         self.assertEqual(sorted([argon2_after["id"], cache_control_after["id"]]), sorted(changed_evidences))
 
     def _prepare_license_import(self):
-        try:
-            License_Policy.objects.get(name="Standard")
-        except License_Policy.DoesNotExist:
-            call_command("loaddata", "unittests/fixtures/initial_license_data.json")
-
         settings = Settings.load()
         settings.feature_license_management = True
         settings.save()
@@ -1603,11 +1604,7 @@ class TestFileUploadObservations(BaseTestCase):
         suppress_licenses,
         sbom,
     ):
-        try:
-            license_policy_standard = License_Policy.objects.get(name="Standard")
-        except License_Policy.DoesNotExist:
-            call_command("loaddata", "unittests/fixtures/initial_license_data.json")
-            license_policy_standard = License_Policy.objects.get(name="Standard")
+        license_policy_standard = License_Policy.objects.get(name="Standard")
 
         License_Component.objects.all().delete()
 
@@ -2282,11 +2279,14 @@ argon2-cffi:23.1.0 --> argon2-cffi-bindings:21.2.0"""
 
 
 class TestProcessLicenseComponentsServices(BaseTestCase):
-    def setUp(self):
+    @classmethod
+    def setUpTestData(cls):
         call_command(
             "loaddata",
             ["unittests/fixtures/initial_license_data.json", "unittests/fixtures/unittests_fixtures.json"],
         )
+
+    def setUp(self):
         super().setUp()
         self.product = Product.objects.get(id=1)
         self.branch = Branch.objects.get(id=1)
@@ -2494,13 +2494,13 @@ class TestProcessLicenseComponentsServices(BaseTestCase):
 
 
 class APIImportObservation(BaseTestCase):
-    def setUp(self):
+    @classmethod
+    def setUpTestData(cls):
         Observation.objects.all().delete()
         Observation_Log.objects.all().delete()
         Rule.objects.all().delete()
         Vulnerability_Check.objects.all().delete()
         call_command("loaddata", "unittests/fixtures/import_observations_fixtures.json")
-        super().setUp()
 
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
     def test_api_import_no_connection(self, mock_check_connection):
@@ -2707,11 +2707,9 @@ class TestDeduplicateCrossScanner(BaseTestCase):
 
 class TestProcessCurrentObservation(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
 
     @patch("application.import_observations.services.import_observations.apply_exploit_information")
     @patch("application.import_observations.services.import_observations.apply_epss")
@@ -2904,11 +2902,9 @@ class TestProcessCurrentObservation(BaseTestCase):
 
 class TestResolveUnimportedObservations(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
 
     def test_resolved_saves_only_changed_fields(self):
         Observation.objects.filter(id=1).update(

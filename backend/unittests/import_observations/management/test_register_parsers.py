@@ -1,4 +1,4 @@
-from unittest import TestCase
+from django.test import TestCase
 
 from application.core.models import Observation
 from application.import_observations.management.commands.register_parsers import Command

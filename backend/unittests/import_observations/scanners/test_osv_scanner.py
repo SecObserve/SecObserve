@@ -46,7 +46,8 @@ class MockResponse:
 
 
 class TestOSVScanner(BaseTestCase):
-    def setUp(self):
+    @classmethod
+    def setUpTestData(cls):
         call_command(
             "loaddata",
             [
@@ -60,12 +61,14 @@ class TestOSVScanner(BaseTestCase):
         # unsaved instance, and unsaved model instances are never equal to each other
         Settings.load().save()
 
-        self.product = Product.objects.get(id=1)
+        license_component = License_Component.objects.get(product_id=1)
+        license_component.component_purl = "pkg:pypi/django@5.1.8"
+        license_component.component_purl_type = "pypi"
+        license_component.save()
 
+    def setUp(self):
+        self.product = Product.objects.get(id=1)
         self.license_component = License_Component.objects.get(product=self.product)
-        self.license_component.component_purl = "pkg:pypi/django@5.1.8"
-        self.license_component.component_purl_type = "pypi"
-        self.license_component.save()
 
         self.branch_main = Branch.objects.get(product=self.product, name="db_branch_internal_main")
         self.branch_dev = Branch.objects.get(product=self.product, name="db_branch_internal_dev")

@@ -1,6 +1,5 @@
 from json import load
 from os import path
-from unittest import TestCase
 
 from rest_framework.exceptions import ValidationError
 
@@ -8,9 +7,10 @@ from application.core.models import Product
 from application.core.types import Severity
 from application.import_observations.parsers.kubescape.parser import KubescapeParser
 from application.import_observations.services.parser_detector import detect_parser
+from unittests.base_test_case import ParserTestCase
 
 
-class TestKubescapeParser(TestCase):
+class TestKubescapeParser(ParserTestCase):
     def test_kubescape(self):
         with open(path.dirname(__file__) + "/files/kubescape.json") as testfile:
             parser, parser_instance, data = detect_parser(testfile)

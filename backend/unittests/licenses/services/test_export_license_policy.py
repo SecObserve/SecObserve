@@ -14,7 +14,7 @@ from unittests.base_test_case import BaseTestCase
 
 class TestLicenseGroupMemberSerializer(BaseTestCase):
     @classmethod
-    def setUpClass(self):
+    def setUpTestData(cls):
         call_command(
             "loaddata",
             [
@@ -56,35 +56,33 @@ class TestLicenseGroupMemberSerializer(BaseTestCase):
             comment="Unknown license comment",
         ).save()
 
-        self.license_policy_with_parent = License_Policy(name="license_policy_with_parent", parent=license_policy)
-        self.license_policy_with_parent.save()
+        cls.license_policy_with_parent = License_Policy(name="license_policy_with_parent", parent=license_policy)
+        cls.license_policy_with_parent.save()
 
         License_Policy_Item(
-            license_policy=self.license_policy_with_parent,
+            license_policy=cls.license_policy_with_parent,
             license=License.objects.get(pk=1),
             evaluation_result=License_Policy_Evaluation_Result.RESULT_ALLOWED,
             comment="Permissive license",
         ).save()
         License_Policy_Item(
-            license_policy=self.license_policy_with_parent,
+            license_policy=cls.license_policy_with_parent,
             license_expression="MIT OR 3BSD",
             evaluation_result=License_Policy_Evaluation_Result.RESULT_ALLOWED,
             comment="Permissive license expression",
         ).save()
         License_Policy_Item(
-            license_policy=self.license_policy_with_parent,
+            license_policy=cls.license_policy_with_parent,
             non_spdx_license="Non-SPDX",
             evaluation_result=License_Policy_Evaluation_Result.RESULT_ALLOWED,
             comment="Permissive non-SPDX license",
         ).save()
         License_Policy_Item(
-            license_policy=self.license_policy_with_parent,
+            license_policy=cls.license_policy_with_parent,
             non_spdx_license="Another non-SPDX",
             evaluation_result=License_Policy_Evaluation_Result.RESULT_FORBIDDEN,
             comment="Forbidden non-SPDX license",
         ).save()
-
-        super().setUpClass()
 
     def test_export_json(self):
         license_policy = License_Policy.objects.get(pk=1000)

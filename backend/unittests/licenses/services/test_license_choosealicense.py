@@ -90,8 +90,6 @@ LIABILITY = {
 class TestImportChoosealicense(BaseTestCase):
     def setUp(self):
         super().setUp()
-        # The patch is started here instead of decorating the class, because other test classes
-        # change patch.TEST_PREFIX, which would make a class decorator patch setUpClass as well.
         patcher = patch("application.commons.services.offline_data.requests.get")
         self.addCleanup(patcher.stop)
         self.mock_get = patcher.start()

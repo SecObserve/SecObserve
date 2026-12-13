@@ -1,13 +1,13 @@
 from os import path
-from unittest import TestCase
 
 from application.core.models import Product
 from application.core.types import Severity
 from application.import_observations.parsers.drheader.parser import DrHEADerParser
 from application.import_observations.services.parser_detector import detect_parser
+from unittests.base_test_case import ParserTestCase
 
 
-class TestDrHeaderParser(TestCase):
+class TestDrHeaderParser(ParserTestCase):
     def test_drheader(self):
         with open(path.dirname(__file__) + "/files/drheader.json") as testfile:
             parser, parser_instance, data = detect_parser(testfile)
