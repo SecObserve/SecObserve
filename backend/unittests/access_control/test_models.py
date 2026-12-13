@@ -102,6 +102,18 @@ class TestJWTSecret(TestCase):
         saved_secret = JWT_Secret.objects.get()
         self.assertEqual(saved_secret.secret, "newly_created_secret")
 
+    @patch("application.access_control.models.JWT_Secret.create_secret")
+    def test_load_method_replaces_empty_secret(self, mock_create_secret):
+        # save() would fill in the secret, an empty one can only be stored around it
+        JWT_Secret.objects.bulk_create([JWT_Secret(secret="")])
+
+        mock_create_secret.return_value = "replaced_secret"
+        loaded_secret = JWT_Secret.load()
+
+        self.assertEqual(loaded_secret.secret, "replaced_secret")
+        self.assertEqual(JWT_Secret.objects.count(), 1)
+        self.assertEqual(JWT_Secret.objects.get().secret, "replaced_secret")
+
     def test_create_secret(self):
         secret = JWT_Secret.create_secret()
         self.assertEqual(32, len(secret))
