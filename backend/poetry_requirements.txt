@@ -1,1 +1,1 @@
-poetry==2.5.2  # https://python-poetry.org/
+poetry==2.5.3  # https://python-poetry.org/
