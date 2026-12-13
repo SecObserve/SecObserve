@@ -1,13 +1,13 @@
 from os import path
-from unittest import TestCase
 
 from application.core.models import Product
 from application.core.types import Severity
 from application.import_observations.parsers.ocsf.parser import OCSFParser, get_provider
 from application.import_observations.services.parser_detector import detect_parser
+from unittests.base_test_case import ParserTestCase
 
 
-class TestOCSFParser(TestCase):
+class TestOCSFParser(ParserTestCase):
     def test_other_finding(self):
         with open(path.dirname(__file__) + "/files/other_finding.json") as testfile:
             parser, parser_instance, data = detect_parser(testfile)

@@ -19,7 +19,7 @@ class TestImport(BaseTestCase):
                 "unittests/fixtures/unittests_license_fixtures.json",
             ],
         )
-        super().setUpClass()
+        super().setUp()
 
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     def test_too_many_attributes(self, mock_authenticate):

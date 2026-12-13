@@ -23,6 +23,8 @@ from unittests.base_test_case import BaseTestCase
 
 
 class TestSetPotentialDuplicate(BaseTestCase):
+    fixtures = ["unittests/fixtures/unittests_fixtures.json"]
+
     def setUp(self):
 
         self.observation = Observation()

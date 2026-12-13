@@ -1,13 +1,13 @@
 from os import path
-from unittest import TestCase
 
 from application.core.models import Product
 from application.core.types import Severity
 from application.import_observations.parsers.cryptolyzer.parser import CryptoLyzerParser
 from application.import_observations.services.parser_detector import detect_parser
+from unittests.base_test_case import ParserTestCase
 
 
-class TestCryptolyzeParser(TestCase):
+class TestCryptolyzeParser(ParserTestCase):
     def test_no_observations(self):
         with open(path.dirname(__file__) + "/files/no_observations.json") as testfile:
             parser, parser_instance, data = detect_parser(testfile)

@@ -739,11 +739,9 @@ def _get_excludes():
 
 class TestSaveChangedFields(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
 
     def test_unchanged_float_cvss_score_not_saved(self):
         observation = Observation.objects.get(id=1)

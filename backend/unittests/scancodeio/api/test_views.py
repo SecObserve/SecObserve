@@ -39,8 +39,6 @@ class ScanCodeIOViewTestCase(BaseTestCase):
 
     def setUp(self):
         super().setUp()
-        # Patches are started here instead of decorating the class, because other test classes
-        # change patch.TEST_PREFIX, which would make class decorators patch setUpTestData as well.
         self.mock_authenticate = self._start_patch(
             "application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate"
         )
