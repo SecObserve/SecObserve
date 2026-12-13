@@ -397,7 +397,7 @@ class TestSaveAssessmentApprovalNotification(BaseTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         self.product = Product.objects.get(pk=1)
         self.observation = Observation.objects.get(pk=4)
 
@@ -442,7 +442,7 @@ class TestSaveAssessmentApprovalNotification(BaseTestCase):
 class TestAssessmentWebhookEvents(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         self.log = Observation_Log.objects.get(pk=1)
         self.log.assessment_status = Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL
         self.log.severity = Severity.SEVERITY_HIGH
@@ -547,7 +547,7 @@ class TestAssessmentWebhookEvents(BaseTestCase):
 class TestSaveAssessmentExpiryDateApproval(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         product = Product.objects.get(pk=1)
         product.assessments_need_approval = True
         product.save()
@@ -624,7 +624,7 @@ class TestAssessmentApprovalReceiptNotification(BaseTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         # Observation log 1 belongs to observation 1 / product 1, authored by user 2.
         self.log = Observation_Log.objects.get(pk=1)
         self.log.assessment_status = Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL
@@ -663,7 +663,7 @@ class TestAssessmentApprovalReviewNotification(BaseTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         # Observation log 1 belongs to observation 1 / product 1, authored by user 2.
         self.log = Observation_Log.objects.get(pk=1)
         self.log.assessment_status = Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL
@@ -703,7 +703,7 @@ class TestAssessmentApprovalReviewNotification(BaseTestCase):
 class TestAssessmentApprovalMarksProductAsChanged(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         # Observation log 1 belongs to observation 1 / product 1, authored by user 2.
         self.log = Observation_Log.objects.get(pk=1)
         self.log.assessment_status = Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL
@@ -734,7 +734,7 @@ class TestAssessmentApprovalMarksProductAsChanged(BaseTestCase):
 class TestLastAssessment(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         self.product = Product.objects.get(pk=1)
         self.observation = Observation.objects.get(pk=4)
 

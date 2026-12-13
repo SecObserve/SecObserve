@@ -35,6 +35,7 @@ class ScanCodeIOViewTestCase(BaseTestCase):
                 "unittests/fixtures/initial_license_data.json",
                 "unittests/fixtures/unittests_fixtures.json",
             ],
+            verbosity=0,
         )
 
     def setUp(self):

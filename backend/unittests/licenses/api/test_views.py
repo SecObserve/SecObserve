@@ -19,6 +19,7 @@ class TestImport(BaseTestCase):
                 "unittests/fixtures/unittests_fixtures.json",
                 "unittests/fixtures/unittests_license_fixtures.json",
             ],
+            verbosity=0,
         )
 
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")

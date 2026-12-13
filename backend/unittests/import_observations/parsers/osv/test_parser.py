@@ -32,6 +32,7 @@ class TestOSVParser(BaseTestCase):
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_java_python.json",
             ],
+            verbosity=0,
         )
 
         license_component_java = License_Component(
@@ -142,6 +143,7 @@ A stack overflow in the XML.toJSONObject component of hutool-json v5.8.10 and or
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_java_python.json",
             ],
+            verbosity=0,
         )
 
         license_component_python = License_Component(
@@ -179,6 +181,7 @@ A stack overflow in the XML.toJSONObject component of hutool-json v5.8.10 and or
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_cargo.json",
             ],
+            verbosity=0,
         )
 
         license_component_cargo = License_Component(
@@ -236,6 +239,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_linux.json",
             ],
+            verbosity=0,
         )
 
         self.product_1.osv_linux_distribution = ""
@@ -257,6 +261,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_linux.json",
             ],
+            verbosity=0,
         )
 
         self.product_1.osv_linux_distribution = "Debian"
@@ -292,6 +297,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_linux.json",
             ],
+            verbosity=0,
         )
 
         self.product_1.osv_linux_distribution = ""
@@ -324,6 +330,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_rpm.json",
             ],
+            verbosity=0,
         )
 
         self.product_1.osv_linux_distribution = ""
@@ -620,6 +627,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_docker_hardened_images.json",
             ],
+            verbosity=0,
         )
 
         osv_components = [
@@ -682,6 +690,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_rpm_ecosystem.json",
             ],
+            verbosity=0,
         )
 
         self.product_1.osv_linux_distribution = ""
@@ -908,6 +917,7 @@ class TestOSVParserCache(BaseTestCase):
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_java_python.json",
             ],
+            verbosity=0,
         )
 
         license_component_java = License_Component(

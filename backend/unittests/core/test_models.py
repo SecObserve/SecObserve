@@ -28,6 +28,7 @@ class TestObservation(BaseTestCase):
             [
                 "unittests/fixtures/unittests_fixtures.json",
             ],
+            verbosity=0,
         )
         product = Product.objects.get(pk=1)
 
@@ -56,6 +57,7 @@ class TestObservationManager(BaseTestCase):
             [
                 "unittests/fixtures/unittests_fixtures.json",
             ],
+            verbosity=0,
         )
         self.component = Component.objects.create(
             identity_hash="identity_hash",

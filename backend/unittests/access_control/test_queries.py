@@ -13,7 +13,7 @@ class TestQueries(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def test_get_user_by_username_not_found(self):
         self.assertIsNone(get_user_by_username("not_found"))

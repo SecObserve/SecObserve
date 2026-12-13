@@ -22,7 +22,7 @@ class TestCycloneDX(TestCase):
         Product_Member.objects.all().delete()
         User.objects.all().delete()
 
-        call_command("loaddata", "unittests/fixtures/vex_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/vex_fixtures.json", verbosity=0)
 
         for observation in Observation.objects.all():
             observation.origin_component_cyclonedx_bom_link = (

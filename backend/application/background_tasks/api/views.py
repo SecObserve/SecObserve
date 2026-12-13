@@ -34,7 +34,7 @@ class PeriodicTaskViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
     serializer_class = PeriodicTaskSerializer
     filterset_class = PeriodicTaskFilter
     permission_classes = [IsAuthenticated, UserHasBackgroundTaskPermission]
-    queryset = Periodic_Task.objects.all()
+    queryset = Periodic_Task.objects.all().order_by("id")
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["task"]
 

@@ -22,6 +22,7 @@ class TestEpssTasks(BaseTestCase):
     @patch("application.background_tasks.periodic_tasks.epss_tasks.epss_apply_observations")
     @patch("application.background_tasks.periodic_tasks.epss_tasks.import_epss")
     def test_task_import_epss(self, mock_import_epss, mock_epss_apply_observations, mock_import_cvss_bt):
+        mock_import_epss.return_value = "Imported 4 EPSS scores."
         mock_epss_apply_observations.return_value = (0, [])
         mock_import_cvss_bt.return_value = ("", [])
 
@@ -39,6 +40,7 @@ class TestEpssTasks(BaseTestCase):
     def test_task_import_epss_execution_order(
         self, mock_import_epss, mock_epss_apply_observations, mock_import_cvss_bt
     ):
+        mock_import_epss.return_value = "Imported 4 EPSS scores."
         mock_epss_apply_observations.return_value = (0, [])
         mock_import_cvss_bt.return_value = ("", [])
 

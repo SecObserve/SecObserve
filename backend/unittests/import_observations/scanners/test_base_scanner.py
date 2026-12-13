@@ -53,6 +53,7 @@ class TestBaseScanner(BaseTestCase):
                 "unittests/fixtures/unittests_fixtures.json",
                 "unittests/fixtures/unittests_license_fixtures.json",
             ],
+            verbosity=0,
         )
         Parser.objects.create(name=PARSER_NAME, type="SCA", source="Other")
         # The settings have to exist in the database, otherwise every Settings.load() returns a new

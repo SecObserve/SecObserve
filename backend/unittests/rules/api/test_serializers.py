@@ -87,7 +87,7 @@ class TestProductRuleSerializerNotification(BaseTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         self.product = Product.objects.get(pk=1)
         self.product.product_rules_need_approval = True
         self.product.save()
@@ -121,7 +121,7 @@ class TestProductRuleSerializerNotification(BaseTestCase):
 class TestRuleSerializerWebhookEvent(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         self.product = Product.objects.get(pk=1)
         self.user = User.objects.get(pk=2)
         patcher = patch("application.rules.api.serializers.emit_rule_event")

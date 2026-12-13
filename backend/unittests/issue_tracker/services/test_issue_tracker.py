@@ -29,7 +29,7 @@ from unittests.base_test_case import BaseTestCase
 
 class TestIssueTracker(BaseTestCase):
     def setUp(self):
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         super().setUp()
 
     # --- push_observations_to_issue_tracker ---

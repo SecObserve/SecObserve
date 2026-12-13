@@ -88,6 +88,7 @@ class TestInstanceRoleQueries(BaseTestCase):
                     "unittests/fixtures/unittests_fixtures.json",
                     "unittests/fixtures/unittests_license_fixtures.json",
                 ],
+                verbosity=0,
             )
 
     def setUp(self):

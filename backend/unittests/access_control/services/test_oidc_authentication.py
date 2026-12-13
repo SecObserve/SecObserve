@@ -941,7 +941,7 @@ class TestOIDCAuthentication(BaseTestCase):
         )
 
     def test_synchronize_groups(self):
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
         oidc_authentication = OIDCAuthentication()
         user = User.objects.get(username="db_internal_write")
@@ -964,7 +964,7 @@ class TestOIDCAuthentication(BaseTestCase):
         self.assertEqual("oidc_group_2", groups[1].name)
 
     def test_synchronize_groups_keeps_manager(self):
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
         oidc_authentication = OIDCAuthentication()
         user = User.objects.get(username="db_internal_write")

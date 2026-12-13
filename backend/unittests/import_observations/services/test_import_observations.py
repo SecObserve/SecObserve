@@ -78,6 +78,7 @@ class TestFileUploadObservations(BaseTestCase):
                 "unittests/fixtures/initial_license_data.json",
                 "unittests/fixtures/import_observations_fixtures.json",
             ],
+            verbosity=0,
         )
 
     @patch("application.import_observations.services.import_observations.get_subscribed_webhooks")
@@ -2284,6 +2285,7 @@ class TestProcessLicenseComponentsServices(BaseTestCase):
         call_command(
             "loaddata",
             ["unittests/fixtures/initial_license_data.json", "unittests/fixtures/unittests_fixtures.json"],
+            verbosity=0,
         )
 
     def setUp(self):
@@ -2500,7 +2502,7 @@ class APIImportObservation(BaseTestCase):
         Observation_Log.objects.all().delete()
         Rule.objects.all().delete()
         Vulnerability_Check.objects.all().delete()
-        call_command("loaddata", "unittests/fixtures/import_observations_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/import_observations_fixtures.json", verbosity=0)
 
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
     def test_api_import_no_connection(self, mock_check_connection):
@@ -2709,7 +2711,7 @@ class TestProcessCurrentObservation(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     @patch("application.import_observations.services.import_observations.apply_exploit_information")
     @patch("application.import_observations.services.import_observations.apply_epss")
@@ -2904,7 +2906,7 @@ class TestResolveUnimportedObservations(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def test_resolved_saves_only_changed_fields(self):
         Observation.objects.filter(id=1).update(

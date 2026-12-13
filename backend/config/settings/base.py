@@ -360,10 +360,6 @@ LOGGING = {
         #     "level": "DEBUG",
         #     "handlers": ["console"],
         # },
-        # "django_auth_adfs": {
-        #     "handlers": ["console"],
-        #     "level": "DEBUG",
-        # },
         "werkzeug": {
             "handlers": ["console"],
             "level": "CRITICAL",
@@ -450,6 +446,7 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "ApprovalStatusEnum": "application.core.types.Assessment_Status.ASSESSMENT_STATUS_CHOICES_APPROVAL",
         "AssessmentStatusEnum": "application.core.types.Assessment_Status.ASSESSMENT_STATUS_CHOICES",
+        "ComponentTypeEnum": "application.licenses.types.Component_Type.TYPE_CHOICES",
         "NotificationTypeEnum": "application.notifications.models.Notification.TYPE_CHOICES",
         "ParserTypeEnum": "application.import_observations.types.Parser_Type.TYPE_CHOICES",
         "PotentialDuplicateTypeEnum": "application.core.models.Potential_Duplicate.POTENTIAL_DUPLICATE_TYPES",
