@@ -24,7 +24,7 @@ class TestDeleteOrphanedProductNotifications(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def test_empty_table(self):
         self.assertEqual(0, delete_orphaned_product_notifications())

@@ -30,7 +30,7 @@ class TestViews(BaseTestCase):
 
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     def test_notification_bulk_mark_as_viewed_successful(self, mock_authentication):
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         # mock_authentication.return_value = self.user_internal, None
         user = get_user_by_username("db_internal_write")
         mock_authentication.return_value = user, None
@@ -58,7 +58,7 @@ class TestViews(BaseTestCase):
 
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     def test_notification_mark_as_viewed_not_found_for_user(self, mock_authentication):
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
         user = User.objects.get(username="db_internal_write")
         mock_authentication.return_value = user, None
@@ -70,7 +70,7 @@ class TestViews(BaseTestCase):
 
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     def test_notification_mark_as_viewed_successful(self, mock_authentication):
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
         user = User.objects.get(username="db_internal_write")
         mock_authentication.return_value = user, None
@@ -109,7 +109,7 @@ class TestProductNotificationViews(BaseTestCase):
     """
 
     def _authenticate(self, mock_authentication, username: str) -> User:
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
         user = User.objects.get(username=username)
         mock_authentication.return_value = user, None

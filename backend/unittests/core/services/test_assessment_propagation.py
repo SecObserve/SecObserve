@@ -76,7 +76,7 @@ class TestGetCompiledBranches(BaseTestCase):
 class BasePropagationTestCase(TestCase):
     def setUp(self) -> None:
         self.maxDiff = None
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
         # remove fixture observation logs, they must not interfere with the candidate selection
         Observation_Log.objects.all().delete()

@@ -45,6 +45,7 @@ class TestProductObservationLogApprovalsCount(BaseTestCase):
                     "unittests/fixtures/unittests_fixtures.json",
                     "unittests/fixtures/unittests_license_fixtures.json",
                 ],
+                verbosity=0,
             )
 
     def test_observation_log_approvals_counted_without_any_flag(self):
@@ -73,6 +74,7 @@ class TestAssessmentsNeedApprovalValidation(BaseTestCase):
                     "unittests/fixtures/unittests_fixtures.json",
                     "unittests/fixtures/unittests_license_fixtures.json",
                 ],
+                verbosity=0,
             )
 
     def test_product_disable_flag_blocked_with_pending_approvals(self):

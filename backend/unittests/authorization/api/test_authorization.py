@@ -35,6 +35,7 @@ class TestAuthorizationBase(BaseTestCase):
                     "unittests/fixtures/unittests_fixtures.json",
                     "unittests/fixtures/unittests_license_fixtures.json",
                 ],
+                verbosity=0,
             )
 
             product_metrics = Product_Metrics.objects.get(pk=1)

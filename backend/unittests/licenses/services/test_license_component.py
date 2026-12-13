@@ -24,6 +24,7 @@ class TestLicenseComponent(BaseTestCase):
                 "unittests/fixtures/unittests_fixtures.json",
                 "unittests/fixtures/unittests_license_fixtures.json",
             ],
+            verbosity=0,
         )
 
     def test_set_effective_license_with_concluded_license(self):

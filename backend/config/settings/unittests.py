@@ -8,6 +8,11 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
 }
 
 
+# Tests of error paths log a lot of expected messages, which drown the test results.
+# assertLogs still works, it installs its own handler.
+LOGGING["handlers"]["console"]["class"] = "logging.NullHandler"
+
+
 class DisableMigrations:
     """
     Reports every app as having no migrations, so that database schemas are created directly

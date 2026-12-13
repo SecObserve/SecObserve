@@ -511,11 +511,11 @@ class TestAuthorization(BaseTestCase):
     # ---------------------------------------------------------------
 
     def test_get_highest_user_role_product_member(self):
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         self._test_get_highest_user_role()
 
     def test_get_highest_user_role_product_authorization_group_member(self):
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         prepare_authorization_groups()
         self._test_get_highest_user_role()
 
@@ -601,7 +601,7 @@ class TestAuthorization(BaseTestCase):
 
 
 def prepare_authorization_groups():
-    call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+    call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     Product_Member.objects.all().delete()
     Authorization_Group.objects.all().delete()

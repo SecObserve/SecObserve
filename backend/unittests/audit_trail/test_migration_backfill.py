@@ -18,7 +18,7 @@ APPROVAL_DATE_2 = datetime(2025, 3, 2, 10, 0, tzinfo=timezone.utc)
 class TestBackfillApprovals(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         # Queryset updates, so that no audit events are created by the signals
         Observation_Log.objects.filter(pk=1).update(
             assessment_status="Approved", approval_date=APPROVAL_DATE_1, approval_user_id=1

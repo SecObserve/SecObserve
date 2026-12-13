@@ -14,7 +14,7 @@ from application.core.types import Status
 
 class TestExpireRiskAcceptances(TestCase):
     def setUp(self) -> None:
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     @patch("application.core.services.risk_acceptance_expiry_task.remove_assessment")
     def test_removal_is_not_propagated(self, remove_assessment_mock) -> None:

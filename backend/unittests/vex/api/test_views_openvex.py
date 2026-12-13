@@ -21,7 +21,7 @@ class TestOpenVEX(TestCase):
         Product_Member.objects.all().delete()
         User.objects.all().delete()
 
-        call_command("loaddata", "unittests/fixtures/vex_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/vex_fixtures.json", verbosity=0)
 
         self.maxDiff = None
 

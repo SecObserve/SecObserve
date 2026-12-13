@@ -517,7 +517,7 @@ class CycloneDXBranchViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin)
 
 class VEXCounterViewSet(ModelViewSet):
     serializer_class = VEXCounterSerializer
-    queryset = VEX_Counter.objects.all()
+    queryset = VEX_Counter.objects.all().order_by("document_id_prefix", "year")
     filterset_class = VEXCounterFilter
     filter_backends = [DjangoFilterBackend]
     permission_classes = (IsAuthenticated, UserHasVEXCounterPermission)

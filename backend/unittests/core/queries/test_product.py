@@ -31,7 +31,7 @@ class TestGetProducts(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def _get_product_names(self, products):
         return set(products.values_list("name", flat=True))

@@ -246,7 +246,7 @@ class TestRuleEngineRegoInput(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     @patch("application.rules.services.rule_engine.Input")
     @patch("application.rules.services.rule_engine.RegoInterpreter")
@@ -302,7 +302,7 @@ class TestRuleEngineRuleIds(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def test_apply_rules_for_observation_unchanged_rule_not_loaded(self):
         observation = Observation.objects.select_related("product", "branch", "origin_service").get(id=1)
@@ -375,7 +375,7 @@ class TestRuleEngineRegoPerObservation(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def _rego_rule(self, name: str, rego_module: str) -> Rule:
         return Rule.objects.create(

@@ -18,7 +18,7 @@ class TestFunctions(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.secret = "secret"
+        self.secret = "secret_with_at_least_32_bytes_for_hs256"
 
     @patch("application.access_control.models.JWT_Secret.load")
     def test_create_jwt_superuser(self, mock):

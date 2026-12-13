@@ -28,7 +28,7 @@ class TestEPSS(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     @patch("application.core.models.Observation.objects.filter")
     @patch("application.core.models.Observation.objects.bulk_update")
@@ -124,7 +124,7 @@ class TestBatchedCveObservations(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def _cve_observations(self):
         observations = list(Observation.objects.exclude(current_status=Status.STATUS_RESOLVED)[:3])

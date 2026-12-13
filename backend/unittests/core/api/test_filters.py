@@ -36,7 +36,7 @@ class TestAgeFilters(BaseTestCase):
 class TestAssessedFilter(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         Observation.objects.filter(pk__in=[1, 3]).update(last_assessment=datetime.now(timezone.utc))
 
     def test_assessed(self) -> None:
@@ -49,7 +49,7 @@ class TestAssessedFilter(BaseTestCase):
 class TestLastAssessmentStatusFilter(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
         # A later log of an import does not hide the assessment that needs approval
         self._create_log(1, Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL, 1)
