@@ -1,4 +1,4 @@
-name: "secobserve"
+name: "secobserve_unittests"
 
 services:
   django:
