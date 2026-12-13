@@ -25,8 +25,8 @@ from unittests.base_test_case import BaseTestCase
 class TestOIDCAuthentication(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        # A client cached by another test might have been created with a patched __init__
-        _get_jwks_client.cache_clear()
+        # Tests patch PyJWKClient.__init__, so a cached client must not outlive the test that created it
+        self.addCleanup(_get_jwks_client.cache_clear)
 
     # --- authenticate ---
 
