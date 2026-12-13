@@ -141,9 +141,9 @@ class JWT_Secret(Model):
         try:
             jwt_secret = cls.objects.get()
             if not jwt_secret.secret:
-                jwt_secret.secret(cls.create_secret())
+                jwt_secret.secret = cls.create_secret()
                 jwt_secret.save()
-            return cls.objects.get()
+            return jwt_secret
         except cls.DoesNotExist:
             new_jwt_secret = cls()
             new_jwt_secret.save()

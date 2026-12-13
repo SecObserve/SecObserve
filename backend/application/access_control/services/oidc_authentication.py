@@ -1,3 +1,4 @@
+import functools
 import hashlib
 import json
 import os
@@ -26,6 +27,12 @@ from application.core.services.product_invitation import product_invitation_acce
 
 OIDC_PREFIX = "Bearer"
 ALGORITHMS = ["RS256", "RS384", "RS512", "ES256", "ES384", "ES512", "EdDSA"]
+
+
+@functools.cache
+def _get_jwks_client(jwks_uri: str) -> PyJWKClient:
+    # PyJWKClient caches the keys in the instance, a new instance per request would fetch them every time
+    return PyJWKClient(jwks_uri)
 
 
 class OIDCAuthentication(BaseAuthentication):
@@ -70,7 +77,7 @@ class OIDCAuthentication(BaseAuthentication):
         settings = Settings.load()
         try:
             jwks_uri, discovered_issuer = self._get_openid_configuration()
-            jwks_client = PyJWKClient(jwks_uri)
+            jwks_client = _get_jwks_client(jwks_uri)
             signing_key = jwks_client.get_signing_key_from_jwt(token)
             options = Options(
                 verify_signature=True,
