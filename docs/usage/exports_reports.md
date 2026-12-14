@@ -1,6 +1,6 @@
 # Exports and reports
 
-Lists of SecObserve can be exported to Excel or CSV files. An export of Observations or License Components can be saved as a report, to run the same export again later and to share it with other users.
+Lists of SecObserve can be exported to Excel or CSV files. An export of Observations, License Components or Crypto Assets can be saved as a report, to run the same export again later and to share it with other users.
 
 Times are in the time zone of the server, see [`TIME_ZONE`](../getting_started/configuration.md#backend).
 
@@ -17,31 +17,33 @@ When showing a Product or a Product Group, there is an `Export` button. It opens
 * `Metrics` exports the metrics of the Product or Product Group, see [Metrics](metrics.md).
 * `CodeCharta metrics` exports metrics for [CodeCharta](../integrations/codecharta.md). It is only shown for Products.
 * `All licenses` exports all License Components, when [license management](license_management.md) is used. When the *Licenses / Components* tab is open, `Current selection / Save as report` saves the export of the License Components of the list as a [report](#reports).
+* `All crypto assets` exports all [Crypto Assets](crypto_assets.md) of the Product. When the *Crypto Assets* tab is open, `Current selection / Save as report` saves the export of the Crypto Assets of the list as a [report](#reports).
 
 ### Lists in the main menu
 
 * The `Export` menu of the Observations list exports the list with its filters and its sort order to Excel or CSV, shows it in a pivot table or saves it as a [report](#reports).
 * The `Export` menu of the Components list exports the list with its filters and its sort order to Excel or CSV.
+* The `Export` menu of the Crypto Assets list exports the list with its filters and its sort order to Excel or CSV or saves it as a [report](#reports).
 
 ### Columns
 
-The columns of the exports of Observations and License Components are sorted alphabetically by their header. A report can [select the columns](#select-the-columns) and their order.
+The columns of the exports of Observations, License Components and Crypto Assets are sorted alphabetically by their header. A report can [select the columns](#select-the-columns) and their order.
 
 ## Reports
 
-A report is a saved export of the list of Observations or License Components. It keeps the filters and the sort order of the list, the selected columns and the format of the file, either Excel or CSV. Running the report exports the current data with these settings, so the same export doesn't have to be set up again and again.
+A report is a saved export of the list of Observations, License Components or Crypto Assets. It keeps the filters and the sort order of the list, the selected columns and the format of the file, either Excel or CSV. Running the report exports the current data with these settings, so the same export doesn't have to be set up again and again.
 
 ### Create a report
 
 Reports are created from a list, with the filters and the sort order that are set in the list:
 
-* **Observations**: The `Export` menu of the Observations list from the main menu has the entry `Save as report`.
-* **Product or Product Group**: The `Export` menu shows the entry `Current selection / Save as report` when the *Observations* tab or the *Licenses / Components* tab is open.
+* **Observations** and **Crypto Assets**: The `Export` menu of the Observations list and of the Crypto Assets list from the main menu has the entry `Save as report`.
+* **Product or Product Group**: The `Export` menu shows the entry `Current selection / Save as report` when the *Observations* tab, the *Licenses / Components* tab or the *Crypto Assets* tab is open.
 
 The entry opens a form to create the report:
 
 * **Name**: Must be unique among the reports of the user. The name of the downloaded file is derived from it.
-* **Entity**: `Observations` or `License components`, taken from the list.
+* **Entity**: `Observations`, `License components` or `Crypto assets`, taken from the list.
 * **Format**: `Excel` or `CSV`.
 * **Filters** and **Sort order**: Taken from the list, they cannot be changed in the form.
 * **Columns**: The columns of the export and their order, see [below](#select-the-columns).

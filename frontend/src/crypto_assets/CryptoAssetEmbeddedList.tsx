@@ -19,6 +19,8 @@ import { DateField } from "../commons/custom_fields/DateField";
 import { ServiceReferenceInput } from "../commons/custom_fields/ServiceReferenceInput";
 import { has_attribute } from "../commons/functions";
 import { AutocompleteInputMedium } from "../commons/layout/themes";
+import { usePublishFilterValues } from "../core/products/FilterValuesContext";
+import { REPORT_ENTITY_CRYPTO_ASSETS } from "../reports/functions";
 import CryptoAssetBulkDeleteButton from "./CryptoAssetBulkDeleteButton";
 import { IDENTIFIER_CRYPTO_ASSET_EMBEDDED_LIST, setListIdentifier } from "./functions";
 import {
@@ -81,6 +83,8 @@ const CryptoAssetEmbeddedList = ({ product }: CryptoAssetEmbeddedListProps) => {
         disableSyncWithLocation: true,
         storeKey: "crypto_assets.embedded",
     });
+
+    usePublishFilterValues(REPORT_ENTITY_CRYPTO_ASSETS, listContext.filterValues, listContext.sort);
 
     if (listContext.isLoading) {
         return <div>Loading...</div>;

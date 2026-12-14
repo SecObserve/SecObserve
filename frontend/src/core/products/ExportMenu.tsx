@@ -15,10 +15,15 @@ import { useNavigate } from "react-router-dom";
 
 import { fetch_get } from "../../access_control/auth_provider/fetch_instance";
 import { resolveDateFilters } from "../../commons/custom_fields/DateRangeFilter";
-import { feature_license_management, getIconAndFontColor } from "../../commons/functions";
+import { feature_crypto_assets, feature_license_management, getIconAndFontColor } from "../../commons/functions";
 import { getOrderingQuery, httpClient } from "../../commons/ra-data-django-rest-framework";
 import reports from "../../reports";
-import { REPORT_ENTITY_LICENSE_COMPONENTS, REPORT_ENTITY_OBSERVATIONS, saveAsReport } from "../../reports/functions";
+import {
+    REPORT_ENTITY_CRYPTO_ASSETS,
+    REPORT_ENTITY_LICENSE_COMPONENTS,
+    REPORT_ENTITY_OBSERVATIONS,
+    saveAsReport,
+} from "../../reports/functions";
 import { useFilterValues } from "./FilterValuesContext";
 
 interface ExportMenuProps {
@@ -32,6 +37,7 @@ const ExportMenu = (props: ExportMenuProps) => {
     const { entity, filterValues, sort } = useFilterValues();
     const observationsSelected = entity === REPORT_ENTITY_OBSERVATIONS;
     const licensesSelected = entity === REPORT_ENTITY_LICENSE_COMPONENTS;
+    const cryptoAssetsSelected = entity === REPORT_ENTITY_CRYPTO_ASSETS;
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [exporting, setExporting] = useState(false);
     const open = Boolean(anchorEl);
@@ -197,6 +203,22 @@ const ExportMenu = (props: ExportMenuProps) => {
         );
     };
 
+    const exportCryptoAssetsExcel = async () => {
+        exportDataExcel(
+            "/crypto_assets/export_excel/?ordering=name&product=" + props.product.id,
+            observationsFilename("crypto_assets.xlsx"),
+            "Crypto Assets"
+        );
+    };
+
+    const exportCryptoAssetsCsv = async () => {
+        exportDataCsv(
+            "/crypto_assets/export_csv/?ordering=name&product=" + props.product.id,
+            observationsFilename("crypto_assets.csv"),
+            "Crypto Assets"
+        );
+    };
+
     const synchronizeIssues = async () => {
         httpClient(window.__RUNTIME_CONFIG__.API_BASE_URL + "/products/" + props.product.id + "/synchronize_issues/", {
             method: "POST",
@@ -222,6 +244,11 @@ const ExportMenu = (props: ExportMenuProps) => {
                 0
         );
     };
+
+    // Product groups have no crypto assets of their own
+    const showCryptoAssetExport = (): boolean => feature_crypto_assets() && props.product?.has_crypto_assets;
+
+    const dividerBeforeCryptoAssets = showCryptoAssetExport() || props.product?.issue_tracker_active;
 
     return (
         <Fragment>
@@ -335,7 +362,7 @@ const ExportMenu = (props: ExportMenuProps) => {
                 {!props.is_product_group && (
                     <MenuItem
                         onClick={exportCodeChartaMetrics}
-                        divider={showLicenseExport() || props.product?.issue_tracker_active}
+                        divider={showLicenseExport() || dividerBeforeCryptoAssets}
                     >
                         <ListItemIcon>
                             <ViewQuiltIcon sx={{ color: getIconAndFontColor() }} />
@@ -354,7 +381,7 @@ const ExportMenu = (props: ExportMenuProps) => {
                 {showLicenseExport() && (
                     <MenuItem
                         onClick={exportLicenseComponentsCsv}
-                        divider={!licensesSelected && props.product?.issue_tracker_active}
+                        divider={!licensesSelected && dividerBeforeCryptoAssets}
                     >
                         <ListItemIcon>
                             <FontAwesomeIcon icon={faFileCsv} color={getIconAndFontColor()} />
@@ -366,6 +393,39 @@ const ExportMenu = (props: ExportMenuProps) => {
                     <MenuItem
                         onClick={() => {
                             saveAsReport(navigate, REPORT_ENTITY_LICENSE_COMPONENTS, currentViewQuery(true));
+                            handleClose();
+                        }}
+                        divider={dividerBeforeCryptoAssets}
+                    >
+                        <ListItemIcon>
+                            <reports.icon sx={{ color: getIconAndFontColor() }} />
+                        </ListItemIcon>
+                        Current selection / Save as report
+                    </MenuItem>
+                )}
+                {showCryptoAssetExport() && (
+                    <MenuItem onClick={exportCryptoAssetsExcel}>
+                        <ListItemIcon>
+                            <FontAwesomeIcon icon={faFileExcel} color={getIconAndFontColor()} />
+                        </ListItemIcon>
+                        All crypto assets / Excel
+                    </MenuItem>
+                )}
+                {showCryptoAssetExport() && (
+                    <MenuItem
+                        onClick={exportCryptoAssetsCsv}
+                        divider={!cryptoAssetsSelected && props.product?.issue_tracker_active}
+                    >
+                        <ListItemIcon>
+                            <FontAwesomeIcon icon={faFileCsv} color={getIconAndFontColor()} />
+                        </ListItemIcon>
+                        All crypto assets / CSV
+                    </MenuItem>
+                )}
+                {cryptoAssetsSelected && (
+                    <MenuItem
+                        onClick={() => {
+                            saveAsReport(navigate, REPORT_ENTITY_CRYPTO_ASSETS, currentViewQuery(true));
                             handleClose();
                         }}
                         divider={props.product?.issue_tracker_active}

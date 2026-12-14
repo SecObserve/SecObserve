@@ -1,9 +1,14 @@
 from django.db.models import Prefetch, QuerySet
+from django.http import FileResponse
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
+from rest_framework.decorators import action
 from rest_framework.mixins import ListModelMixin, RetrieveModelMixin
+from rest_framework.request import Request
 from rest_framework.serializers import BaseSerializer
 from rest_framework.viewsets import GenericViewSet
 
+from application.commons.services.export import excel_response
 from application.crypto_assets.api.filters import CryptoAssetFilter
 from application.crypto_assets.api.serializers import (
     CryptoAssetListSerializer,
@@ -11,6 +16,10 @@ from application.crypto_assets.api.serializers import (
 )
 from application.crypto_assets.models import Crypto_Asset
 from application.crypto_assets.queries.crypto_asset import get_crypto_assets
+from application.crypto_assets.services.export_crypto_assets import (
+    export_crypto_assets_csv,
+    export_crypto_assets_excel,
+)
 
 
 class CryptoAssetViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
@@ -30,3 +39,15 @@ class CryptoAssetViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
             .select_related("product__product_group", "branch", "origin_service")
             .prefetch_related(Prefetch("used_by", queryset=Crypto_Asset.objects.only("id", "name")))
         )
+
+    @extend_schema(methods=["GET"], responses={200: None})
+    @action(detail=False, methods=["get"])
+    def export_excel(self, request: Request) -> FileResponse:
+        crypto_assets = self.filter_queryset(get_crypto_assets())
+        return excel_response(export_crypto_assets_excel(crypto_assets), "crypto_assets.xlsx")
+
+    @extend_schema(methods=["GET"], responses={200: None})
+    @action(detail=False, methods=["get"])
+    def export_csv(self, request: Request) -> FileResponse:
+        crypto_assets = self.filter_queryset(get_crypto_assets())
+        return export_crypto_assets_csv(crypto_assets)
