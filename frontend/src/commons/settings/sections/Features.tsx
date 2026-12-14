@@ -128,8 +128,12 @@ export const FeaturesInputs = () => (
         </Grid>
         <Grid container spacing={2} sx={{ width: "100%" }}>
             <Grid size={4}>
-                <Stack spacing={2}>
-                    <BooleanInput source="feature_automatic_osv_scanning" label="Enable automatic OSV scanning" />
+                <Stack spacing={2} sx={{ marginBottom: 3 }}>
+                    <BooleanInput
+                        source="feature_automatic_osv_scanning"
+                        label="Enable automatic OSV scanning"
+                        helperText={false}
+                    />
                     <BooleanInput
                         source="feature_automatic_osv_delta_scanning"
                         label="Enable automatic OSV delta scanning"
