@@ -120,11 +120,21 @@ def get_changed_product_ids(record_paths: list[str], index: ComponentIndex) -> s
         with ThreadPoolExecutor(max_workers=OSV_RECORD_WORKERS) as executor:
             # Matched in the worker, so that only the small results wait for a slow download before them
             for record_product_ids in executor.map(
-                lambda path: _get_affected_product_ids(_read_record(session, path), index), record_paths
+                lambda path: _get_record_product_ids(session, path, index), record_paths
             ):
                 product_ids |= record_product_ids
 
     return product_ids
+
+
+def _get_record_product_ids(session: requests.Session, path: str, index: ComponentIndex) -> set[int]:
+    record = _read_record(session, path)
+    try:
+        return _get_affected_product_ids(record, index)
+    except (AttributeError, TypeError) as e:
+        # A record with an unexpected structure, the nightly scan covers it
+        logger.warning("OSV delta scanning - %s: skipped, %s", path, e)
+        return set()
 
 
 def _read_record(session: requests.Session, path: str) -> dict:
@@ -156,7 +166,7 @@ def _get_affected_product_ids(record: dict, index: ComponentIndex) -> set[int]:
     product_ids: set[int] = set()
 
     for affected in record.get("affected") or []:
-        package = (affected.get("package") if isinstance(affected, dict) else None) or {}
+        package = affected.get("package") or {}
         ecosystem = package.get("ecosystem", "")
         package_name = package.get("name", "")
         if not ecosystem or not package_name:

@@ -96,6 +96,16 @@ class TestOsvDeltaScan(BaseTestCase):
         self.assertEqual({"Debian:12": {debian_12.pk}, "Debian:11": {debian_11.pk}}, index["openssl"])
         self.assertEqual({"PyPI": {debian_12.pk, debian_11.pk, other.pk}}, index["django"])
 
+    def test_get_component_index_resolves_shared_purl_per_branch(self):
+        product = Product.objects.create(name="p", osv_enabled=True, automatic_osv_scanning_enabled=True)
+        branch = Branch.objects.create(
+            name="main", product=product, osv_linux_distribution="Debian", osv_linux_release="12"
+        )
+        self._create_component(product, "pkg:deb/debian/openssl@3.0.15")
+        self._create_component(product, "pkg:deb/debian/openssl@3.0.15", branch)
+
+        self.assertEqual({"Debian:12": {product.pk}}, get_component_index()["openssl"])
+
     @patch("application.import_observations.services.osv_delta_scan.requests.get")
     def test_read_changed_records(self, mock_get):
         now = timezone.now()
@@ -181,6 +191,17 @@ class TestOsvDeltaScan(BaseTestCase):
         not_an_object._content = b"null"
         mock_session.return_value.__enter__.return_value.get.side_effect = _get_records(
             {"PyPI/GHSA-1": not_an_object, "PyPI/GHSA-2": _response(200, _affected("PyPI", "django"))}
+        )
+
+        self.assertEqual({2}, get_changed_product_ids(["PyPI/GHSA-1", "PyPI/GHSA-2"], {"django": {"PyPI": {2}}}))
+
+    @patch("application.import_observations.services.osv_delta_scan.create_osv_session")
+    def test_get_changed_product_ids_skips_record_with_unexpected_structure(self, mock_session):
+        mock_session.return_value.__enter__.return_value.get.side_effect = _get_records(
+            {
+                "PyPI/GHSA-1": _response(200, {"affected": [{"package": ["PyPI", "django"]}, 1]}),
+                "PyPI/GHSA-2": _response(200, _affected("PyPI", "django")),
+            }
         )
 
         self.assertEqual({2}, get_changed_product_ids(["PyPI/GHSA-1", "PyPI/GHSA-2"], {"django": {"PyPI": {2}}}))
