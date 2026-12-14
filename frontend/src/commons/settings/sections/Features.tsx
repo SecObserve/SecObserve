@@ -71,6 +71,11 @@ export const FeaturesInputs = () => (
                     />
                     <BooleanInput source="feature_license_management" label="Enable license management" />
                     <BooleanInput source="feature_automatic_osv_scanning" label="Enable automatic OSV scanning" />
+                    <BooleanInput
+                        source="feature_automatic_osv_delta_scanning"
+                        label="Enable automatic OSV delta scanning"
+                        helperText="Scan products with changed OSV vulnerabilities every hour"
+                    />
                 </Stack>
             </Grid>
             <Grid size={3}>
@@ -324,6 +329,9 @@ export const FeaturesFields = () => {
                         </Labeled>
                         <Labeled label="Enable automatic OSV scanning">
                             <BooleanField source="feature_automatic_osv_scanning" />
+                        </Labeled>
+                        <Labeled label="Enable automatic OSV delta scanning">
+                            <BooleanField source="feature_automatic_osv_delta_scanning" />
                         </Labeled>
                     </Stack>
                 </Grid>

@@ -9,11 +9,15 @@ from huey.contrib.djhuey import HUEY
 
 from application.background_tasks.models import Periodic_Task
 from application.background_tasks.periodic_tasks.import_observations_tasks import (
+    OSV_DELTA_SCAN_KEY,
+    OSV_DELTA_SCAN_TASK_NAME,
+    OSV_IMPORT_TASK_NAME,
     OSV_SCAN_RUN_KEY,
     OSV_SCAN_TASK_NAME,
     OSVScanRun,
     flush_lost_osv_scan_run,
     task_api_import,
+    task_osv_delta_scan,
     task_osv_scan_product,
     task_osv_scan_summary,
 )
@@ -779,3 +783,144 @@ class TestFlushLostOSVScanRun(BaseTestCase):
         self.assertFalse(result)
         self.assertFalse(Periodic_Task.objects.filter(task=OSV_SCAN_TASK_NAME).exists())
         mock_send_task_exception_notification.assert_not_called()
+
+
+TASKS = "application.background_tasks.periodic_tasks.import_observations_tasks"
+
+
+class TestTaskOSVDeltaScan(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        HUEY.delete(OSV_DELTA_SCAN_KEY)
+        HUEY.delete(OSV_SCAN_RUN_KEY)
+        self.addCleanup(HUEY.delete, OSV_DELTA_SCAN_KEY)
+        self.addCleanup(HUEY.delete, OSV_SCAN_RUN_KEY)
+
+        self.delta_product_1 = _create_product("delta_1", vulnerablecode=False)
+        self.delta_product_2 = _create_product("delta_2", vulnerablecode=False)
+        self.now = timezone.now()
+        self.t0 = self.now - timedelta(hours=2)
+        self.t1 = self.now - timedelta(minutes=10)
+
+        self.settings = Settings(feature_automatic_osv_scanning=True, feature_automatic_osv_delta_scanning=True)
+        self.mock_settings_load = patch(f"{TASKS}.Settings.load", return_value=self.settings).start()
+        self.mock_index = patch(f"{TASKS}.get_component_index", return_value={"django": {"PyPI": {1}}}).start()
+        self.mock_read = patch(
+            f"{TASKS}.read_changed_records", return_value=([("PyPI/GHSA-1", self.t1)], self.t1)
+        ).start()
+        self.mock_match = patch(f"{TASKS}.get_changed_product_ids", return_value={self.delta_product_1.pk}).start()
+        self.mock_scan = patch(f"{TASKS}.OSVScanner.scan_product", return_value=(0, 0, 0)).start()
+        self.mock_handle_task_exception = patch(f"{TASKS}.handle_task_exception").start()
+        patch(f"{TASKS}.timezone.now", return_value=self.now).start()
+        self.addCleanup(patch.stopall)
+
+    def _get_task(self) -> Periodic_Task:
+        return Periodic_Task.objects.filter(task=OSV_DELTA_SCAN_TASK_NAME).latest("start_time")
+
+    def _match_both_products(self) -> None:
+        self.mock_match.return_value = {self.delta_product_1.pk, self.delta_product_2.pk}
+
+    def test_osv_delta_scan_scans_matched_products_and_moves_watermark(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
+
+        task_osv_delta_scan()
+
+        self.mock_read.assert_called_once_with(self.t0 - timedelta(hours=1), {"PyPI"})
+        self.mock_scan.assert_called_once_with(self.delta_product_1, set_branch_last_import=ANY)
+        self.assertEqual(
+            (self.t1, frozenset({("PyPI/GHSA-1", self.t1)})), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)
+        )
+        self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
+        self.assertEqual("Read 1 changed OSV records, scanned 1 products.", self._get_task().message)
+
+    def test_osv_delta_scan_skips_rows_of_previous_run(self):
+        t2 = self.now - timedelta(minutes=1)
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t1, frozenset({("PyPI/GHSA-1", self.t1)})))
+        self.mock_read.return_value = ([("PyPI/GHSA-2", t2), ("PyPI/GHSA-1", self.t1)], t2)
+
+        task_osv_delta_scan()
+
+        self.mock_match.assert_called_once_with(["PyPI/GHSA-2"], ANY)
+
+    def test_osv_delta_scan_first_run_reads_last_day(self):
+        task_osv_delta_scan()
+
+        self.mock_read.assert_called_once_with(self.now - timedelta(days=1, hours=1), ANY)
+
+    def test_osv_delta_scan_clamps_old_watermark_to_last_day(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.now - timedelta(days=5), frozenset()))
+
+        task_osv_delta_scan()
+
+        self.mock_read.assert_called_once_with(self.now - timedelta(days=1, hours=1), ANY)
+
+    def test_osv_delta_scan_disabled_without_delta_flag(self):
+        self.settings.feature_automatic_osv_delta_scanning = False
+
+        task_osv_delta_scan()
+
+        self.mock_read.assert_not_called()
+        self.assertEqual("OSV delta scanning is disabled in settings.", self._get_task().message)
+
+    def test_osv_delta_scan_skipped_while_nightly_run_key_set(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
+        HUEY.put(OSV_SCAN_RUN_KEY, OSVScanRun("run", self.now, 2))
+
+        task_osv_delta_scan()
+
+        self.mock_read.assert_not_called()
+        self.assertEqual((self.t0, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
+
+    def test_osv_delta_scan_skipped_while_nightly_task_running(self):
+        Periodic_Task.objects.create(task=OSV_IMPORT_TASK_NAME, start_time=self.now, status=Status.STATUS_RUNNING)
+
+        task_osv_delta_scan()
+
+        self.mock_read.assert_not_called()
+
+    def test_osv_delta_scan_stops_when_nightly_starts(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
+        self._match_both_products()
+
+        def start_nightly(product, **kwargs):
+            HUEY.put(OSV_SCAN_RUN_KEY, OSVScanRun("run", self.now, 2))
+            return 0, 0, 0
+
+        self.mock_scan.side_effect = start_nightly
+
+        task_osv_delta_scan()
+
+        self.assertEqual(1, self.mock_scan.call_count)
+        self.assertEqual((self.t0, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
+
+    def test_osv_delta_scan_keeps_watermark_when_reading_fails(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
+        self.mock_read.side_effect = requests.HTTPError("500 Server Error")
+
+        task_osv_delta_scan()
+
+        self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
+        self.assertEqual((self.t0, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
+
+    def test_osv_delta_scan_aborts_on_transient_scan_error(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
+        self._match_both_products()
+        self.mock_scan.side_effect = requests.ConnectionError("api.osv.dev unreachable")
+
+        task_osv_delta_scan()
+
+        self.assertEqual(1, self.mock_scan.call_count)
+        self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
+        self.assertEqual((self.t0, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
+
+    def test_osv_delta_scan_continues_after_failed_product(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
+        self._match_both_products()
+        self.mock_scan.side_effect = [Exception("boom"), (0, 0, 0)]
+
+        task_osv_delta_scan()
+
+        self.assertEqual(2, self.mock_scan.call_count)
+        self.mock_handle_task_exception.assert_called_once()
+        self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
+        self.assertEqual(self.t1, HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)[0])

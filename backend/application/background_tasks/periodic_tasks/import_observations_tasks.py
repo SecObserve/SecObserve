@@ -7,7 +7,7 @@ import requests
 from django.conf import settings as django_settings
 from django.db import InterfaceError, OperationalError
 from django.utils import timezone
-from huey import chord
+from huey import chord, crontab
 from huey.api import Task
 from huey.contrib.djhuey import HUEY, db_periodic_task, db_task
 
@@ -33,6 +33,11 @@ from application.import_observations.services.import_observations import (
     ApiImportParameters,
     api_import_observations,
 )
+from application.import_observations.services.osv_delta_scan import (
+    get_changed_product_ids,
+    get_component_index,
+    read_changed_records,
+)
 from application.notifications.services.send_notifications_exception import (
     send_task_exception_notification,
 )
@@ -48,6 +53,14 @@ OSV_SCAN_TASK_NAME = "Scan products with OSV"
 # Key of the run whose summary is still missing, in the key-value store of Huey
 OSV_SCAN_RUN_KEY = "osv_scan_run"
 OSV_SCAN_MAX_LISTED_FAILURES = 20
+OSV_IMPORT_TASK_NAME = "Import observations from API configurations, OSV and VulnerableCode"
+OSV_DELTA_SCAN_TASK_NAME = "Scan products with changed OSV vulnerabilities"
+# Watermark and rows read by the last delta scan, in the key-value store of Huey
+OSV_DELTA_SCAN_KEY = "osv_delta_scan"
+# Rows can enter the change list of the OSV bucket later than their modified timestamp
+OSV_DELTA_SCAN_OVERLAP = timedelta(hours=1)
+# Older changes are covered by the nightly scan
+OSV_DELTA_SCAN_MAX_PERIOD = timedelta(days=1)
 
 
 class OSVScanRun(NamedTuple):
@@ -62,7 +75,7 @@ class OSVScanRun(NamedTuple):
         hour=settings_static.api_import_crontab_hour,
     )
 )
-@so_periodic_task("Import observations from API configurations, OSV and VulnerableCode")
+@so_periodic_task(OSV_IMPORT_TASK_NAME)
 def task_api_import() -> str:
     message, api_imports_failed = _import_api()
     # Before the OSV scans are enqueued, so that both scanners don't import into the same product at the same time
@@ -260,6 +273,61 @@ def task_osv_scan_summary(run_id: str, start_time: datetime, results: list[Any])
         HUEY.delete(OSV_SCAN_RUN_KEY)
 
     release_run_cache(run_id)
+
+
+@db_periodic_task(crontab(minute="30"))
+@so_periodic_task(OSV_DELTA_SCAN_TASK_NAME)
+def task_osv_delta_scan() -> str:
+    settings = Settings.load()
+    if not settings.feature_automatic_osv_scanning or not settings.feature_automatic_osv_delta_scanning:
+        return "OSV delta scanning is disabled in settings."
+    if _is_nightly_osv_scanning_running():
+        return "Skipped, the nightly OSV scanning is in progress."
+
+    now = timezone.now()
+    stored: Optional[tuple[datetime, frozenset[tuple[str, datetime]]]] = HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)
+    watermark = max(stored[0], now - OSV_DELTA_SCAN_MAX_PERIOD) if stored else now - OSV_DELTA_SCAN_MAX_PERIOD
+    previous_rows = stored[1] if stored else frozenset()
+
+    index = get_component_index()
+    directories = {ecosystem.split(":", 1)[0] for ecosystems in index.values() for ecosystem in ecosystems}
+    rows, newest = read_changed_records(watermark - OSV_DELTA_SCAN_OVERLAP, directories)
+    new_rows = [row for row in rows if row not in previous_rows]
+    product_ids = get_changed_product_ids([path for path, _ in new_rows], index)
+
+    scanned = 0
+    failed = 0
+    scanner = OSVScanner()
+    for product in Product.objects.filter(pk__in=product_ids, osv_enabled=True, automatic_osv_scanning_enabled=True):
+        # Two scans of the same product at the same time can create duplicate observations
+        if _is_nightly_osv_scanning_running():
+            return "Stopped, the nightly OSV scanning has started."
+        try:
+            scanner.scan_product(
+                product, set_branch_last_import=settings.branch_housekeeping_automatic_scans_keep_active
+            )
+            scanned += 1
+        except Exception as e:
+            if _is_transient(e):
+                raise
+            failed += 1
+            logger.exception("OSV delta scanning - %s: failed with exception", product)
+            handle_task_exception(e, product=product)
+
+    HUEY.put(OSV_DELTA_SCAN_KEY, (max(newest, watermark) if newest else watermark, frozenset(rows)))
+
+    message = f"Read {len(new_rows)} changed OSV records, scanned {scanned} products."
+    if failed:
+        raise PeriodicTaskError(message + f"\nOSV scanning failed for {failed} products.")
+    return message
+
+
+def _is_nightly_osv_scanning_running() -> bool:
+    # The nightly task imports from the APIs and VulnerableCode before it enqueues the OSV scans
+    return (
+        HUEY.get(OSV_SCAN_RUN_KEY, peek=True) is not None
+        or Periodic_Task.objects.filter(task=OSV_IMPORT_TASK_NAME, status=Status.STATUS_RUNNING).exists()
+    )
 
 
 def _save_osv_scan_run(start_time: datetime, status: str, message: str, finished: bool = True) -> None:
