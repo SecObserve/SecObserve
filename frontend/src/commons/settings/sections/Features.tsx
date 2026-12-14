@@ -130,6 +130,11 @@ export const FeaturesInputs = () => (
             <Grid size={4}>
                 <Stack spacing={2}>
                     <BooleanInput source="feature_automatic_osv_scanning" label="Enable automatic OSV scanning" />
+                    <BooleanInput
+                        source="feature_automatic_osv_delta_scanning"
+                        label="Enable automatic OSV delta scanning"
+                        helperText="Scan products with changed OSV vulnerabilities every hour"
+                    />
                 </Stack>
             </Grid>
         </Grid>
@@ -396,6 +401,9 @@ export const FeaturesFields = () => {
                     <Stack spacing={2}>
                         <Labeled label="Enable automatic OSV scanning">
                             <BooleanField source="feature_automatic_osv_scanning" />
+                        </Labeled>
+                        <Labeled label="Enable automatic OSV delta scanning">
+                            <BooleanField source="feature_automatic_osv_delta_scanning" />
                         </Labeled>
                     </Stack>
                 </Grid>

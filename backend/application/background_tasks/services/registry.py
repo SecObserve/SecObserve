@@ -8,6 +8,9 @@ PERIODIC_TASKS: dict[str, str] = {
     "Import observations from API configurations, OSV and VulnerableCode": (
         "application.background_tasks.periodic_tasks.import_observations_tasks.task_api_import"
     ),
+    "Scan products with changed OSV vulnerabilities": (
+        "application.background_tasks.periodic_tasks.import_observations_tasks.task_osv_delta_scan"
+    ),
     "Import EPSS and cvss-bt": "application.background_tasks.periodic_tasks.epss_tasks.task_import_epss",
     "Import SPDX licenses": "application.background_tasks.periodic_tasks.license_tasks.task_spdx_license_import",
     "Housekeeping": "application.background_tasks.periodic_tasks.core_tasks.task_housekeeping",
