@@ -1,4 +1,4 @@
-import { Grid, Stack } from "@mui/material";
+import { Divider, Grid, Stack, Typography } from "@mui/material";
 import {
     BooleanField,
     BooleanInput,
@@ -33,14 +33,24 @@ export const transformFeatures = (data: any) => {
     data.scancodeio_webhook_base_url ??= "";
 };
 
+const FeatureGroup = ({ label, first = false }: { label: string; first?: boolean }) => (
+    <>
+        {!first && <Divider sx={{ width: "100%", marginTop: 2, marginBottom: 2 }} />}
+        <Typography variant="subtitle1" sx={{ fontWeight: "bold", marginBottom: 2 }}>
+            {label}
+        </Typography>
+    </>
+);
+
 export const FeaturesInputs = () => (
     <>
+        <FeatureGroup label="General" first />
         <Grid container spacing={2} sx={{ width: "100%" }}>
             <Grid size={4}>
                 <Stack spacing={2}>
                     <BooleanInput
                         source="feature_vex"
-                        label="VEX"
+                        label="Enable VEX"
                         helperText="Export and import VEX documents in various formats"
                     />
                 </Stack>
@@ -64,23 +74,32 @@ export const FeaturesInputs = () => (
         <Grid container spacing={2} sx={{ width: "100%" }}>
             <Grid size={4}>
                 <Stack spacing={2}>
-                    <BooleanInput
-                        source="feature_disable_user_login"
-                        label="Disable user login"
-                        helperText="Do not show user and password fields if OIDC login is enabled"
-                    />
                     <BooleanInput source="feature_license_management" label="Enable license management" />
-                    <BooleanInput source="feature_automatic_osv_scanning" label="Enable automatic OSV scanning" />
-                </Stack>
-            </Grid>
-            <Grid size={3}>
-                <Stack spacing={2}>
-                    <BooleanInput source="feature_automatic_api_import" label="Enable automatic API imports" />
-                    <BooleanInput source="feature_general_rules_need_approval" label="General rules need approval" />
+                    <BooleanInput source="feature_crypto_assets" label="Enable crypto assets" />
                     <BooleanInput
                         source="observation_count_from_metrics"
                         label="Calculate observation count from metrics"
                     />
+                </Stack>
+            </Grid>
+            <Grid size={3}>
+                <Stack spacing={2}>
+                    <BooleanInput
+                        source="feature_cross_scanner_deduplication"
+                        label="Enable cross scanner deduplication"
+                    />
+                    <BooleanInput source="feature_show_product_header_chips" label="Show chips in Product header" />
+                    <BooleanInput source="feature_email_invitations" label="Enable email invitations" />
+                </Stack>
+            </Grid>
+        </Grid>
+
+        <FeatureGroup label="Imports and scanning" />
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
+                <Stack spacing={2}>
+                    <BooleanInput source="feature_automatic_api_import" label="Enable automatic API imports" />
+                    <BooleanInput source="feature_automatic_osv_scanning" label="Enable automatic OSV scanning" />
                 </Stack>
             </Grid>
         </Grid>
@@ -138,7 +157,7 @@ export const FeaturesInputs = () => (
                 </Stack>
             </Grid>
             <Grid size={3}>
-                <Stack spacing={2} sx={{ marginBottom: 3 }}>
+                <Stack spacing={2}>
                     <FormDataConsumer>
                         {({ formData }) =>
                             formData.feature_scancodeio_integration && (
@@ -163,6 +182,28 @@ export const FeaturesInputs = () => (
                             )
                         }
                     </FormDataConsumer>
+                </Stack>
+            </Grid>
+        </Grid>
+
+        <FeatureGroup label="Rules and assessments" />
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
+                <Stack spacing={2}>
+                    <BooleanInput source="feature_general_rules_need_approval" label="General rules need approval" />
+                </Stack>
+            </Grid>
+            <Grid size={3}>
+                <Stack spacing={2} sx={{ marginBottom: 3 }}>
+                    <NumberInput
+                        source="risk_acceptance_expiry_days"
+                        label="Risk acceptance expiry (days)"
+                        min={0}
+                        step={1}
+                        validate={validate_0_999999}
+                        helperText="Days before risk acceptance expires, 0 means no expiry"
+                        sx={{ marginBottom: 2 }}
+                    />
                 </Stack>
             </Grid>
         </Grid>
@@ -233,31 +274,8 @@ export const FeaturesInputs = () => (
                 </Stack>
             </Grid>
         </Grid>
-        <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={4}>
-                <Stack spacing={2}>
-                    <BooleanInput
-                        source="feature_cross_scanner_deduplication"
-                        label="Enable cross scanner deduplication"
-                    />
-                    <BooleanInput source="feature_show_product_header_chips" label="Show chips in Product header" />
-                    <BooleanInput source="feature_email_invitations" label="Enable email invitations" />
-                </Stack>
-            </Grid>
-            <Grid size={3}>
-                <Stack spacing={2}>
-                    <NumberInput
-                        source="risk_acceptance_expiry_days"
-                        label="Risk acceptance expiry (days)"
-                        min={0}
-                        step={1}
-                        validate={validate_0_999999}
-                        helperText="Days before risk acceptance expires, 0 means no expiry"
-                        sx={{ marginBottom: 2 }}
-                    />
-                </Stack>
-            </Grid>
-        </Grid>
+
+        <FeatureGroup label="Audit trail" />
         <Grid container spacing={2} sx={{ width: "100%" }}>
             <Grid size={4}>
                 <Stack spacing={2}>
@@ -277,13 +295,6 @@ export const FeaturesInputs = () => (
                 </Stack>
             </Grid>
         </Grid>
-        <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={4}>
-                <Stack spacing={2}>
-                    <BooleanInput source="feature_crypto_assets" label="Enable crypto assets" />
-                </Stack>
-            </Grid>
-        </Grid>
     </>
 );
 
@@ -295,10 +306,11 @@ export const FeaturesFields = () => {
 
     return (
         <>
+            <FeatureGroup label="General" first />
             <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
                 <Grid size={3}>
                     <Stack spacing={2}>
-                        <Labeled label="VEX">
+                        <Labeled label="Enable VEX">
                             <BooleanField source="feature_vex" />
                         </Labeled>
                     </Stack>
@@ -316,27 +328,44 @@ export const FeaturesFields = () => {
             <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
                 <Grid size={3}>
                     <Stack spacing={2}>
-                        <Labeled label="Disable user login">
-                            <BooleanField source="feature_disable_user_login" />
-                        </Labeled>
                         <Labeled label="Enable license management">
                             <BooleanField source="feature_license_management" />
                         </Labeled>
-                        <Labeled label="Enable automatic OSV scanning">
-                            <BooleanField source="feature_automatic_osv_scanning" />
+                        <Labeled label="Enable crypto assets">
+                            <BooleanField source="feature_crypto_assets" />
+                        </Labeled>
+                        <Labeled label="Calculate observation count from metrics">
+                            <BooleanField source="observation_count_from_metrics" />
+                        </Labeled>
+                        <Labeled label="Full text search activated">
+                            <BooleanField source="feature_full_text_search" />
                         </Labeled>
                     </Stack>
                 </Grid>
                 <Grid size={3}>
                     <Stack spacing={2}>
+                        <Labeled label="Enable cross scanner deduplication">
+                            <BooleanField source="feature_cross_scanner_deduplication" />
+                        </Labeled>
+                        <Labeled label="Show chips in Product header">
+                            <BooleanField source="feature_show_product_header_chips" />
+                        </Labeled>
+                        <Labeled label="Enable email invitations">
+                            <BooleanField source="feature_email_invitations" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
+            </Grid>
+
+            <FeatureGroup label="Imports and scanning" />
+            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                <Grid size={3}>
+                    <Stack spacing={2}>
                         <Labeled label="Enable automatic API imports">
                             <BooleanField source="feature_automatic_api_import" />
                         </Labeled>
-                        <Labeled label="General rules need approval">
-                            <BooleanField source="feature_general_rules_need_approval" />
-                        </Labeled>
-                        <Labeled label="Calculate observation count from metrics">
-                            <BooleanField source="observation_count_from_metrics" />
+                        <Labeled label="Enable automatic OSV scanning">
+                            <BooleanField source="feature_automatic_osv_scanning" />
                         </Labeled>
                     </Stack>
                 </Grid>
@@ -402,6 +431,24 @@ export const FeaturesFields = () => {
                     </Stack>
                 </Grid>
             </Grid>
+
+            <FeatureGroup label="Rules and assessments" />
+            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        <Labeled label="General rules need approval">
+                            <BooleanField source="feature_general_rules_need_approval" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        <Labeled label="Risk acceptance expiry (days)">
+                            <NumberField source="risk_acceptance_expiry_days" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
+            </Grid>
             <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
                 <Grid size={3}>
                     <Stack spacing={2}>
@@ -447,31 +494,8 @@ export const FeaturesFields = () => {
                     </Stack>
                 </Grid>
             </Grid>
-            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
-                <Grid size={3}>
-                    <Stack spacing={2}>
-                        <Labeled label="Enable cross scanner deduplication">
-                            <BooleanField source="feature_cross_scanner_deduplication" />
-                        </Labeled>
-                        <Labeled label="Show chips in Product header">
-                            <BooleanField source="feature_show_product_header_chips" />
-                        </Labeled>
-                        <Labeled label="Enable email invitations">
-                            <BooleanField source="feature_email_invitations" />
-                        </Labeled>
-                    </Stack>
-                </Grid>
-                <Grid size={3}>
-                    <Stack spacing={2}>
-                        <Labeled label="Risk acceptance expiry (days)">
-                            <NumberField source="risk_acceptance_expiry_days" />
-                        </Labeled>
-                        <Labeled label="Full text search activated">
-                            <BooleanField source="feature_full_text_search" />
-                        </Labeled>
-                    </Stack>
-                </Grid>
-            </Grid>
+
+            <FeatureGroup label="Audit trail" />
             <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
                 <Grid size={3}>
                     <Stack spacing={2}>
@@ -484,15 +508,6 @@ export const FeaturesFields = () => {
                     <Stack spacing={2}>
                         <Labeled label="Audit trail retention (months)">
                             <NumberField source="audit_trail_retention_months" />
-                        </Labeled>
-                    </Stack>
-                </Grid>
-            </Grid>
-            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
-                <Grid size={3}>
-                    <Stack spacing={2}>
-                        <Labeled label="Enable crypto assets">
-                            <BooleanField source="feature_crypto_assets" />
                         </Labeled>
                     </Stack>
                 </Grid>
