@@ -1004,6 +1004,17 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         self.assertEqual(frozenset(), self._state()[2])
         self.assertIsNone(HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
 
+    def test_osv_delta_scan_stops_when_two_pending_products_fail_again(self):
+        self._put_state(self.t0, pending=frozenset({self.delta_product_1.pk, self.delta_product_2.pk}))
+        self.mock_match.return_value = set()
+        self.mock_scan.side_effect = requests.ConnectionError("api.osv.dev unreachable")
+
+        task_osv_delta_scan()
+
+        self.assertEqual(2, self.mock_scan.call_count)
+        self.assertEqual(frozenset({self.delta_product_2.pk}), self._state()[2])
+        self.assertEqual((self.now, False), HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
+
     def test_osv_delta_scan_does_not_keep_failed_product(self):
         self._match_both_products()
         self.mock_scan.side_effect = [Exception("boom"), requests.ConnectionError("api.osv.dev unreachable")]

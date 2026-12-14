@@ -427,9 +427,10 @@ def _scan_products(
                 remaining.discard(product.pk)
                 logger.exception("OSV delta scanning - %s: failed with exception", product)
                 handle_task_exception(e, product=product)
-            elif product.pk in pending:
+            elif product.pk in pending and not previous_transient:
                 # Failed again, the nightly scan covers it and reports errors that persist
                 remaining.discard(product.pk)
+                previous_transient = True
                 logger.warning("OSV delta scanning - %s: left to the nightly scan, %s", product, e)
             elif not scanned or previous_transient:
                 # Nothing has worked since the last transient error, OSV or the database may not be available
