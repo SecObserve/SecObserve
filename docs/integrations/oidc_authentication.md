@@ -77,7 +77,7 @@ If the issuer doesn't match, the backend rejects the token with the message `Inv
 
 ## Customize the login dialog
 
-If users should only be able to sign in with OpenID Connect, the login dialog can be customized to hide user and password fields. This can be done by setting the `Disable user login` option in the `Settings` dialog:
+If users should only be able to sign in with OpenID Connect, the login dialog can be customized to hide user and password fields. This can be done by setting the `Disable user login` option in the `Authentication` section of the [Settings](../getting_started/configuration.md#administration-in-secobserve):
 
 ![Disable user login](../assets/images/screenshot_settings_disable_user_login.png)
 
