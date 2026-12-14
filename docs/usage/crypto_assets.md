@@ -41,3 +41,5 @@ The details of an asset show two lists:
 
 * **Uses:** The assets this asset references, e.g. the algorithm of a key.
 * **Used by:** The assets that reference this asset, e.g. all keys and certificates using a weak algorithm.
+
+Crypto Assets can be exported to Excel or CSV and saved as reports, see [Exports and reports](exports_reports.md).
