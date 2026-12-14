@@ -41,22 +41,45 @@ def get_component_index() -> ComponentIndex:
 
     parser = OSVParser()
     index: ComponentIndex = {}
+    # Most purls are used by many products, each one is resolved once per OSV Linux distribution
+    resolved: dict[tuple[str, ...], Optional[tuple[str, str]]] = {}
     components = (
         License_Component.objects.filter(product__in=list(products))
         .exclude(component_purl="")
         .values_list("product_id", "branch_id", "component_purl")
     )
     for product_id, branch_id, purl in components.iterator():
-        try:
-            parsed_purl = PackageURL.from_string(purl)
-        except ValueError:
-            continue
-        ecosystem = parser.get_osv_ecosystem(parsed_purl, products[product_id], branches.get(branch_id))
-        if ecosystem:
-            package_name = _normalize_package_name(ecosystem, parser.get_package_name(parsed_purl))
+        product = products[product_id]
+        branch = branches.get(branch_id)
+        key = (
+            purl,
+            product.osv_linux_distribution,
+            product.osv_linux_release,
+            branch.osv_linux_distribution if branch else "",
+            branch.osv_linux_release if branch else "",
+        )
+        if key not in resolved:
+            resolved[key] = _resolve_component(parser, purl, product, branch)
+        package = resolved[key]
+        if package:
+            ecosystem, package_name = package
             index.setdefault(package_name, {}).setdefault(ecosystem, set()).add(product_id)
 
     return index
+
+
+def _resolve_component(
+    parser: OSVParser, purl: str, product: Product, branch: Optional[Branch]
+) -> Optional[tuple[str, str]]:
+    """Returns the OSV ecosystem and the normalized package name, None if the component can't be matched."""
+    try:
+        parsed_purl = PackageURL.from_string(purl)
+    except ValueError:
+        return None
+    ecosystem = parser.get_osv_ecosystem(parsed_purl, product, branch)
+    if not ecosystem:
+        return None
+    return ecosystem, _normalize_package_name(ecosystem, parser.get_package_name(parsed_purl))
 
 
 def read_changed_records(

@@ -71,6 +71,31 @@ class TestOsvDeltaScan(BaseTestCase):
             get_component_index(),
         )
 
+    def test_get_component_index_resolves_shared_purl_per_distribution(self):
+        debian_12 = Product.objects.create(
+            name="d12",
+            osv_enabled=True,
+            automatic_osv_scanning_enabled=True,
+            osv_linux_distribution="Debian",
+            osv_linux_release="12",
+        )
+        debian_11 = Product.objects.create(
+            name="d11",
+            osv_enabled=True,
+            automatic_osv_scanning_enabled=True,
+            osv_linux_distribution="Debian",
+            osv_linux_release="11",
+        )
+        other = Product.objects.create(name="other", osv_enabled=True, automatic_osv_scanning_enabled=True)
+        for product in (debian_12, debian_11, other):
+            self._create_component(product, "pkg:deb/debian/openssl@3.0.15")
+            self._create_component(product, "pkg:pypi/django@5.1.2")
+
+        index = get_component_index()
+
+        self.assertEqual({"Debian:12": {debian_12.pk}, "Debian:11": {debian_11.pk}}, index["openssl"])
+        self.assertEqual({"PyPI": {debian_12.pk, debian_11.pk, other.pk}}, index["django"])
+
     @patch("application.import_observations.services.osv_delta_scan.requests.get")
     def test_read_changed_records(self, mock_get):
         now = timezone.now()
