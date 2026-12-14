@@ -10,6 +10,7 @@ from huey.contrib.djhuey import HUEY
 from application.background_tasks.models import Periodic_Task
 from application.background_tasks.periodic_tasks.import_observations_tasks import (
     OSV_DELTA_SCAN_KEY,
+    OSV_DELTA_SCAN_OUTAGE_KEY,
     OSV_DELTA_SCAN_TASK_NAME,
     OSV_IMPORT_TASK_NAME,
     OSV_SCAN_RUN_KEY,
@@ -792,8 +793,10 @@ class TestTaskOSVDeltaScan(BaseTestCase):
     def setUp(self):
         super().setUp()
         HUEY.delete(OSV_DELTA_SCAN_KEY)
+        HUEY.delete(OSV_DELTA_SCAN_OUTAGE_KEY)
         HUEY.delete(OSV_SCAN_RUN_KEY)
         self.addCleanup(HUEY.delete, OSV_DELTA_SCAN_KEY)
+        self.addCleanup(HUEY.delete, OSV_DELTA_SCAN_OUTAGE_KEY)
         self.addCleanup(HUEY.delete, OSV_SCAN_RUN_KEY)
 
         self.delta_product_1 = _create_product("delta_1", vulnerablecode=False)
@@ -815,7 +818,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         self.addCleanup(patch.stopall)
 
     def _get_task(self) -> Periodic_Task:
-        return Periodic_Task.objects.filter(task=OSV_DELTA_SCAN_TASK_NAME).latest("start_time")
+        return Periodic_Task.objects.filter(task=OSV_DELTA_SCAN_TASK_NAME).latest("start_time", "id")
 
     def _match_both_products(self) -> None:
         self.mock_match.return_value = {self.delta_product_1.pk, self.delta_product_2.pk}
@@ -948,15 +951,43 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         self.assertTrue(self._get_task().message.startswith("Skipped after a transient error"))
         self.assertEqual((self.t0, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
 
-    def test_osv_delta_scan_fails_when_outage_lasts_long(self):
-        old_watermark = self.now - timedelta(hours=7)
-        HUEY.put(OSV_DELTA_SCAN_KEY, (old_watermark, frozenset()))
+    def test_osv_delta_scan_starts_outage_on_first_transient_error(self):
+        self.mock_read.side_effect = requests.ConnectionError("storage.googleapis.com unreachable")
+
+        task_osv_delta_scan()
+
+        self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
+        self.assertEqual((self.now, False), HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
+
+    def test_osv_delta_scan_ignores_old_watermark_for_outage(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.now - timedelta(hours=7), frozenset()))
+        self.mock_read.side_effect = requests.ConnectionError("storage.googleapis.com unreachable")
+
+        task_osv_delta_scan()
+
+        self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
+
+    def test_osv_delta_scan_notifies_long_outage_once(self):
+        outage_start = self.now - timedelta(hours=7)
+        HUEY.put(OSV_DELTA_SCAN_OUTAGE_KEY, (outage_start, False))
         self.mock_read.side_effect = requests.ConnectionError("storage.googleapis.com unreachable")
 
         task_osv_delta_scan()
 
         self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
-        self.assertEqual((old_watermark, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
+        self.assertIn("storage.googleapis.com and api.osv.dev", self._get_task().message)
+        self.assertEqual((outage_start, True), HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
+
+        task_osv_delta_scan()
+
+        self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
+
+    def test_osv_delta_scan_ends_outage_after_successful_run(self):
+        HUEY.put(OSV_DELTA_SCAN_OUTAGE_KEY, (self.now - timedelta(hours=7), True))
+
+        task_osv_delta_scan()
+
+        self.assertIsNone(HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
 
     def test_osv_delta_scan_leaves_too_many_records_to_nightly(self):
         HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))

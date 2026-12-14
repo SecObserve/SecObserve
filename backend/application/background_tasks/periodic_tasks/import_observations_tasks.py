@@ -67,6 +67,8 @@ OSV_DELTA_SCAN_MAX_STORED_ROWS = 500
 # More changes, e.g. a bulk rewrite of an ecosystem, are left to the nightly scan
 OSV_DELTA_SCAN_MAX_RECORDS = 5000
 OSV_DELTA_SCAN_MAX_PRODUCTS = 100
+# Start of transient errors and whether they have been notified, an outage is notified once
+OSV_DELTA_SCAN_OUTAGE_KEY = "osv_delta_scan_outage"
 OSV_DELTA_SCAN_MAX_SILENT_OUTAGE = timedelta(hours=6)
 
 
@@ -311,9 +313,8 @@ def task_osv_delta_scan() -> str:
         else:
             message, failed = _scan_changed_products(new_rows, index, settings)
     except Exception as e:
-        # The next run reads the same changes again, only a longer outage is notified
-        if _is_transient(e) and now - watermark < OSV_DELTA_SCAN_MAX_SILENT_OUTAGE:
-            return f"Skipped after a transient error: {e}"
+        if _is_transient(e):
+            return _handle_transient_error(e, now)
         raise
     if message is None:
         return "Stopped, the nightly OSV scanning has started."
@@ -326,10 +327,27 @@ def task_osv_delta_scan() -> str:
         # These rows are matched once more by the next run instead
         stored_rows = frozenset()
     HUEY.put(OSV_DELTA_SCAN_KEY, (new_watermark, stored_rows))
+    HUEY.delete(OSV_DELTA_SCAN_OUTAGE_KEY)
 
     if failed:
         raise PeriodicTaskError(message + f"\nOSV scanning failed for {failed} products.")
     return message
+
+
+def _handle_transient_error(e: Exception, now: datetime) -> str:
+    """The next run reads the same changes again. Only an outage that lasts is notified, once, because the
+    administrators can only act on a blocked access, the nightly scan covers all products anyway."""
+    outage_start, notified = HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True) or (now, False)
+    if not notified and now - outage_start >= OSV_DELTA_SCAN_MAX_SILENT_OUTAGE:
+        HUEY.put(OSV_DELTA_SCAN_OUTAGE_KEY, (outage_start, True))
+        raise PeriodicTaskError(
+            f"OSV delta scanning has failed with transient errors since {outage_start:%Y-%m-%d %H:%M} UTC, "
+            f"the last one is: {e}\nCheck that SecObserve can reach storage.googleapis.com and api.osv.dev. "
+            "The nightly scan still covers all products, there is no further notification for this outage."
+        ) from e
+
+    HUEY.put(OSV_DELTA_SCAN_OUTAGE_KEY, (outage_start, notified))
+    return f"Skipped after a transient error: {e}"
 
 
 def _scan_changed_products(
