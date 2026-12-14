@@ -84,6 +84,7 @@ class TestPeriodicTaskRun(BaseTestCase):
             "Import EPSS and cvss-bt",
             "Import SPDX licenses",
             "Import observations from API configurations, OSV and VulnerableCode",
+            "Scan products with changed OSV vulnerabilities",
         ]
         self.assertEqual(expected_tasks, response.data["tasks"])
 

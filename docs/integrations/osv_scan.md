@@ -104,3 +104,21 @@ A scan that fails with a transient error, like an outage of `api.osv.dev` or a l
 When all scans of a run have finished, the entry `Scan products with OSV` in the `Background tasks` administration shows the result, e.g. `Scanned 998 of 1000 products, 2 failed.`, and one [exception notification](./notifications.md#notifications-for-exceptions) lists the products whose last attempt has failed. If scans were lost because the background process stopped, the next run adds an entry that the previous run did not finish and sends an exception notification.
 
 As long as the scans of a run are not finished, at most 20 hours, a manually started import doesn't enqueue the products again, so that no product is scanned twice at the same time.
+
+#### Delta scanning
+
+When `Enable automatic OSV delta scanning` is turned on in the `Features` section of the [Settings](../getting_started/configuration.md#administration-in-secobserve), SecObserve reads every hour which OSV records have changed since its last run, from `https://storage.googleapis.com/osv-vulnerabilities`, and scans only the products with a component named in them, like a manual OSV scan. The nightly scan of all products stays as it is.
+
+Delta scanning needs automatic OSV scanning to be enabled as well, and it pauses while the nightly scanning runs. Linux packages are matched only with a configured OSV Linux distribution or a `distro` qualifier in their purl, the same as for the OSV scan itself. The result of every run is shown in the entry `Scan products with changed OSV vulnerabilities` in the `Background tasks` administration.
+
+Some cases are left to the nightly scan, which covers all products anyway:
+
+* A run with more than 5,000 changed records, e.g. when OSV rewrites a whole ecosystem, or with more than 100 affected products.
+* Changes older than a day.
+* A record that cannot be read, e.g. because it has been removed or isn't valid.
+
+After a transient error, e.g. when OSV or the database is temporarily not available, the run is skipped. The next run reads the same changes again, or, if the error happened while scanning, scans the products that were not scanned yet. When these errors have lasted for 6 hours, one exception notification is sent for the whole outage, because a blocked access to `storage.googleapis.com` or `api.osv.dev` would stop delta scanning altogether.
+
+A product that fails with a transient error while others are scanned is scanned again by the next run, after the products with new changes. If it fails again, it is left to the nightly scan, which reports errors that persist.
+
+The check for the nightly scanning runs before every product, so the nightly scan of the product being scanned at that moment can still run at the same time.

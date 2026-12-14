@@ -236,6 +236,9 @@ class Settings(Model, DirtyFieldsMixin):
         help_text="Hour crontab expression for importing licenses (UTC)",
     )
     feature_automatic_osv_scanning = BooleanField(default=True, help_text="Enable automatic OSV scanning")
+    feature_automatic_osv_delta_scanning = BooleanField(
+        default=False, help_text="Enable hourly OSV scanning of products with changed vulnerabilities"
+    )
     feature_automatic_vulnerablecode_scanning = BooleanField(
         default=False, help_text="Enable automatic VulnerableCode scanning"
     )
