@@ -34,6 +34,7 @@ from application.import_observations.services.import_observations import (
     api_import_observations,
 )
 from application.import_observations.services.osv_delta_scan import (
+    ComponentIndex,
     get_changed_product_ids,
     get_component_index,
     read_changed_records,
@@ -63,6 +64,9 @@ OSV_DELTA_SCAN_OVERLAP = timedelta(hours=1)
 OSV_DELTA_SCAN_MAX_PERIOD = timedelta(days=1)
 # A value of the key-value store is a BLOB of 64 KB on MySQL, a row takes about 55 bytes
 OSV_DELTA_SCAN_MAX_STORED_ROWS = 500
+# More changes, e.g. a bulk rewrite of an ecosystem, are left to the nightly scan
+OSV_DELTA_SCAN_MAX_RECORDS = 5000
+OSV_DELTA_SCAN_MAX_PRODUCTS = 100
 
 
 class OSVScanRun(NamedTuple):
@@ -290,20 +294,63 @@ def task_osv_delta_scan() -> str:
     stored: Optional[tuple[datetime, frozenset[tuple[str, datetime]]]] = HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)
     watermark = max(stored[0], now - OSV_DELTA_SCAN_MAX_PERIOD) if stored else now - OSV_DELTA_SCAN_MAX_PERIOD
     previous_rows = stored[1] if stored else frozenset()
+    message: Optional[str]
+    failed = 0
 
-    index = get_component_index()
-    directories = {ecosystem.split(":", 1)[0] for ecosystems in index.values() for ecosystem in ecosystems}
-    rows, newest = read_changed_records(watermark - OSV_DELTA_SCAN_OVERLAP, directories)
-    new_rows = [row for row in rows if row not in previous_rows]
+    try:
+        index = get_component_index()
+        directories = {ecosystem.split(":", 1)[0] for ecosystems in index.values() for ecosystem in ecosystems}
+        rows, newest = read_changed_records(watermark - OSV_DELTA_SCAN_OVERLAP, directories)
+        new_rows = [row for row in rows if row not in previous_rows]
+        if len(new_rows) > OSV_DELTA_SCAN_MAX_RECORDS:
+            message = (
+                f"Left {len(new_rows)} changed OSV records to the nightly scan, "
+                f"more than {OSV_DELTA_SCAN_MAX_RECORDS} records."
+            )
+        else:
+            message, failed = _scan_changed_products(new_rows, index, settings)
+    except Exception as e:
+        # The next run reads the same changes again, the nightly scan doesn't notify about a transient error either
+        if _is_transient(e):
+            return f"Skipped, OSV is not available: {e}"
+        raise
+    if message is None:
+        return "Stopped, the nightly OSV scanning has started."
+
+    # A row from the future would stop the reading of all rows before it
+    new_watermark = max(min(newest, now), watermark) if newest else watermark
+    # Older rows are not read again
+    stored_rows = frozenset(row for row in rows if row[1] >= new_watermark - OSV_DELTA_SCAN_OVERLAP)
+    if len(stored_rows) > OSV_DELTA_SCAN_MAX_STORED_ROWS:
+        # These rows are matched once more by the next run instead
+        stored_rows = frozenset()
+    HUEY.put(OSV_DELTA_SCAN_KEY, (new_watermark, stored_rows))
+
+    if failed:
+        raise PeriodicTaskError(message + f"\nOSV scanning failed for {failed} products.")
+    return message
+
+
+def _scan_changed_products(
+    new_rows: list[tuple[str, datetime]], index: ComponentIndex, settings: Settings
+) -> tuple[Optional[str], int]:
+    """Returns the message, None when the nightly scanning has started, and the number of failed products."""
     product_ids = get_changed_product_ids([path for path, _ in new_rows], index)
+    products = Product.objects.filter(pk__in=product_ids, osv_enabled=True, automatic_osv_scanning_enabled=True)
+    if len(products) > OSV_DELTA_SCAN_MAX_PRODUCTS:
+        return (
+            f"Left {len(products)} products with changed OSV records to the nightly scan, "
+            f"more than {OSV_DELTA_SCAN_MAX_PRODUCTS} products.",
+            0,
+        )
 
     scanned = 0
     failed = 0
     scanner = OSVScanner()
-    for product in Product.objects.filter(pk__in=product_ids, osv_enabled=True, automatic_osv_scanning_enabled=True):
-        # Two scans of the same product at the same time can create duplicate observations
+    for product in products:
+        # Narrows the overlap with the nightly scans, a nightly scan of the current product can still run in parallel
         if _is_nightly_osv_scanning_running():
-            return "Stopped, the nightly OSV scanning has started."
+            return None, 0
         try:
             scanner.scan_product(
                 product, set_branch_last_import=settings.branch_housekeeping_automatic_scans_keep_active
@@ -316,19 +363,7 @@ def task_osv_delta_scan() -> str:
             logger.exception("OSV delta scanning - %s: failed with exception", product)
             handle_task_exception(e, product=product)
 
-    # A row from the future would stop the reading of all rows before it
-    new_watermark = max(min(newest, now), watermark) if newest else watermark
-    # Older rows are not read again
-    stored_rows = frozenset(row for row in rows if row[1] >= new_watermark - OSV_DELTA_SCAN_OVERLAP)
-    if len(stored_rows) > OSV_DELTA_SCAN_MAX_STORED_ROWS:
-        # These rows are matched once more by the next run instead
-        stored_rows = frozenset()
-    HUEY.put(OSV_DELTA_SCAN_KEY, (new_watermark, stored_rows))
-
-    message = f"Read {len(new_rows)} changed OSV records, scanned {scanned} products."
-    if failed:
-        raise PeriodicTaskError(message + f"\nOSV scanning failed for {failed} products.")
-    return message
+    return f"Read {len(new_rows)} changed OSV records, scanned {scanned} products.", failed
 
 
 def _is_nightly_osv_scanning_running() -> bool:

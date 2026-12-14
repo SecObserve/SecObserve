@@ -927,6 +927,16 @@ Recommended alternatives:
                 self.assertEqual(expected, parser.get_osv_ecosystem(PackageURL.from_string(purl), product, branch))
 
 
+    def test_get_affected_ecosystems_uses_get_osv_ecosystem(self):
+        product = Product(osv_linux_distribution="Debian", osv_linux_release="12")
+        vulnerability = {"affected": [{"package": {"ecosystem": "Debian:12", "name": "openssl"}}]}
+
+        affected = OSVParser()._get_affected_ecosystems(
+            PackageURL.from_string("pkg:generic/openssl@3.0.15"), vulnerability, product, None
+        )
+
+        self.assertEqual([], affected)
+
 class TestOSVParserCache(BaseTestCase):
     def test_osv_cache_is_read_once_per_scan(self):
         call_command(

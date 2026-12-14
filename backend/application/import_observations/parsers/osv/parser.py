@@ -368,15 +368,9 @@ class OSVParser(BaseParser):
 
         affected = []
 
-        package_type = parsed_purl.type
         package_name = self.get_package_name(parsed_purl)
 
-        package_osv_ecosystem = OSV_Non_Linux_Ecosystems.get(package_type) or _get_dhi_osv_ecosystem(parsed_purl)
-
-        if not package_osv_ecosystem:
-            package_osv_ecosystem = self._get_configured_osv_ecosystem(product, branch)
-
-        package_osv_ecosystem = self._get_linux_package_osv_ecosystem(parsed_purl, package_osv_ecosystem)
+        package_osv_ecosystem = self.get_osv_ecosystem(parsed_purl, product, branch)
 
         for affected_item in osv_vulnerability.get("affected", []):
             package = affected_item.get("package", {})
@@ -414,15 +408,13 @@ class OSVParser(BaseParser):
         return None
 
     def get_osv_ecosystem(self, parsed_purl: PackageURL, product: Product, branch: Optional[Branch]) -> Optional[str]:
-        """The OSV ecosystem of a package, as _get_affected_ecosystems matches it. For a Linux package it can be
+        """The OSV ecosystem of a package, used by the scan and the delta scan. For a Linux package it can be
         a prefix of the affected ecosystems, e.g. "Red Hat:enterprise_linux:9". None means that it is unknown."""
         if parsed_purl.type not in OSV_Linux_Purl_Types:
             return OSV_Non_Linux_Ecosystems.get(parsed_purl.type)
 
-        return (
-            _get_dhi_osv_ecosystem(parsed_purl)
-            or self._get_configured_osv_ecosystem(product, branch)
-            or self._get_linux_package_osv_ecosystem(parsed_purl, None)
+        return _get_dhi_osv_ecosystem(parsed_purl) or self._get_linux_package_osv_ecosystem(
+            parsed_purl, self._get_configured_osv_ecosystem(product, branch)
         )
 
     def get_query_version(self, parsed_purl: PackageURL) -> Optional[str]:

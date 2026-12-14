@@ -1,4 +1,5 @@
 import csv
+import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -17,6 +18,8 @@ from application.licenses.models import License_Component
 OSV_BUCKET_URL = "https://storage.googleapis.com/osv-vulnerabilities"
 OSV_MODIFIED_CSV_URL = f"{OSV_BUCKET_URL}/modified_id.csv"
 OSV_RECORD_WORKERS = 8
+
+logger = logging.getLogger("secobserve.import_observations")
 
 # Normalized package name -> OSV ecosystem -> ids of the products with such a component
 ComponentIndex = dict[str, dict[str, set[int]]]
@@ -102,16 +105,19 @@ def get_changed_product_ids(record_paths: list[str], index: ComponentIndex) -> s
 
 
 def _read_record(session: requests.Session, path: str) -> dict:
+    url = f"{OSV_BUCKET_URL}/{path}.json"
     try:
-        response = session.get(f"{OSV_BUCKET_URL}/{path}.json", timeout=60)
-    except requests.exceptions.ChunkedEncodingError:
-        # The retries of the session don't cover a body that breaks off while it is read
-        response = session.get(f"{OSV_BUCKET_URL}/{path}.json", timeout=60)
-    # Removed from the bucket after the change list has been written
-    if response.status_code == 404:
+        try:
+            response = session.get(url, timeout=60)
+        except requests.exceptions.ChunkedEncodingError:
+            # The retries of the session don't cover a body that breaks off while it is read
+            response = session.get(url, timeout=60)
+        response.raise_for_status()
+        return response.json()
+    except (requests.RequestException, ValueError) as e:
+        # Also a record removed after the change list has been written, the nightly scan covers it
+        logger.warning("OSV delta scanning - %s: skipped, %s", url, e)
         return {}
-    response.raise_for_status()
-    return response.json()
 
 
 def _get_affected_product_ids(record: dict, index: ComponentIndex) -> set[int]:

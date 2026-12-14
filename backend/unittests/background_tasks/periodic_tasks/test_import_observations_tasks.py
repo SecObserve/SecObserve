@@ -926,7 +926,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
         self.assertEqual((self.t0, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
 
-    def test_osv_delta_scan_aborts_on_transient_scan_error(self):
+    def test_osv_delta_scan_skips_run_on_transient_scan_error(self):
         HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
         self._match_both_products()
         self.mock_scan.side_effect = requests.ConnectionError("api.osv.dev unreachable")
@@ -934,8 +934,47 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         task_osv_delta_scan()
 
         self.assertEqual(1, self.mock_scan.call_count)
-        self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
+        self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
+        self.assertTrue(self._get_task().message.startswith("Skipped, OSV is not available"))
         self.assertEqual((self.t0, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
+
+    def test_osv_delta_scan_skips_run_when_bucket_unavailable(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
+        self.mock_read.side_effect = requests.ConnectionError("storage.googleapis.com unreachable")
+
+        task_osv_delta_scan()
+
+        self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
+        self.assertTrue(self._get_task().message.startswith("Skipped, OSV is not available"))
+        self.assertEqual((self.t0, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
+
+    def test_osv_delta_scan_leaves_too_many_records_to_nightly(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
+        self.mock_read.return_value = ([("PyPI/GHSA-1", self.t1), ("PyPI/GHSA-2", self.t1)], self.t1)
+
+        with patch(f"{TASKS}.OSV_DELTA_SCAN_MAX_RECORDS", 1):
+            task_osv_delta_scan()
+
+        self.mock_match.assert_not_called()
+        self.mock_scan.assert_not_called()
+        self.assertEqual(self.t1, HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)[0])
+        self.assertEqual(
+            "Left 2 changed OSV records to the nightly scan, more than 1 records.", self._get_task().message
+        )
+
+    def test_osv_delta_scan_leaves_too_many_products_to_nightly(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
+        self._match_both_products()
+
+        with patch(f"{TASKS}.OSV_DELTA_SCAN_MAX_PRODUCTS", 1):
+            task_osv_delta_scan()
+
+        self.mock_scan.assert_not_called()
+        self.assertEqual(self.t1, HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)[0])
+        self.assertEqual(
+            "Left 2 products with changed OSV records to the nightly scan, more than 1 products.",
+            self._get_task().message,
+        )
 
     def test_osv_delta_scan_continues_after_failed_product(self):
         HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))
