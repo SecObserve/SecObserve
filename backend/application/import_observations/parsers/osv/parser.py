@@ -369,7 +369,7 @@ class OSVParser(BaseParser):
         affected = []
 
         package_type = parsed_purl.type
-        package_name = self._get_package_name(parsed_purl)
+        package_name = self.get_package_name(parsed_purl)
 
         package_osv_ecosystem = OSV_Non_Linux_Ecosystems.get(package_type) or _get_dhi_osv_ecosystem(parsed_purl)
 
@@ -412,6 +412,18 @@ class OSVParser(BaseParser):
             return self._get_linux_package_osv_ecosystem(parsed_purl, None)
 
         return None
+
+    def get_osv_ecosystem(self, parsed_purl: PackageURL, product: Product, branch: Optional[Branch]) -> Optional[str]:
+        """The OSV ecosystem of a package, as _get_affected_ecosystems matches it. For a Linux package it can be
+        a prefix of the affected ecosystems, e.g. "Red Hat:enterprise_linux:9". None means that it is unknown."""
+        if parsed_purl.type not in OSV_Linux_Purl_Types:
+            return OSV_Non_Linux_Ecosystems.get(parsed_purl.type)
+
+        return (
+            _get_dhi_osv_ecosystem(parsed_purl)
+            or self._get_configured_osv_ecosystem(product, branch)
+            or self._get_linux_package_osv_ecosystem(parsed_purl, None)
+        )
 
     def get_query_version(self, parsed_purl: PackageURL) -> Optional[str]:
         version = parsed_purl.version
@@ -494,7 +506,7 @@ class OSVParser(BaseParser):
 
         return package_osv_ecosystem
 
-    def _get_package_name(self, parsed_purl: PackageURL) -> str:
+    def get_package_name(self, parsed_purl: PackageURL) -> str:
         package_name = parsed_purl.name
         package_namespace = parsed_purl.namespace
         package_type = parsed_purl.type
