@@ -7,6 +7,7 @@ from typing import Any, Optional
 from application.core.models import Branch, Observation, Product
 from application.core.types import Severity
 from application.crypto_assets.models import Crypto_Asset
+from application.crypto_assets.types import Crypto_Component_Relation_Type
 from application.import_observations.parsers.base_parser import (
     BaseFileParser,
     BaseParser,
@@ -66,6 +67,8 @@ class CycloneDXParser(BaseParser, BaseFileParser):
         self.metadata = Metadata("", 1, "", "", "", "", "")
         self.components: dict[str, Component] = {}
         self.dependencies: dict[str, list[str]] = {}
+        # Filled by get_license_components, used for the relations of crypto assets to other components
+        self.license_components_by_ref: dict[str, License_Component] = {}
 
     @classmethod
     def get_name(cls) -> str:
@@ -130,6 +133,8 @@ class CycloneDXParser(BaseParser, BaseFileParser):
 
             self._add_license_component_evidence(component, model_component)
             components.append(model_component)
+            if component.bom_ref:
+                self.license_components_by_ref[component.bom_ref] = model_component
 
         return components, self.metadata.scanner
 
@@ -186,7 +191,41 @@ class CycloneDXParser(BaseParser, BaseFileParser):
                 if related_asset and related_asset is not crypto_asset:
                     crypto_asset.unsaved_related_assets.append(related_asset)
 
+        self._add_dependency_relations(data, crypto_assets)
+
         return list(crypto_assets.values())
+
+    def _add_dependency_relations(self, data: dict, crypto_assets: dict[str, Crypto_Asset]) -> None:
+        # Relations from the dependency graph: crypto assets that depend on other crypto assets,
+        # and components that provide or use crypto assets. The components are only known
+        # when license components have been imported before, otherwise only crypto relations are added.
+        for dependency in data.get("dependencies") or []:
+            ref = dependency.get("ref")
+            if not isinstance(ref, str):
+                continue
+            from_asset = crypto_assets.get(ref)
+            license_component = self.license_components_by_ref.get(ref)
+
+            for depends_on_ref in dependency.get("dependsOn") or []:
+                to_asset = crypto_assets.get(depends_on_ref) if isinstance(depends_on_ref, str) else None
+                if not to_asset:
+                    continue
+                if from_asset:
+                    if to_asset is not from_asset and to_asset not in from_asset.unsaved_related_assets:
+                        from_asset.unsaved_related_assets.append(to_asset)
+                elif license_component:
+                    to_asset.unsaved_component_relations.append(
+                        (Crypto_Component_Relation_Type.TYPE_USES, license_component)
+                    )
+
+            if not license_component:
+                continue
+            for provides_ref in dependency.get("provides") or []:
+                provided_asset = crypto_assets.get(provides_ref) if isinstance(provides_ref, str) else None
+                if provided_asset:
+                    provided_asset.unsaved_component_relations.append(
+                        (Crypto_Component_Relation_Type.TYPE_PROVIDES, license_component)
+                    )
 
     def _get_crypto_refs(self, crypto_properties: dict[str, Any]) -> list[str]:
         refs: list[Any] = []

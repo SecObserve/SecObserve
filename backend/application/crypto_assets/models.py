@@ -18,6 +18,7 @@ from django.utils import timezone
 from application.core.models import Branch, Product, Service
 from application.crypto_assets.types import (
     Crypto_Asset_Type,
+    Crypto_Component_Relation_Type,
     Crypto_Material_Type,
     Crypto_Primitive,
 )
@@ -58,6 +59,21 @@ class Crypto_Asset(Model):
         super().__init__(*args, **kwargs)
 
         self.unsaved_related_assets: list["Crypto_Asset"] = []
+        # (relation type, License_Component that provides or uses this asset),
+        # typed as Model because crypto_assets must not import licenses
+        self.unsaved_component_relations: list[tuple[str, Model]] = []
 
     def __str__(self) -> str:
         return self.name
+
+
+class Crypto_Asset_Component_Relation(Model):
+    crypto_asset = ForeignKey(Crypto_Asset, related_name="component_relations", on_delete=CASCADE)
+    # String reference, licenses and crypto_assets are independent layers
+    license_component = ForeignKey(
+        "licenses.License_Component", related_name="crypto_asset_relations", on_delete=CASCADE
+    )
+    relation_type = CharField(max_length=16, choices=Crypto_Component_Relation_Type.TYPE_CHOICES)
+
+    class Meta:
+        unique_together = ("crypto_asset", "license_component", "relation_type")

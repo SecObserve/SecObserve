@@ -61,6 +61,7 @@ const CryptoAssetEmbeddedList = ({ product }: CryptoAssetEmbeddedListProps) => {
                 alwaysOn
             />,
             <TextInput source="algorithm" alwaysOn />,
+            <TextInput source="component" alwaysOn />,
             <AutocompleteInputMedium
                 source="nist_quantum_security_level"
                 label="Quantum level"

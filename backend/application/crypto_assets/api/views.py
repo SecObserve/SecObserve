@@ -14,7 +14,10 @@ from application.crypto_assets.api.serializers import (
     CryptoAssetListSerializer,
     CryptoAssetSerializer,
 )
-from application.crypto_assets.models import Crypto_Asset
+from application.crypto_assets.models import (
+    Crypto_Asset,
+    Crypto_Asset_Component_Relation,
+)
 from application.crypto_assets.queries.crypto_asset import get_crypto_assets
 from application.crypto_assets.services.export_crypto_assets import (
     export_crypto_assets_csv,
@@ -34,11 +37,21 @@ class CryptoAssetViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
         return super().get_serializer_class()
 
     def get_queryset(self) -> QuerySet[Crypto_Asset]:
-        return (
+        crypto_assets = (
             get_crypto_assets()
             .select_related("product__product_group", "branch", "origin_service")
             .prefetch_related(Prefetch("used_by", queryset=Crypto_Asset.objects.only("id", "name")))
         )
+        if self.action == "retrieve":
+            crypto_assets = crypto_assets.prefetch_related(
+                Prefetch(
+                    "component_relations",
+                    queryset=Crypto_Asset_Component_Relation.objects.select_related("license_component").order_by(
+                        "license_component__component_name_version", "relation_type"
+                    ),
+                )
+            )
+        return crypto_assets
 
     @extend_schema(methods=["GET"], responses={200: None})
     @action(detail=False, methods=["get"])

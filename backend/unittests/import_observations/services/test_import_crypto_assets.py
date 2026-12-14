@@ -6,11 +6,15 @@ from django.test import TestCase
 from django.utils import timezone
 
 from application.core.models import Product
-from application.crypto_assets.models import Crypto_Asset
+from application.crypto_assets.models import (
+    Crypto_Asset,
+    Crypto_Asset_Component_Relation,
+)
 from application.import_observations.models import Vulnerability_Check
 from application.import_observations.services.import_crypto_assets import (
     process_crypto_assets,
 )
+from application.licenses.models import License_Component
 
 FILENAME = "test_import_crypto_assets.json"
 
@@ -202,3 +206,45 @@ class TestImportCryptoAssets(TestCase):
         process_crypto_assets([assets[0], assets[1]], self.vulnerability_check)
 
         self.assertEqual({("public key", "RSA-2048")}, self._relations())
+
+    def _component(self, name: str) -> License_Component:
+        return License_Component.objects.create(
+            identity_hash=name * 64,
+            product=self.vulnerability_check.product,
+            upload_filename=FILENAME,
+            component_name=name,
+            component_name_version=name,
+            numerical_evaluation_result=3,
+        )
+
+    def _component_relations(self) -> set[tuple[str, str, str]]:
+        return {
+            (relation.crypto_asset.name, relation.license_component.component_name, relation.relation_type)
+            for relation in Crypto_Asset_Component_Relation.objects.filter(crypto_asset__upload_filename=FILENAME)
+        }
+
+    def test_component_relations_created_combined_and_removed(self):
+        component_a = self._component("a")
+        component_b = self._component("b")
+        # The parser's unsaved license component only needs the identity_hash of the saved one
+        unsaved_a = License_Component(identity_hash=component_a.identity_hash)
+        unsaved_b = License_Component(identity_hash=component_b.identity_hash)
+        # Not imported, e.g. because license management is switched off
+        unsaved_c = License_Component(identity_hash="c" * 64)
+
+        key_1 = self._asset("key", "{}", "a.pem")
+        key_2 = self._asset("key", "{}", "b.pem")
+        key_1.unsaved_component_relations = [("provides", unsaved_a), ("uses", unsaved_b)]
+        key_2.unsaved_component_relations = [("provides", unsaved_a), ("uses", unsaved_c)]
+        process_crypto_assets([key_1, key_2], self.vulnerability_check)
+
+        self.assertEqual({("key", "a", "provides"), ("key", "b", "uses")}, self._component_relations())
+
+        key = self._asset("key", "{}", "a.pem")
+        key.unsaved_component_relations = [("uses", unsaved_b)]
+        process_crypto_assets([key], self.vulnerability_check)
+
+        self.assertEqual({("key", "b", "uses")}, self._component_relations())
+
+        component_b.delete()
+        self.assertEqual(set(), self._component_relations())

@@ -43,6 +43,7 @@ const listFilters = [
     <ProductGroupReferenceInput alwaysOn />,
     <TextInput source="branch_name" label="Branch / Version" alwaysOn />,
     <TextInput source="algorithm" alwaysOn />,
+    <TextInput source="component" alwaysOn />,
     <AutocompleteInputMedium
         source="nist_quantum_security_level"
         label="Quantum level"

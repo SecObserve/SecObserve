@@ -3,6 +3,9 @@ import { Fragment } from "react";
 import { PrevNextButtons, Show, TopToolbar, WithRecord, useRecordContext } from "react-admin";
 
 import { PERMISSION_COMPONENT_LICENSE_EDIT } from "../../access_control/types";
+import { feature_crypto_assets } from "../../commons/functions";
+import CryptoAssetRelationList from "../../crypto_assets/CryptoAssetRelationList";
+import { CRYPTO_COMPONENT_RELATION_PROVIDES, CRYPTO_COMPONENT_RELATION_USES } from "../../crypto_assets/types";
 import ConcludedLicense from "./ConcludedLicense";
 import LicenseComponentShowAside from "./LicenseComponentShowAside";
 import LicenseComponentShowComponent from "./LicenseComponentShowComponent";
@@ -85,9 +88,30 @@ export const LicenseComponentComponent = () => {
                     <Paper sx={{ marginBottom: 2, padding: 2 }}>
                         <LicenseComponentShowLicense licenseComponent={component} direction="row" />
                     </Paper>
-                    <Paper sx={{ marginBottom: 1, padding: 2 }}>
+                    <Paper sx={{ marginBottom: 2, padding: 2 }}>
                         <LicenseComponentShowComponent component={component} icon={false} />
                     </Paper>
+                    {feature_crypto_assets() && (
+                        <Fragment>
+                            {/* Keyed by the component, so that paging starts again when moving to another one */}
+                            <CryptoAssetRelationList
+                                key={`provides_${component.id}`}
+                                title="Provides crypto assets"
+                                filter={{
+                                    license_component: component.id,
+                                    component_relation: CRYPTO_COMPONENT_RELATION_PROVIDES,
+                                }}
+                            />
+                            <CryptoAssetRelationList
+                                key={`uses_${component.id}`}
+                                title="Uses crypto assets"
+                                filter={{
+                                    license_component: component.id,
+                                    component_relation: CRYPTO_COMPONENT_RELATION_USES,
+                                }}
+                            />
+                        </Fragment>
+                    )}
                 </Box>
             )}
         />
