@@ -99,7 +99,51 @@ export const FeaturesInputs = () => (
             <Grid size={4}>
                 <Stack spacing={2}>
                     <BooleanInput source="feature_automatic_api_import" label="Enable automatic API imports" />
+                </Stack>
+            </Grid>
+        </Grid>
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
+                <Stack spacing={2}>
+                    <BooleanInput source="feature_exploit_information" label="Enable exploit enrichment from cvss-bt" />
+                </Stack>
+            </Grid>
+            <Grid size={3}>
+                <Stack spacing={2}>
+                    <FormDataConsumer>
+                        {({ formData }) =>
+                            formData.feature_exploit_information && (
+                                <NumberInput
+                                    source="exploit_information_max_age_years"
+                                    label="Maximum age of CVEs for enrichment in years"
+                                    min={0}
+                                    step={1}
+                                    validate={validate_0_999999}
+                                />
+                            )
+                        }
+                    </FormDataConsumer>
+                </Stack>
+            </Grid>
+        </Grid>
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
+                <Stack spacing={2}>
                     <BooleanInput source="feature_automatic_osv_scanning" label="Enable automatic OSV scanning" />
+                </Stack>
+            </Grid>
+        </Grid>
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
+                <Stack spacing={2} sx={{ marginBottom: 3 }}>
+                    <TextInput
+                        fullWidth
+                        source="internal_components"
+                        label="Internal components"
+                        helperText="Regular expressions for purls of components not sent to OSV and VulnerableCode, one per line"
+                        multiline
+                        validate={validate_2048}
+                    />
                 </Stack>
             </Grid>
         </Grid>
@@ -133,20 +177,6 @@ export const FeaturesInputs = () => (
                             validate={validate_0_999999}
                         />
                     </Stack>
-                </Stack>
-            </Grid>
-        </Grid>
-        <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={4}>
-                <Stack spacing={2} sx={{ marginBottom: 3 }}>
-                    <TextInput
-                        fullWidth
-                        source="internal_components"
-                        label="Internal components"
-                        helperText="Regular expressions for purls of components not sent to OSV and VulnerableCode, one per line"
-                        multiline
-                        validate={validate_2048}
-                    />
                 </Stack>
             </Grid>
         </Grid>
@@ -194,7 +224,7 @@ export const FeaturesInputs = () => (
                 </Stack>
             </Grid>
             <Grid size={3}>
-                <Stack spacing={2} sx={{ marginBottom: 3 }}>
+                <Stack spacing={2}>
                     <NumberInput
                         source="risk_acceptance_expiry_days"
                         label="Risk acceptance expiry (days)"
@@ -204,30 +234,6 @@ export const FeaturesInputs = () => (
                         helperText="Days before risk acceptance expires, 0 means no expiry"
                         sx={{ marginBottom: 2 }}
                     />
-                </Stack>
-            </Grid>
-        </Grid>
-        <Grid container spacing={2} sx={{ width: "100%" }}>
-            <Grid size={4}>
-                <Stack spacing={2}>
-                    <BooleanInput source="feature_exploit_information" label="Enable exploit enrichment from cvss-bt" />
-                </Stack>
-            </Grid>
-            <Grid size={3}>
-                <Stack spacing={2}>
-                    <FormDataConsumer>
-                        {({ formData }) =>
-                            formData.feature_exploit_information && (
-                                <NumberInput
-                                    source="exploit_information_max_age_years"
-                                    label="Maximum age of CVEs for enrichment in years"
-                                    min={0}
-                                    step={1}
-                                    validate={validate_0_999999}
-                                />
-                            )
-                        }
-                    </FormDataConsumer>
                 </Stack>
             </Grid>
         </Grid>
@@ -364,12 +370,45 @@ export const FeaturesFields = () => {
                         <Labeled label="Enable automatic API imports">
                             <BooleanField source="feature_automatic_api_import" />
                         </Labeled>
+                    </Stack>
+                </Grid>
+            </Grid>
+            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        <Labeled label="Enable exploit enrichment from cvss-bt">
+                            <BooleanField source="feature_exploit_information" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        {settings.feature_exploit_information && (
+                            <Labeled label="Maximum age of CVEs for enrichment in years">
+                                <NumberField source="exploit_information_max_age_years" />
+                            </Labeled>
+                        )}
+                    </Stack>
+                </Grid>
+            </Grid>
+            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                <Grid size={3}>
+                    <Stack spacing={2}>
                         <Labeled label="Enable automatic OSV scanning">
                             <BooleanField source="feature_automatic_osv_scanning" />
                         </Labeled>
                     </Stack>
                 </Grid>
             </Grid>
+            {settings.internal_components && (
+                <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                    <Grid size={6}>
+                        <Labeled label="Internal components, not sent to OSV and VulnerableCode">
+                            <TextField source="internal_components" sx={{ whiteSpace: "pre-line" }} />
+                        </Labeled>
+                    </Grid>
+                </Grid>
+            )}
             <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
                 <Grid size={3}>
                     <Stack spacing={2}>
@@ -395,15 +434,6 @@ export const FeaturesFields = () => {
                     </Stack>
                 </Grid>
             </Grid>
-            {settings.internal_components && (
-                <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
-                    <Grid size={6}>
-                        <Labeled label="Internal components, not sent to OSV and VulnerableCode">
-                            <TextField source="internal_components" sx={{ whiteSpace: "pre-line" }} />
-                        </Labeled>
-                    </Grid>
-                </Grid>
-            )}
             <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
                 <Grid size={3}>
                     <Stack spacing={2}>
@@ -446,24 +476,6 @@ export const FeaturesFields = () => {
                         <Labeled label="Risk acceptance expiry (days)">
                             <NumberField source="risk_acceptance_expiry_days" />
                         </Labeled>
-                    </Stack>
-                </Grid>
-            </Grid>
-            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
-                <Grid size={3}>
-                    <Stack spacing={2}>
-                        <Labeled label="Enable exploit enrichment from cvss-bt">
-                            <BooleanField source="feature_exploit_information" />
-                        </Labeled>
-                    </Stack>
-                </Grid>
-                <Grid size={3}>
-                    <Stack spacing={2}>
-                        {settings.feature_exploit_information && (
-                            <Labeled label="Maximum age of CVEs for enrichment in years">
-                                <NumberField source="exploit_information_max_age_years" />
-                            </Labeled>
-                        )}
                     </Stack>
                 </Grid>
             </Grid>
