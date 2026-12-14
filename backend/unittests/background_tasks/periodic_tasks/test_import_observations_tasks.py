@@ -827,11 +827,35 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         self.mock_read.assert_called_once_with(self.t0 - timedelta(hours=1), {"PyPI"})
         self.mock_scan.assert_called_once_with(self.delta_product_1, set_branch_last_import=ANY)
-        self.assertEqual(
-            (self.t1, frozenset({("PyPI/GHSA-1", self.t1)})), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)
-        )
+        self.assertEqual((self.t1, frozenset({("PyPI/GHSA-1", self.t1)})), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
         self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
         self.assertEqual("Read 1 changed OSV records, scanned 1 products.", self._get_task().message)
+
+    def test_osv_delta_scan_stores_only_rows_of_the_overlap_window(self):
+        old_row = ("PyPI/GHSA-1", self.t1 - timedelta(hours=2))
+        self.mock_read.return_value = ([("PyPI/GHSA-2", self.t1), old_row], self.t1)
+
+        task_osv_delta_scan()
+
+        self.assertEqual(
+            (self.t1, frozenset({("PyPI/GHSA-2", self.t1)})), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)
+        )
+
+    def test_osv_delta_scan_stores_no_rows_above_limit(self):
+        rows = [(f"PyPI/GHSA-{i}", self.t1) for i in range(501)]
+        self.mock_read.return_value = (rows, self.t1)
+
+        task_osv_delta_scan()
+
+        self.assertEqual((self.t1, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
+
+    def test_osv_delta_scan_does_not_move_watermark_into_the_future(self):
+        future = self.now + timedelta(days=10)
+        self.mock_read.return_value = ([("PyPI/GHSA-1", future)], future)
+
+        task_osv_delta_scan()
+
+        self.assertEqual(self.now, HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)[0])
 
     def test_osv_delta_scan_skips_rows_of_previous_run(self):
         t2 = self.now - timedelta(minutes=1)

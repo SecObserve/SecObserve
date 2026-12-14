@@ -61,6 +61,8 @@ OSV_DELTA_SCAN_KEY = "osv_delta_scan"
 OSV_DELTA_SCAN_OVERLAP = timedelta(hours=1)
 # Older changes are covered by the nightly scan
 OSV_DELTA_SCAN_MAX_PERIOD = timedelta(days=1)
+# A value of the key-value store is a BLOB of 64 KB on MySQL, a row takes about 55 bytes
+OSV_DELTA_SCAN_MAX_STORED_ROWS = 500
 
 
 class OSVScanRun(NamedTuple):
@@ -314,7 +316,14 @@ def task_osv_delta_scan() -> str:
             logger.exception("OSV delta scanning - %s: failed with exception", product)
             handle_task_exception(e, product=product)
 
-    HUEY.put(OSV_DELTA_SCAN_KEY, (max(newest, watermark) if newest else watermark, frozenset(rows)))
+    # A row from the future would stop the reading of all rows before it
+    new_watermark = max(min(newest, now), watermark) if newest else watermark
+    # Older rows are not read again
+    stored_rows = frozenset(row for row in rows if row[1] >= new_watermark - OSV_DELTA_SCAN_OVERLAP)
+    if len(stored_rows) > OSV_DELTA_SCAN_MAX_STORED_ROWS:
+        # These rows are matched once more by the next run instead
+        stored_rows = frozenset()
+    HUEY.put(OSV_DELTA_SCAN_KEY, (new_watermark, stored_rows))
 
     message = f"Read {len(new_rows)} changed OSV records, scanned {scanned} products."
     if failed:

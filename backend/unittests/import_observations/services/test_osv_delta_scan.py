@@ -116,15 +116,20 @@ class TestOsvDeltaScan(BaseTestCase):
             }
         )
 
-        self.assertEqual(
-            {2}, get_changed_product_ids(["PyPI/GHSA-1", "PyPI/GHSA-2"], {"django": {"PyPI": {2}}})
-        )
+        self.assertEqual({2}, get_changed_product_ids(["PyPI/GHSA-1", "PyPI/GHSA-2"], {"django": {"PyPI": {2}}}))
 
     @patch("application.import_observations.services.osv_delta_scan.create_osv_session")
     def test_get_changed_product_ids_raises_on_server_error(self, mock_session):
-        mock_session.return_value.__enter__.return_value.get.side_effect = _get_records(
-            {"PyPI/GHSA-1": _response(500)}
-        )
+        mock_session.return_value.__enter__.return_value.get.side_effect = _get_records({"PyPI/GHSA-1": _response(500)})
 
         with self.assertRaises(requests.HTTPError):
             get_changed_product_ids(["PyPI/GHSA-1"], {"django": {"PyPI": {2}}})
+
+    @patch("application.import_observations.services.osv_delta_scan.create_osv_session")
+    def test_get_changed_product_ids_retries_broken_download(self, mock_session):
+        mock_session.return_value.__enter__.return_value.get.side_effect = [
+            requests.exceptions.ChunkedEncodingError("Connection broken"),
+            _response(200, _affected("PyPI", "django")),
+        ]
+
+        self.assertEqual({2}, get_changed_product_ids(["PyPI/GHSA-1"], {"django": {"PyPI": {2}}}))

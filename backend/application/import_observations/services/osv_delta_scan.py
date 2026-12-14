@@ -92,18 +92,24 @@ def get_changed_product_ids(record_paths: list[str], index: ComponentIndex) -> s
 
     with create_osv_session(read_retries=1) as session:
         with ThreadPoolExecutor(max_workers=OSV_RECORD_WORKERS) as executor:
-            for record in executor.map(lambda path: _read_record(session, path), record_paths):
-                if record:
-                    product_ids |= _get_affected_product_ids(record, index)
+            # Matched in the worker, so that only the small results wait for a slow download before them
+            for record_product_ids in executor.map(
+                lambda path: _get_affected_product_ids(_read_record(session, path), index), record_paths
+            ):
+                product_ids |= record_product_ids
 
     return product_ids
 
 
-def _read_record(session: requests.Session, path: str) -> Optional[dict]:
-    response = session.get(f"{OSV_BUCKET_URL}/{path}.json", timeout=60)
+def _read_record(session: requests.Session, path: str) -> dict:
+    try:
+        response = session.get(f"{OSV_BUCKET_URL}/{path}.json", timeout=60)
+    except requests.exceptions.ChunkedEncodingError:
+        # The retries of the session don't cover a body that breaks off while it is read
+        response = session.get(f"{OSV_BUCKET_URL}/{path}.json", timeout=60)
     # Removed from the bucket after the change list has been written
     if response.status_code == 404:
-        return None
+        return {}
     response.raise_for_status()
     return response.json()
 
