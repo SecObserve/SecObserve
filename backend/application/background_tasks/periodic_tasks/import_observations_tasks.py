@@ -67,6 +67,7 @@ OSV_DELTA_SCAN_MAX_STORED_ROWS = 500
 # More changes, e.g. a bulk rewrite of an ecosystem, are left to the nightly scan
 OSV_DELTA_SCAN_MAX_RECORDS = 5000
 OSV_DELTA_SCAN_MAX_PRODUCTS = 100
+OSV_DELTA_SCAN_MAX_SILENT_OUTAGE = timedelta(hours=6)
 
 
 class OSVScanRun(NamedTuple):
@@ -310,9 +311,9 @@ def task_osv_delta_scan() -> str:
         else:
             message, failed = _scan_changed_products(new_rows, index, settings)
     except Exception as e:
-        # The next run reads the same changes again, the nightly scan doesn't notify about a transient error either
-        if _is_transient(e):
-            return f"Skipped, OSV is not available: {e}"
+        # The next run reads the same changes again, only a longer outage is notified
+        if _is_transient(e) and now - watermark < OSV_DELTA_SCAN_MAX_SILENT_OUTAGE:
+            return f"Skipped after a transient error: {e}"
         raise
     if message is None:
         return "Stopped, the nightly OSV scanning has started."

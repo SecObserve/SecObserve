@@ -935,7 +935,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         self.assertEqual(1, self.mock_scan.call_count)
         self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
-        self.assertTrue(self._get_task().message.startswith("Skipped, OSV is not available"))
+        self.assertTrue(self._get_task().message.startswith("Skipped after a transient error"))
         self.assertEqual((self.t0, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
 
     def test_osv_delta_scan_skips_run_when_bucket_unavailable(self):
@@ -945,8 +945,18 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         task_osv_delta_scan()
 
         self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
-        self.assertTrue(self._get_task().message.startswith("Skipped, OSV is not available"))
+        self.assertTrue(self._get_task().message.startswith("Skipped after a transient error"))
         self.assertEqual((self.t0, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
+
+    def test_osv_delta_scan_fails_when_outage_lasts_long(self):
+        old_watermark = self.now - timedelta(hours=7)
+        HUEY.put(OSV_DELTA_SCAN_KEY, (old_watermark, frozenset()))
+        self.mock_read.side_effect = requests.ConnectionError("storage.googleapis.com unreachable")
+
+        task_osv_delta_scan()
+
+        self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
+        self.assertEqual((old_watermark, frozenset()), HUEY.get(OSV_DELTA_SCAN_KEY, peek=True))
 
     def test_osv_delta_scan_leaves_too_many_records_to_nightly(self):
         HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset()))

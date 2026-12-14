@@ -142,3 +142,20 @@ class TestOsvDeltaScan(BaseTestCase):
         ]
 
         self.assertEqual({2}, get_changed_product_ids(["PyPI/GHSA-1"], {"django": {"PyPI": {2}}}))
+
+    @patch("application.import_observations.services.osv_delta_scan.create_osv_session")
+    def test_get_changed_product_ids_raises_when_bucket_unavailable(self, mock_session):
+        mock_session.return_value.__enter__.return_value.get.side_effect = _get_records({"PyPI/GHSA-1": _response(503)})
+
+        with self.assertRaises(requests.HTTPError):
+            get_changed_product_ids(["PyPI/GHSA-1"], {"django": {"PyPI": {2}}})
+
+    @patch("application.import_observations.services.osv_delta_scan.create_osv_session")
+    def test_get_changed_product_ids_skips_record_that_is_no_object(self, mock_session):
+        not_an_object = _response(200)
+        not_an_object._content = b"null"
+        mock_session.return_value.__enter__.return_value.get.side_effect = _get_records(
+            {"PyPI/GHSA-1": not_an_object, "PyPI/GHSA-2": _response(200, _affected("PyPI", "django"))}
+        )
+
+        self.assertEqual({2}, get_changed_product_ids(["PyPI/GHSA-1", "PyPI/GHSA-2"], {"django": {"PyPI": {2}}}))

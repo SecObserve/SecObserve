@@ -107,24 +107,33 @@ def get_changed_product_ids(record_paths: list[str], index: ComponentIndex) -> s
 def _read_record(session: requests.Session, path: str) -> dict:
     url = f"{OSV_BUCKET_URL}/{path}.json"
     try:
+        response = session.get(url, timeout=60)
+    except requests.exceptions.ChunkedEncodingError:
+        # The retries of the session don't cover a body that breaks off while it is read
+        response = session.get(url, timeout=60)
+
+    # 5xx and 429 are raised, the caller retries the whole run later
+    if response.status_code < 500 and response.status_code != 429:
         try:
-            response = session.get(url, timeout=60)
-        except requests.exceptions.ChunkedEncodingError:
-            # The retries of the session don't cover a body that breaks off while it is read
-            response = session.get(url, timeout=60)
-        response.raise_for_status()
-        return response.json()
-    except (requests.RequestException, ValueError) as e:
-        # Also a record removed after the change list has been written, the nightly scan covers it
-        logger.warning("OSV delta scanning - %s: skipped, %s", url, e)
-        return {}
+            response.raise_for_status()
+            record = response.json()
+            if isinstance(record, dict):
+                return record
+            raise ValueError("the record is no JSON object")
+        except (requests.HTTPError, ValueError) as e:
+            # Also a record removed after the change list has been written, the nightly scan covers it
+            logger.warning("OSV delta scanning - %s: skipped, %s", url, e)
+            return {}
+
+    response.raise_for_status()
+    return {}
 
 
 def _get_affected_product_ids(record: dict, index: ComponentIndex) -> set[int]:
     product_ids: set[int] = set()
 
     for affected in record.get("affected") or []:
-        package = affected.get("package") or {}
+        package = (affected.get("package") if isinstance(affected, dict) else None) or {}
         ecosystem = package.get("ecosystem", "")
         package_name = package.get("name", "")
         if not ecosystem or not package_name:
