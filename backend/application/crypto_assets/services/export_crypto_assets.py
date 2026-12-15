@@ -45,7 +45,7 @@ COLUMNS = [
     ExportColumn("Crypto properties", "crypto_properties", 30),
     ExportColumn("Not valid after", "not_valid_after", 20),
     ExportColumn("Locations", "locations", 30),
-    ExportColumn("Provided by", "provided_by", 30),
+    ExportColumn("Provided by components", "provided_by", 30),
     ExportColumn("Used by components", "used_by_components", 30),
     ExportColumn("Created", "created", 20),
     ExportColumn("Last seen", "import_last_seen", 20),

@@ -148,7 +148,7 @@ const CryptoAssetComponent = () => {
                         showUsedIn
                     />
                     <CryptoAssetComponentList
-                        title="Provided by"
+                        title="Provided by components"
                         componentRelations={crypto_asset.component_relations ?? []}
                         relationType={CRYPTO_COMPONENT_RELATION_PROVIDES}
                     />

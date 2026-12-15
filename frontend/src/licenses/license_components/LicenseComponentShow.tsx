@@ -5,7 +5,6 @@ import { PrevNextButtons, Show, TopToolbar, WithRecord, useRecordContext } from 
 import { PERMISSION_COMPONENT_LICENSE_EDIT } from "../../access_control/types";
 import { feature_crypto_assets } from "../../commons/functions";
 import CryptoAssetRelationList from "../../crypto_assets/CryptoAssetRelationList";
-import { CRYPTO_COMPONENT_RELATION_PROVIDES, CRYPTO_COMPONENT_RELATION_USES } from "../../crypto_assets/types";
 import ConcludedLicense from "./ConcludedLicense";
 import LicenseComponentShowAside from "./LicenseComponentShowAside";
 import LicenseComponentShowComponent from "./LicenseComponentShowComponent";
@@ -97,18 +96,12 @@ export const LicenseComponentComponent = () => {
                             <CryptoAssetRelationList
                                 key={`provides_${component.id}`}
                                 title="Provides crypto assets"
-                                filter={{
-                                    license_component: component.id,
-                                    component_relation: CRYPTO_COMPONENT_RELATION_PROVIDES,
-                                }}
+                                filter={{ provided_by_license_component: component.id }}
                             />
                             <CryptoAssetRelationList
                                 key={`uses_${component.id}`}
                                 title="Uses crypto assets"
-                                filter={{
-                                    license_component: component.id,
-                                    component_relation: CRYPTO_COMPONENT_RELATION_USES,
-                                }}
+                                filter={{ used_by_license_component: component.id }}
                             />
                         </Fragment>
                     )}

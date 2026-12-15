@@ -27,7 +27,7 @@ The tab `Crypto Assets` in the Product view lists the cryptographic assets of th
 
 Filtering for the quantum level `0 (not quantum-safe)` shows all algorithms, keys and certificates that have to be migrated to post-quantum cryptography.
 
-The entry `Crypto Assets` in the navigation lists the cryptographic assets of all products the user is allowed to see, with filters for name, asset type, material type, product, product group, branch / version, algorithm, component and quantum level. Columns without a value in any row of the page are hidden. It shows, for example, in which products a certain certificate is used. The entry is only shown if the user can see at least one cryptographic asset.
+The entry `Crypto Assets` in the navigation lists the cryptographic assets of all products the user is allowed to see, with filters for name, asset type, material type, product, product group, branch / version, algorithm, quantum level, provided by component and used by component. Columns without a value in any row of the page are hidden. It shows, for example, in which products a certain certificate is used. The entry is only shown if the user can see at least one cryptographic asset.
 
 After clicking on an entry, the details of the asset are shown, including its locations and all of its `cryptoProperties`.
 
@@ -51,6 +51,6 @@ The `dependencies` of a CBOM can also connect cryptographic assets with other co
 
 These relations are stored with the [license components](license_management.md) of the same file, so they are only imported when license management is enabled. Relations to components that are not in the same file are ignored.
 
-The details of a cryptographic asset show the components in the lists **Provided by** and **Used by components**. The details of a license component show the cryptographic assets in the lists **Provides crypto assets** and **Uses crypto assets**. The filter `Component` of the crypto asset lists shows the assets that a component provides or uses, and the exports of the crypto assets have the columns `Provided by` and `Used by components`.
+The details of a cryptographic asset show the components in the lists **Provided by components** and **Used by components**. The details of a license component show the cryptographic assets in the lists **Provides crypto assets** and **Uses crypto assets**. The filters `Provided by component` and `Used by component` of the crypto asset lists show the assets that a component provides or uses, and the exports of the crypto assets have the columns `Provided by components` and `Used by components`.
 
 Crypto Assets can be exported to Excel or CSV and saved as reports, see [Exports and reports](exports_reports.md).

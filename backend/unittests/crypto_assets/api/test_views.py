@@ -118,15 +118,14 @@ class TestCryptoAssetViewSetComponentRelations(_AuthenticatedTestCase):
         self.assertNotIn("component_relations", response.data["results"][0])
 
     def test_filter_component(self):
-        self.assertEqual(["algorithm", "certificate"], self._names("component=requests"))
-        self.assertEqual(["certificate"], self._names("component=certifi"))
+        self.assertEqual(["algorithm"], self._names("provided_by_component=requests"))
+        self.assertEqual(["certificate"], self._names("used_by_component=requests"))
+        self.assertEqual(["certificate"], self._names("provided_by_component=certifi"))
+        # Name and relation type have to match the same relation: certifi provides the certificate, but doesn't use it
+        self.assertEqual([], self._names("used_by_component=certifi"))
+        self.assertEqual(["certificate"], self._names("provided_by_component=certifi&used_by_component=requests"))
 
-    def test_filter_license_component_and_relation(self):
-        self.assertEqual(["algorithm", "certificate"], self._names(f"license_component={self.requests.pk}"))
-        self.assertEqual(["algorithm"], self._names("component_relation=provides&component=requests"))
-        self.assertEqual(["certificate"], self._names("component_relation=uses"))
-        # Both have to match the same relation: certifi provides the certificate, but doesn't use it
-        self.assertEqual([], self._names(f"license_component={self.certifi.pk}&component_relation=uses"))
-        self.assertEqual(
-            ["algorithm"], self._names(f"license_component={self.requests.pk}&component_relation=provides")
-        )
+    def test_filter_license_component(self):
+        self.assertEqual(["algorithm"], self._names(f"provided_by_license_component={self.requests.pk}"))
+        self.assertEqual(["certificate"], self._names(f"used_by_license_component={self.requests.pk}"))
+        self.assertEqual([], self._names(f"used_by_license_component={self.certifi.pk}"))

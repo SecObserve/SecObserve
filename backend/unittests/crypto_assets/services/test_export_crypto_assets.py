@@ -86,7 +86,7 @@ class TestExportCryptoAssets(BaseTestCase):
         self.assertEqual(0, row[HEADERS.index("NIST quantum security level")])
         # The export is in TIME_ZONE (CET)
         self.assertEqual(datetime(2030, 1, 1, 13, 0), row[HEADERS.index("Not valid after")])
-        self.assertEqual("certifi:1.0, cryptography:2.0", row[HEADERS.index("Provided by")])
+        self.assertEqual("certifi:1.0, cryptography:2.0", row[HEADERS.index("Provided by components")])
         self.assertEqual("requests:3.0", row[HEADERS.index("Used by components")])
 
     def test_export_crypto_assets_csv(self):
@@ -112,7 +112,7 @@ class TestExportCryptoAssets(BaseTestCase):
         rows = list(csv.reader(StringIO(b"".join(response.streaming_content).decode("utf-8"), newline="")))
         self.assertEqual(
             [
-                ["Provided by", "Name", "Used by components"],
+                ["Provided by components", "Name", "Used by components"],
                 ["certifi:1.0, cryptography:2.0", "RSA-4096 public key", "requests:3.0"],
             ],
             rows,
