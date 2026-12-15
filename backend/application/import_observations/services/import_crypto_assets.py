@@ -1,6 +1,7 @@
 from datetime import datetime
 from itertools import batched
 
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from application.commons.services.functions import clip_fields
@@ -127,23 +128,10 @@ def _sync_relations(crypto_assets: list[Crypto_Asset], vulnerability_check: Vuln
             if from_id and to_id and from_id != to_id:
                 wanted_relations.add((from_id, to_id))
 
-    Relation = Crypto_Asset.related_assets.through
-    existing_relations = {
-        (relation.from_crypto_asset_id, relation.to_crypto_asset_id): relation.pk
-        for relation in Relation.objects.filter(from_crypto_asset_id__in=asset_ids.values())
-    }
-
-    obsolete_relation_ids = [pk for pair, pk in existing_relations.items() if pair not in wanted_relations]
-    for batch in batched(obsolete_relation_ids, UPDATE_BATCH_SIZE):
-        Relation.objects.filter(pk__in=batch).delete()
-
-    Relation.objects.bulk_create(
-        [
-            Relation(from_crypto_asset_id=from_id, to_crypto_asset_id=to_id)
-            for from_id, to_id in wanted_relations
-            if (from_id, to_id) not in existing_relations
-        ],
-        BULK_BATCH_SIZE,
+    _sync_rows(
+        Crypto_Asset.related_assets.through.objects.filter(from_crypto_asset_id__in=asset_ids.values()),
+        ("from_crypto_asset_id", "to_crypto_asset_id"),
+        wanted_relations,
     )
 
     return asset_ids
@@ -171,23 +159,24 @@ def _sync_component_relations(
             if asset_id and component_id:
                 wanted_relations.add((asset_id, component_id, relation_type))
 
-    existing_relations = {
-        (relation.crypto_asset_id, relation.license_component_id, relation.relation_type): relation.pk
-        for relation in Crypto_Asset_Component_Relation.objects.filter(crypto_asset_id__in=asset_ids.values())
-    }
+    _sync_rows(
+        Crypto_Asset_Component_Relation.objects.filter(crypto_asset_id__in=asset_ids.values()),
+        ("crypto_asset_id", "license_component_id", "relation_type"),
+        wanted_relations,
+    )
 
-    obsolete_relation_ids = [pk for key, pk in existing_relations.items() if key not in wanted_relations]
-    for batch in batched(obsolete_relation_ids, UPDATE_BATCH_SIZE):
-        Crypto_Asset_Component_Relation.objects.filter(pk__in=batch).delete()
 
-    Crypto_Asset_Component_Relation.objects.bulk_create(
-        [
-            Crypto_Asset_Component_Relation(
-                crypto_asset_id=asset_id, license_component_id=component_id, relation_type=relation_type
-            )
-            for asset_id, component_id, relation_type in wanted_relations
-            if (asset_id, component_id, relation_type) not in existing_relations
-        ],
+def _sync_rows(existing_rows: QuerySet, key_fields: tuple[str, ...], wanted_keys: set[tuple]) -> None:
+    # Deletes the existing rows whose key is not wanted anymore and creates the wanted ones that are missing
+    model = existing_rows.model
+    existing_keys = {tuple(key): pk for pk, *key in existing_rows.values_list("pk", *key_fields)}
+
+    obsolete_ids = [pk for key, pk in existing_keys.items() if key not in wanted_keys]
+    for batch in batched(obsolete_ids, UPDATE_BATCH_SIZE):
+        model.objects.filter(pk__in=batch).delete()
+
+    model.objects.bulk_create(
+        [model(**dict(zip(key_fields, key))) for key in wanted_keys if key not in existing_keys],
         BULK_BATCH_SIZE,
     )
 
