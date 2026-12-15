@@ -49,6 +49,8 @@ const listFilters = [
         choices={NIST_QUANTUM_SECURITY_LEVEL_CHOICES}
         alwaysOn
     />,
+    <TextInput source="provided_by_component" label="Provided by component" alwaysOn />,
+    <TextInput source="used_by_component" label="Used by component" alwaysOn />,
 ];
 
 const CryptoAssetList = () => {

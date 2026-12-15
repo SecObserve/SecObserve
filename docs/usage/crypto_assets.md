@@ -27,7 +27,7 @@ The tab `Crypto Assets` in the Product view lists the cryptographic assets of th
 
 Filtering for the quantum level `0 (not quantum-safe)` shows all algorithms, keys and certificates that have to be migrated to post-quantum cryptography.
 
-The entry `Crypto Assets` in the navigation lists the cryptographic assets of all products the user is allowed to see, with filters for name, asset type, material type, product, product group, branch / version, algorithm and quantum level. Columns without a value in any row of the page are hidden. It shows, for example, in which products a certain certificate is used. The entry is only shown if the user can see at least one cryptographic asset.
+The entry `Crypto Assets` in the navigation lists the cryptographic assets of all products the user is allowed to see, with filters for name, asset type, material type, product, product group, branch / version, algorithm, quantum level, provided by component and used by component. Columns without a value in any row of the page are hidden. It shows, for example, in which products a certain certificate is used. The entry is only shown if the user can see at least one cryptographic asset.
 
 After clicking on an entry, the details of the asset are shown, including its locations and all of its `cryptoProperties`.
 
@@ -35,11 +35,22 @@ Users with the role `Maintainer` or `Owner` can select assets in the `Crypto Ass
 
 ## Relations between cryptographic assets
 
-Cryptographic assets reference each other, for example a certificate references its signature algorithm and its public key. SecObserve reads these references from `relatedCryptographicAssets` (CycloneDX 1.7), from the fields `signatureAlgorithmRef`, `subjectPublicKeyRef`, `algorithmRef`, `cryptoRefArray` and `cipherSuites` (CycloneDX 1.6), and from `ikev2TransformTypes` and `securedBy` (both versions). References to assets that are not in the same file are ignored.
+Cryptographic assets reference each other, for example a certificate references its signature algorithm and its public key. SecObserve reads these references from `relatedCryptographicAssets` (CycloneDX 1.7), from the fields `signatureAlgorithmRef`, `subjectPublicKeyRef`, `algorithmRef`, `cryptoRefArray` and `cipherSuites` (CycloneDX 1.6), and from `ikev2TransformTypes` and `securedBy` (both versions). An entry in `dependencies` with a `dependsOn` from one cryptographic asset to another is a reference as well. References to assets that are not in the same file are ignored.
 
 The details of an asset show two lists:
 
 * **Uses:** The assets this asset references, e.g. the algorithm of a key.
 * **Used by:** The assets that reference this asset, e.g. all keys and certificates using a weak algorithm.
+
+## Relations to other components
+
+The `dependencies` of a CBOM can also connect cryptographic assets with other components, like libraries or operating system packages:
+
+* **Provides:** An entry with `provides` lists the cryptographic assets a component provides, e.g. the certificates of a CA bundle or the algorithms a crypto library implements.
+* **Uses:** An entry with `dependsOn` from a component to a cryptographic asset means that the component uses the asset, e.g. an HTTP library that verifies TLS connections with these certificates.
+
+These relations are stored with the [license components](license_management.md) of the same file, so they are only imported when license management is enabled. Relations to components that are not in the same file are ignored.
+
+The details of a cryptographic asset show the components in the lists **Provided by components** and **Used by components**. The details of a license component show the cryptographic assets in the lists **Provides crypto assets** and **Uses crypto assets**. The filters `Provided by component` and `Used by component` of the crypto asset lists show the assets that a component provides or uses, and the exports of the crypto assets have the columns `Provided by components` and `Used by components`.
 
 Crypto Assets can be exported to Excel or CSV and saved as reports, see [Exports and reports](exports_reports.md).

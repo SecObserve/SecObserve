@@ -24,6 +24,7 @@ from application.core.services.observation import (
     normalize_observation_fields,
 )
 from application.core.types import Observation_Log_Comment, Severity, Status
+from application.crypto_assets.models import Crypto_Asset_Component_Relation
 from application.epss.models import Exploit_Information
 from application.import_observations.models import (
     Api_Configuration,
@@ -1548,8 +1549,50 @@ class TestFileUploadObservations(BaseTestCase):
 
         mock_process_crypto_assets.assert_not_called()
 
-    def _file_upload_crypto_assets(self, sbom: bool) -> tuple[int, ...]:
-        with open("unittests/import_observations/parsers/cyclone_dx/files/cbom.json", "r") as cbom_file:
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    def test_file_upload_crypto_assets_component_relations(
+        self,
+        mock_apply_vex_statements_for_observation,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        # The crypto import finds the license components by the identity_hash the license import has set
+        self._file_upload_crypto_assets(sbom=True, file_name="cbom_relationships.json")
+
+        self.assertEqual(
+            {
+                ("ca-certificates-bundle:20261020-r0", "provides"),
+                ("ca-certificates:20261020-r0", "provides"),
+                ("certifi:2026.10.19", "provides"),
+                ("certifi:2026.10.23", "provides"),
+                ("certifi:2026.11.20", "provides"),
+                ("ghcr.io/secobserve/secobserve-backend:1.69.0", "provides"),
+                ("libssl3:3.5.10-r0", "uses"),
+                ("requests:2.34.2", "uses"),
+                ("truststore:0.10.4", "uses"),
+                ("truststore:0.10.5", "uses"),
+            },
+            set(
+                Crypto_Asset_Component_Relation.objects.filter(
+                    crypto_asset__product_id=1, crypto_asset__name="DigiCert Global Root G2"
+                ).values_list("license_component__component_name_version", "relation_type")
+            ),
+        )
+
+    def _file_upload_crypto_assets(self, sbom: bool, file_name: str = "cbom.json") -> tuple[int, ...]:
+        with open(f"unittests/import_observations/parsers/cyclone_dx/files/{file_name}", "r") as cbom_file:
             return file_upload_observations(
                 FileUploadParameters(
                     product=Product.objects.get(id=1),

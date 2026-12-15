@@ -66,7 +66,9 @@ const CryptoAssetEmbeddedList = ({ product }: CryptoAssetEmbeddedListProps) => {
                 label="Quantum level"
                 choices={NIST_QUANTUM_SECURITY_LEVEL_CHOICES}
                 alwaysOn
-            />
+            />,
+            <TextInput source="provided_by_component" label="Provided by component" alwaysOn />,
+            <TextInput source="used_by_component" label="Used by component" alwaysOn />
         );
         if (product?.has_services) {
             filters.push(<ServiceReferenceInput source="origin_service" product={product.id} alwaysOn />);

@@ -55,3 +55,13 @@ class Crypto_Primitive:
         ("other", "Other"),
         ("unknown", "Unknown"),
     ]
+
+
+class Crypto_Component_Relation_Type:
+    TYPE_PROVIDES = "provides"
+    TYPE_USES = "uses"
+
+    TYPE_CHOICES = [
+        (TYPE_PROVIDES, "Provides"),
+        (TYPE_USES, "Uses"),
+    ]

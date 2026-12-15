@@ -1,3 +1,5 @@
+from collections import defaultdict
+from itertools import batched
 from typing import Iterator, Optional
 
 from django.db.models.query import QuerySet
@@ -12,6 +14,16 @@ from application.commons.services.export import (
     select_columns,
 )
 from application.commons.services.functions import get_base_url_frontend
+from application.crypto_assets.models import Crypto_Asset_Component_Relation
+from application.crypto_assets.types import Crypto_Component_Relation_Type
+
+CHUNK_SIZE = 2000
+
+# Columns that are filled from the component relations, there is no portable string aggregation in the database
+RELATION_FIELDS = {
+    "provided_by_components": Crypto_Component_Relation_Type.TYPE_PROVIDES,
+    "used_by_components": Crypto_Component_Relation_Type.TYPE_USES,
+}
 
 COLUMNS = [
     ExportColumn("ID", "id", 10),
@@ -33,6 +45,8 @@ COLUMNS = [
     ExportColumn("Crypto properties", "crypto_properties", 30),
     ExportColumn("Not valid after", "not_valid_after", 20),
     ExportColumn("Locations", "locations", 30),
+    ExportColumn("Provided by components", "provided_by_components", 30),
+    ExportColumn("Used by components", "used_by_components", 30),
     ExportColumn("Created", "created", 20),
     ExportColumn("Last seen", "import_last_seen", 20),
     ExportColumn("Last change", "last_change", 20),
@@ -60,5 +74,31 @@ def _get_rows(crypto_assets: QuerySet, columns: list[ExportColumn]) -> Iterator[
         crypto_asset_url=frontend_url(base_url_frontend, "crypto_assets", "pk"),
         product_url=frontend_url(base_url_frontend, "products", "product_id"),
     )
+    query_fields = [column.field for column in columns if column.field not in RELATION_FIELDS]
+    # Index 0 of each row is the pk
+    positions = {field: index for index, field in enumerate(query_fields, start=1)}
     # One query with joins instead of loading the related objects row by row
-    return crypto_assets.values_list(*[column.field for column in columns]).iterator(chunk_size=2000)
+    rows = crypto_assets.values_list("pk", *query_fields).iterator(chunk_size=CHUNK_SIZE)
+
+    for chunk in batched(rows, CHUNK_SIZE):
+        relations = _get_relations([row[0] for row in chunk]) if len(query_fields) < len(columns) else {}
+        for row in chunk:
+            yield tuple(
+                (
+                    relations.get((row[0], RELATION_FIELDS[column.field]), "")
+                    if column.field in RELATION_FIELDS
+                    else row[positions[column.field]]
+                )
+                for column in columns
+            )
+
+
+def _get_relations(crypto_asset_ids: list[int]) -> dict[tuple[int, str], str]:
+    component_names: dict[tuple[int, str], list[str]] = defaultdict(list)
+    for crypto_asset_id, relation_type, component_name_version in (
+        Crypto_Asset_Component_Relation.objects.filter(crypto_asset_id__in=crypto_asset_ids)
+        .order_by("license_component__component_name_version")
+        .values_list("crypto_asset_id", "relation_type", "license_component__component_name_version")
+    ):
+        component_names[(crypto_asset_id, relation_type)].append(component_name_version)
+    return {key: ", ".join(names) for key, names in component_names.items()}
