@@ -55,7 +55,7 @@
     "devDependencies": {
         "@eslint/js": "10.0.1",
         "@microsoft/eslint-formatter-sarif": "3.1.0",
-        "@trivago/prettier-plugin-sort-imports": "6.1.0",
+        "@trivago/prettier-plugin-sort-imports": "6.1.2",
         "@types/humanize-duration": "3.27.4",
         "@types/node": "26.6.11",
         "@types/papaparse": " 5.5.2",
