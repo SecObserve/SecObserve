@@ -152,7 +152,8 @@ def _sync_relations(crypto_assets: list[Crypto_Asset], vulnerability_check: Vuln
 def _sync_component_relations(
     crypto_assets: list[Crypto_Asset], asset_ids: dict[str, int], vulnerability_check: Vulnerability_Check
 ) -> None:
-    # The license components of the same file have been imported before, the parser has set their identity_hash
+    # process_license_components has run before on the parser's License_Component objects and has set their
+    # identity_hash, so they can be matched with the saved components of the same file
     component_ids: dict[str, int] = dict(
         License_Component.objects.filter(
             product=vulnerability_check.product,

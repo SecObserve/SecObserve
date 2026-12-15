@@ -61,7 +61,7 @@ class TestExportCryptoAssets(BaseTestCase):
 
     def test_columns_cover_the_model(self):
         exported = {column.field.split("__")[0] for column in COLUMNS}
-        annotations = {"crypto_asset_url", "product_url", "provided_by", "used_by_components"}
+        annotations = {"crypto_asset_url", "product_url", "provided_by_components", "used_by_components"}
         fields = {field.name for field in Crypto_Asset._meta.concrete_fields}
 
         # A new field of Crypto_Asset has to be added to COLUMNS or EXCLUDED_FIELDS
@@ -107,7 +107,7 @@ class TestExportCryptoAssets(BaseTestCase):
         self.assertEqual([["Name", "Key size"], ["RSA-4096 public key", "4096"]], rows)
 
     def test_export_crypto_assets_csv_relation_columns(self):
-        response = export_crypto_assets_csv(self.queryset, ["provided_by", "name", "used_by_components"])
+        response = export_crypto_assets_csv(self.queryset, ["provided_by_components", "name", "used_by_components"])
 
         rows = list(csv.reader(StringIO(b"".join(response.streaming_content).decode("utf-8"), newline="")))
         self.assertEqual(
