@@ -72,10 +72,7 @@ COPY ./backend ${APP_HOME}
 # use prod settings
 COPY ./backend/config/settings/prod.py ${APP_HOME}/config/settings/dist.py
 
-# certificates for MS Azure managed MySQL database
-# single server
-COPY ./docker/backend/prod/database/BaltimoreCyberTrustRoot_combined.crt.pem ${APP_HOME}/BaltimoreCyberTrustRoot_combined.crt.pem
-# flexible server
+# certificates for MS Azure Database for MySQL flexible server
 COPY ./docker/backend/prod/database/combined-ca-certificates.pem ${APP_HOME}/combined-ca-certificates.pem
 
 # kics-scan ignore-block
