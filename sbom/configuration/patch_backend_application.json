@@ -1,33 +1,21 @@
 [
     {
-        "op": "replace",
-        "path": "/metadata/component/name",
-        "value": "SecObserve Backend Application"
-    },
-    {
-        "op": "replace",
-        "path": "/metadata/component/description",
-        "value": "Backend application of SecObserve, the open source vulnerability management system for software development and cloud environments."
-    },
-    {
-        "op": "replace",
-        "path": "/metadata/component/version",
-        "value": "REPLACE_VERSION"
-    },
-    {
-        "op": "replace",
-        "path": "/metadata/component/purl",
-        "value": "pkg:github/SecObserve/SecObserve@vREPLACE_VERSION#backend"
-    },
-    {
         "op": "add",
-        "path": "/metadata/component/licenses",
-        "value": [
-            {
-                "license": {
-                    "id": "BSD-3-Clause"
+        "path": "/metadata/component",
+        "value": {
+            "type": "application",
+            "bom-ref": "pkg:github/SecObserve/SecObserve@vREPLACE_VERSION#backend",
+            "name": "SecObserve Backend Application",
+            "version": "REPLACE_VERSION",
+            "description": "Backend application of SecObserve, the open source vulnerability management system for software development and cloud environments.",
+            "purl": "pkg:github/SecObserve/SecObserve@vREPLACE_VERSION#backend",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-3-Clause"
+                    }
                 }
-            }
-        ]
+            ]
+        }
     }
 ]

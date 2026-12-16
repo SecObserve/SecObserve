@@ -29,9 +29,5 @@
                 }
             }
         ]
-    },
-    {
-        "op": "remove",
-        "path": "/metadata/component/components/0"
     }
 ]

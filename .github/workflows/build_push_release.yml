@@ -273,6 +273,9 @@ jobs:
       packages: write
       id-token: write
     steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.14
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
@@ -297,12 +300,14 @@ jobs:
       -
         name: Install programs
         env:
-          CDXGEN_VERSION: 13.6.0
+          CYCLONEDX_NPM_VERSION: 7.0.1
+          CYCLONEDX_PY_VERSION: 9.0.2
           TRIVY_VERSION: 0.76.1
           SBOM_UTILITY_VERSION: 0.19.2
           CYCLONE_DX_CLI_VERSION: 0.33.1
         run: |
-          npm install -g @cdxgen/cdxgen@"$CDXGEN_VERSION"
+          npm install -g @cyclonedx/cyclonedx-npm@"$CYCLONEDX_NPM_VERSION"
+          python -m pip install -r backend/poetry_requirements.txt cyclonedx-bom=="$CYCLONEDX_PY_VERSION"
           cd /usr/local/bin
           wget --no-verbose https://github.com/CycloneDX/sbom-utility/releases/download/v"$SBOM_UTILITY_VERSION"/sbom-utility-v"$SBOM_UTILITY_VERSION"-linux-amd64.tar.gz -O - | tar -zxf -
           wget --no-verbose https://github.com/CycloneDX/cyclonedx-cli/releases/download/v"$CYCLONE_DX_CLI_VERSION"/cyclonedx-linux-x64
@@ -313,18 +318,16 @@ jobs:
         name: Generate SBOM for backend application
         env:
           VERSION: ${{ github.event.inputs.release }}
-          FETCH_LICENSE: 1
         working-directory: ./sbom
         run: |
-          mv ../backend/poetry_requirements.txt ../backend/poetry_requirements.sic
           sed -i "s|REPLACE_VERSION|$VERSION|g" ./configuration/patch_backend_application.json
-          cdxgen ../backend --type python --required-only --profile license-compliance --no-auto-compositions --output sbom_backend_application.json --spec-version 1.6
+          (cd ../backend && POETRY_VIRTUALENVS_OPTIONS_NO_PIP=true poetry install --no-root)
+          cyclonedx-py environment --spec-version 1.6 --output-reproducible --output-format JSON --output-file sbom_backend_application.json "$(cd ../backend && poetry env info --path)"
           sbom-utility trim --keys=externalReferences,properties,evidence,authors,lifecycles --quiet --input-file sbom_backend_application.json \
-            | sbom-utility patch --patch-file ./configuration/patch_supplier.json --quiet --input-file - \
-            | sbom-utility patch --patch-file ./configuration/patch_backend_application.json --quiet --input-file - --output-file sbom_backend_application_"$VERSION".json
+            | sbom-utility patch --patch-file ./configuration/patch_backend_application.json --quiet --input-file - \
+            | sbom-utility patch --patch-file ./configuration/patch_supplier.json --quiet --input-file - --output-file sbom_backend_application_"$VERSION".json
           sbom-utility validate --input-file sbom_backend_application_"$VERSION".json
           rm sbom_backend_application.json
-          mv ../backend/poetry_requirements.sic ../backend/poetry_requirements.txt
       - 
         name: Generate SBOM for frontend application
         env:
@@ -332,7 +335,8 @@ jobs:
         working-directory: ./sbom
         run: |
           sed -i "s|REPLACE_VERSION|$VERSION|g" ./configuration/patch_frontend_application.json
-          cdxgen ../frontend --type npm --no-babel --required-only --profile license-compliance --no-auto-compositions --project-name secobserve --output sbom_frontend_application.json --spec-version 1.6
+          (cd ../frontend && npm ci --ignore-scripts)
+          cyclonedx-npm --omit dev --ignore-npm-errors --spec-version 1.6 --output-reproducible --output-format JSON --output-file sbom_frontend_application.json ../frontend/package.json
           sbom-utility trim --keys=externalReferences,properties,evidence,authors,lifecycles --quiet --input-file sbom_frontend_application.json \
             | sbom-utility patch --patch-file ./configuration/patch_supplier.json --quiet --input-file - \
             | sbom-utility patch --patch-file ./configuration/patch_frontend_application.json --quiet --input-file - --output-file sbom_frontend_application_"$VERSION".json
