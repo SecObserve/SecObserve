@@ -17,6 +17,8 @@ def backfill_approvals(apps: Any, schema_editor: Any) -> None:  # pylint: disabl
             approval_date__isnull=False, assessment_status__in=["Approved", "Approved with edits", "Rejected"]
         )
         .select_related("observation__product", "approval_user")
+        # Can still be a plaintext '' until core 0108 has run, which the encrypted field cannot read
+        .defer("observation__product__issue_tracker_api_key")
         .order_by("approval_date", "id")
     )
     _bulk_create(
@@ -42,6 +44,7 @@ def backfill_approvals(apps: Any, schema_editor: Any) -> None:  # pylint: disabl
             product__isnull=False, approval_date__isnull=False, approval_status__in=["Approved", "Rejected"]
         )
         .select_related("product", "approval_user")
+        .defer("product__issue_tracker_api_key")
         .order_by("approval_date", "id")
     )
     _bulk_create(
