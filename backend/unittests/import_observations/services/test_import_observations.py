@@ -41,6 +41,7 @@ from application.import_observations.services.import_observations import (
     ApiImportParameters,
     FileUploadParameters,
     _deduplicate_cross_scanner,
+    _get_cross_scanner_observations,
     _process_current_observation,
     _process_new_observation,
     _resolve_unimported_observations,
@@ -2695,59 +2696,76 @@ class TestDeduplicateCrossScanner(BaseTestCase):
             origin_cloud_qualified_resource="cloud_resource",
             origin_kubernetes_qualified_resource="k8s_resource",
         )
+        # The service of the base test case isn't saved, so it has no id
+        self.key = (
+            "test_observation",
+            None,
+            "component_1",
+            "docker_1",
+            "https://example.com",
+            "/path/to/file",
+            1,
+            10,
+            "cloud_resource",
+            "k8s_resource",
+        )
 
     @patch("application.import_observations.services.import_observations.logger")
     def test_deduplicate_cross_scanner_disabled(self, mock_logger):
         """Test when feature is disabled, returns False without checking DB."""
         settings = type("Settings", (), {"feature_cross_scanner_deduplication": False})()
-        result = _deduplicate_cross_scanner(self.observation, settings)
+        cross_scanner_observations = _get_cross_scanner_observations(self.product_1, self.branch_1, settings)
+        result = _deduplicate_cross_scanner(self.observation, cross_scanner_observations)
 
+        self.assertIsNone(cross_scanner_observations)
         self.assertFalse(result)
         mock_logger.info.assert_not_called()
 
     @patch("application.import_observations.services.import_observations.logger")
-    @patch.object(Observation.objects, "filter")
-    def test_deduplicate_cross_scanner_enabled_with_duplicate(self, mock_filter, mock_logger):
-        """Test when feature is enabled and a duplicate exists."""
-        # Mock the filter chain
-        mock_filter_instance = mock_filter.return_value
-        mock_filter_instance.exclude.return_value.exists.return_value = True
-
-        settings = type("Settings", (), {"feature_cross_scanner_deduplication": True})()
-        result = _deduplicate_cross_scanner(self.observation, settings)
+    def test_deduplicate_cross_scanner_enabled_with_duplicate(self, mock_logger):
+        """Test when feature is enabled and another scanner found the same observation."""
+        result = _deduplicate_cross_scanner(self.observation, {self.key: {"scanner_1", "scanner_2"}})
 
         self.assertTrue(result)
-        mock_filter.assert_called_once_with(
-            product=self.observation.product,
-            title=self.observation.title,
-            branch=self.observation.branch,
-            origin_service=self.observation.origin_service,
-            origin_component_name_version=self.observation.origin_component_name_version,
-            origin_docker_image_name_tag=self.observation.origin_docker_image_name_tag,
-            origin_endpoint_url=self.observation.origin_endpoint_url,
-            origin_source_file=self.observation.origin_source_file,
-            origin_source_line_start=self.observation.origin_source_line_start,
-            origin_source_line_end=self.observation.origin_source_line_end,
-            origin_cloud_qualified_resource=self.observation.origin_cloud_qualified_resource,
-            origin_kubernetes_qualified_resource=self.observation.origin_kubernetes_qualified_resource,
-        )
-        mock_filter_instance.exclude.assert_called_once_with(scanner=self.observation.scanner)
         mock_logger.info.assert_called_once()
         self.assertIn("test_observation", mock_logger.info.call_args[0][1])
 
-    @patch.object(Observation.objects, "filter")
-    def test_deduplicate_cross_scanner_enabled_no_duplicate(self, mock_filter):
-        """Test when feature is enabled and no duplicate exists."""
-        # Mock the filter chain
-        mock_filter_instance = mock_filter.return_value
-        mock_filter_instance.exclude.return_value.exists.return_value = False
-
-        settings = type("Settings", (), {"feature_cross_scanner_deduplication": True})()
-        result = _deduplicate_cross_scanner(self.observation, settings)
+    def test_deduplicate_cross_scanner_enabled_same_scanner(self):
+        """Test when feature is enabled and only the same scanner found the observation."""
+        result = _deduplicate_cross_scanner(self.observation, {self.key: {"scanner_1"}})
 
         self.assertFalse(result)
-        mock_filter.assert_called_once()
-        mock_filter_instance.exclude.assert_called_once()
+
+    def test_deduplicate_cross_scanner_enabled_no_duplicate(self):
+        """Test when feature is enabled and no duplicate exists."""
+        other_key = ("other_observation",) + self.key[1:]
+        result = _deduplicate_cross_scanner(self.observation, {other_key: {"scanner_2"}})
+
+        self.assertFalse(result)
+
+
+class TestGetCrossScannerObservations(BaseTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
+
+    def test_get_cross_scanner_observations(self):
+        settings = type("Settings", (), {"feature_cross_scanner_deduplication": True})()
+        observation = Observation.objects.select_related("product", "branch").get(id=1)
+
+        with CaptureQueriesContext(connection) as queries:
+            cross_scanner_observations = _get_cross_scanner_observations(
+                observation.product, observation.branch, settings
+            )
+
+        self.assertEqual(1, len(queries))
+        self.assertEqual(
+            Observation.objects.filter(product=observation.product, branch=observation.branch).count(),
+            sum(len(scanners) for scanners in cross_scanner_observations.values()),
+        )
+        observation.scanner = "other_scanner"
+        self.assertTrue(_deduplicate_cross_scanner(observation, cross_scanner_observations))
 
 
 class TestProcessCurrentObservation(BaseTestCase):
