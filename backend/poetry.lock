@@ -1960,14 +1960,14 @@ dev = ["Sphinx (>=5.0.2)", "doc8 (>=0.11.2)", "pytest (>=7.0.1)", "pytest-xdist 
 
 [[package]]
 name = "licenselynx"
-version = "2.4.0"
+version = "2.5.0"
 description = "Deterministically map license strings to its canonical identifier"
 optional = false
 python-versions = ">=3.9"
 groups = ["main"]
 files = [
-    {file = "licenselynx-2.4.0-py3-none-any.whl", hash = "sha256:9b8373a88f144cf4e3f2bfa07cdfd46a04cca93484e805540b435216475e86eb"},
-    {file = "licenselynx-2.4.0.tar.gz", hash = "sha256:fa8938900d9bf385ff7789588cd9faefdf650b5d4409d00929e37ba2c32bee36"},
+    {file = "licenselynx-2.5.0-py3-none-any.whl", hash = "sha256:6b2f81f9088269ece485034612c4b54a490d6943c57911efe625f2602e917925"},
+    {file = "licenselynx-2.5.0.tar.gz", hash = "sha256:e0757b4a03f98cdda430f6a053cf455067d93d209cd5b55bc8f7b56f61f76b8b"},
 ]
 
 [[package]]
@@ -3998,4 +3998,4 @@ unittests = ["coverage", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "967cd1fe250848dd61764d41011408efdfdf78c2118af06943e3c93341df258c"
+content-hash = "a864bce3c8bee8347c62acf8e733ee8bf20db3771a08ce494f7b2c99b5143379"
