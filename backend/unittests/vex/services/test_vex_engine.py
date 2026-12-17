@@ -169,6 +169,8 @@ class TestApplyVEXStatementsForObservation(TestCase):
         engine.product = _make_product()
         engine.branch = None
         engine.vex_statements = vex_statements or []
+        engine.bom_vex_statements = {}
+        engine.component_vex_statements = {}
         return engine
 
     # ------------------------------------------------------------------
@@ -302,6 +304,52 @@ class TestApplyVEXStatementsForObservation(TestCase):
         )
         mock_apply.assert_called_once_with(comp_stmt, obs, None, ANY)
         mock_log.assert_not_called()
+
+    @patch(f"{MODULE}.write_observation_log_no_vex_statement")
+    @patch(f"{MODULE}._apply_vex_statement_for_observation", return_value=False)
+    @patch(f"{MODULE}.VEX_Statement")
+    @patch(f"{MODULE}.Settings")
+    def test_statements_read_once_per_component(self, mock_settings_cls, mock_vex_statement_cls, mock_apply, mock_log):
+        """Observations of the same component must not query the VEX statements again."""
+        mock_settings_cls.load.return_value = _make_settings()
+        mock_vex_statement_cls.objects.filter.return_value = []
+
+        engine = self._make_engine(vex_statements=[])
+        for vulnerability_id in ("CVE-2023-0001", "CVE-2023-0002"):
+            engine.apply_vex_statements_for_observation(
+                _make_observation(
+                    origin_component_cyclonedx_bom_link="urn:cdx:1234/1#flask",
+                    origin_component_purl="pkg:pypi/flask@2.3.0",
+                    vulnerability_id=vulnerability_id,
+                )
+            )
+
+        mock_vex_statement_cls.objects.filter.assert_has_calls(
+            [
+                call(component_cyclonedx_bom_link="urn:cdx:1234/1#flask"),
+                call(product_purl__startswith="pkg:pypi/flask", component_purl=""),
+            ]
+        )
+        self.assertEqual(2, mock_vex_statement_cls.objects.filter.call_count)
+
+    @patch(f"{MODULE}.write_observation_log_no_vex_statement")
+    @patch(f"{MODULE}._apply_vex_statement_for_observation", return_value=False)
+    @patch(f"{MODULE}.VEX_Statement")
+    @patch(f"{MODULE}.Settings")
+    def test_statements_read_once_per_package_across_versions(
+        self, mock_settings_cls, mock_vex_statement_cls, mock_apply, mock_log
+    ):
+        """Different versions of the same package share one query, the search PURL has no version."""
+        mock_settings_cls.load.return_value = _make_settings()
+        mock_vex_statement_cls.objects.filter.return_value = []
+
+        engine = self._make_engine(vex_statements=[])
+        for purl in ("pkg:pypi/flask@2.3.0", "pkg:pypi/flask@3.0.0"):
+            engine.apply_vex_statements_for_observation(_make_observation(origin_component_purl=purl))
+
+        mock_vex_statement_cls.objects.filter.assert_called_once_with(
+            product_purl__startswith="pkg:pypi/flask", component_purl=""
+        )
 
     @patch(f"{MODULE}.write_observation_log_no_vex_statement")
     @patch(f"{MODULE}._apply_vex_statement_for_observation", return_value=False)

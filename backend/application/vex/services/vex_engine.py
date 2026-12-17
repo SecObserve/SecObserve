@@ -32,6 +32,9 @@ class VEX_Engine:
         self.product = product
         self.branch = branch
         self.vex_statements: list[VEX_Statement] = []
+        # Many observations of an import share a component, the VEX statements are read once per component
+        self.bom_vex_statements: dict[str, list[VEX_Statement]] = {}
+        self.component_vex_statements: dict[str, list[VEX_Statement]] = {}
 
         product_purl = branch.purl if branch and branch.purl else product.purl
         if not product_purl:
@@ -54,9 +57,7 @@ class VEX_Engine:
 
         vex_statement_found = False
         if observation.origin_component_cyclonedx_bom_link:
-            bom_vex_statements = VEX_Statement.objects.filter(
-                component_cyclonedx_bom_link=observation.origin_component_cyclonedx_bom_link
-            )
+            bom_vex_statements = self._get_bom_vex_statements(observation.origin_component_cyclonedx_bom_link)
             for bom_vex_statement in bom_vex_statements:
                 vex_statement_found = _apply_vex_statement_for_observation(
                     bom_vex_statement, observation, previous_vex_statement, values_before
@@ -75,9 +76,7 @@ class VEX_Engine:
         if not vex_statement_found and observation.origin_component_purl:
             search_purl = _get_search_purl(observation.origin_component_purl)
             if search_purl:
-                component_vex_statements = list(
-                    VEX_Statement.objects.filter(product_purl__startswith=search_purl, component_purl="")
-                )
+                component_vex_statements = self._get_component_vex_statements(search_purl)
                 for component_vex_statement in component_vex_statements:
                     vex_statement_found = _apply_vex_statement_for_observation(
                         component_vex_statement, observation, previous_vex_statement, values_before
@@ -88,6 +87,20 @@ class VEX_Engine:
         # Write observation and observation log if no vex_statement was found but there was one before
         if not vex_statement_found and (previous_vex_statement != observation.vex_statement or observation.vex_status):
             write_observation_log_no_vex_statement(observation, previous_vex_statement, values_before)
+
+    def _get_bom_vex_statements(self, cyclonedx_bom_link: str) -> list[VEX_Statement]:
+        if cyclonedx_bom_link not in self.bom_vex_statements:
+            self.bom_vex_statements[cyclonedx_bom_link] = list(
+                VEX_Statement.objects.filter(component_cyclonedx_bom_link=cyclonedx_bom_link)
+            )
+        return self.bom_vex_statements[cyclonedx_bom_link]
+
+    def _get_component_vex_statements(self, search_purl: str) -> list[VEX_Statement]:
+        if search_purl not in self.component_vex_statements:
+            self.component_vex_statements[search_purl] = list(
+                VEX_Statement.objects.filter(product_purl__startswith=search_purl, component_purl="")
+            )
+        return self.component_vex_statements[search_purl]
 
 
 def _apply_vex_statement_for_observation(
