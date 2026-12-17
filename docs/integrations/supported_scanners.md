@@ -52,9 +52,10 @@ These scanners have been tested with SecObserve:
 | **DAST** |
 | [CryptoLyzer](https://gitlab.com/coroner/cryptolyzer) ^2)^ | CryptoLyzer | File |
 | [DrHeader](https://github.com/Santandersecurityresearch/DrHeader) | DrHeader | File |
+| [Nuclei](https://github.com/projectdiscovery/nuclei) ^3)^ | Nuclei | File |
 | [ZAP](https://www.zaproxy.org) | ZAP | File |
 | **Cloud infrastructure** |
-| [Azure Defender for Cloud](https://learn.microsoft.com/en-us/azure/defender-for-cloud/) ^3)^ | Azure Defender | File |
+| [Azure Defender for Cloud](https://learn.microsoft.com/en-us/azure/defender-for-cloud/) ^4)^ | Azure Defender | File |
 | [Prowler 3](https://github.com/prowler-cloud/prowler)| Prowler 3 | File |
 | [Prowler 4](https://github.com/prowler-cloud/prowler)| OCSF (Open Cybersecurity Schema Framework) | File |
 | [Trivy Operator Prometheus](https://github.com/aquasecurity/trivy-operator) | JSON | [API](../integrations/api_import.md#trivy-operator-prometheus) |
@@ -63,6 +64,8 @@ These scanners have been tested with SecObserve:
 
 ^2)^ The CryptoLyzer parser checks the results (TLS versions, cipher suites, elliptic curves and signature algorithms) against BSI (Bundesamt für Sicherheit in der Informationssicherheit) and [TLSRef](https://tlsref.org/) recommendations.
 
- ^3)^ The results of Azure Defender for Cloud have to be exported manually in CSV format from the Azure Portal.
+^3)^ Export the results with `-json-export` (`-je`), which writes a JSON array; JSON Lines (`-jsonl`) is not supported. Nuclei's SARIF marks every result as `kind: open`, and the SARIF parser skips such results. Up to 10 results per observation are stored as evidence; `-omit-raw` (`-or`) removes the raw request and response, but depending on the Nuclei version `curl-command` still holds the request headers and body. Since v3.11.0 Nuclei masks common headers such as `Authorization` and `Cookie`; other secret headers or parameters, and older versions, need `-redact <name>`. Templates that put random values into the URL path create a new observation on every scan.
+
+^4)^ The results of Azure Defender for Cloud have to be exported manually in CSV format from the Azure Portal.
 
 [GitHub actions and GitLab CI templates](../integrations/github_actions_and_templates.md) support running vulnerability checks and importing the results into SecObserve via GitHub workflows or GitLab CI pipelines in an efficient way.
