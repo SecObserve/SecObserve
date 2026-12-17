@@ -19,6 +19,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26'
+          cache: false
       -
         name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -32,8 +36,10 @@ jobs:
           TRIVY_VERSION: 0.76.1
           SBOM_UTILITY_VERSION: 0.19.2
           CYCLONE_DX_CLI_VERSION: 0.33.1
+          CBOMKIT_THEIA_VERSION: 1.3.0
         run: |
           npm install -g @cdxgen/cdxgen@"$CDXGEN_VERSION"
+          go install github.com/cbomkit/cbomkit-theia@v"$CBOMKIT_THEIA_VERSION"
           cd /usr/local/bin
           wget --no-verbose https://github.com/CycloneDX/sbom-utility/releases/download/v"$SBOM_UTILITY_VERSION"/sbom-utility-v"$SBOM_UTILITY_VERSION"-linux-amd64.tar.gz -O - | tar -zxf -
           wget --no-verbose https://github.com/CycloneDX/cyclonedx-cli/releases/download/v"$CYCLONE_DX_CLI_VERSION"/cyclonedx-linux-x64
@@ -80,6 +86,9 @@ jobs:
           sbom-utility trim --keys=externalReferences,properties,evidence,authors,lifecycles,services --quiet --input-file sbom_backend_container.json \
             | sbom-utility patch --patch-file ./configuration/patch_supplier.json --quiet --input-file - \
             | sbom-utility patch --patch-file ./configuration/patch_backend_container.json --quiet --input-file - --output-file sbom_backend_container_"$VERSION".json
+          cbomkit-theia image ghcr.io/secobserve/secobserve-backend:$VERSION --plugins certificates,opensslconf \
+            --bom sbom_backend_container_"$VERSION".json > sbom_backend_container_cbom.json
+          mv sbom_backend_container_cbom.json sbom_backend_container_"$VERSION".json
           sbom-utility validate --input-file sbom_backend_container_"$VERSION".json
           rm sbom_backend_container.json
       - 
@@ -93,6 +102,9 @@ jobs:
           sbom-utility trim --keys=externalReferences,properties,evidence,authors,lifecycles,services --quiet --input-file sbom_frontend_container.json \
             | sbom-utility patch --patch-file ./configuration/patch_supplier.json --quiet --input-file - \
             | sbom-utility patch --patch-file ./configuration/patch_frontend_container.json --quiet --input-file - --output-file sbom_frontend_container_"$VERSION".json
+          cbomkit-theia image ghcr.io/secobserve/secobserve-frontend:$VERSION --plugins certificates,opensslconf \
+            --bom sbom_frontend_container_"$VERSION".json > sbom_frontend_container_cbom.json
+          mv sbom_frontend_container_cbom.json sbom_frontend_container_"$VERSION".json
           sbom-utility validate --input-file sbom_frontend_container_"$VERSION".json
           rm sbom_frontend_container.json
       - 
