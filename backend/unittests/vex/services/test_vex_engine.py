@@ -336,6 +336,25 @@ class TestApplyVEXStatementsForObservation(TestCase):
     @patch(f"{MODULE}._apply_vex_statement_for_observation", return_value=False)
     @patch(f"{MODULE}.VEX_Statement")
     @patch(f"{MODULE}.Settings")
+    def test_statements_read_once_per_package_across_versions(
+        self, mock_settings_cls, mock_vex_statement_cls, mock_apply, mock_log
+    ):
+        """Different versions of the same package share one query, the search PURL has no version."""
+        mock_settings_cls.load.return_value = _make_settings()
+        mock_vex_statement_cls.objects.filter.return_value = []
+
+        engine = self._make_engine(vex_statements=[])
+        for purl in ("pkg:pypi/flask@2.3.0", "pkg:pypi/flask@3.0.0"):
+            engine.apply_vex_statements_for_observation(_make_observation(origin_component_purl=purl))
+
+        mock_vex_statement_cls.objects.filter.assert_called_once_with(
+            product_purl__startswith="pkg:pypi/flask", component_purl=""
+        )
+
+    @patch(f"{MODULE}.write_observation_log_no_vex_statement")
+    @patch(f"{MODULE}._apply_vex_statement_for_observation", return_value=False)
+    @patch(f"{MODULE}.VEX_Statement")
+    @patch(f"{MODULE}.Settings")
     def test_component_purl_fallback_breaks_after_first_match(
         self, mock_settings_cls, mock_vex_statement_cls, mock_apply, mock_log
     ):
