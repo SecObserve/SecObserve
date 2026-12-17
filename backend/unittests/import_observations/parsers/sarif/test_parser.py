@@ -281,3 +281,59 @@ Set when the resource will be become inactive.
                 '"ruleId": "typescript.react.portability.i18next.jsx-not-internationalized.jsx-not-internationalized"',
                 observation.unsaved_evidences[1][1],
             )
+
+    def test_security_severity_cwe(self):
+        with open(path.dirname(__file__) + "/files/security_severity_cwe.sarif") as testfile:
+            parser, parser_instance, data = detect_parser(testfile)
+            self.assertEqual("SARIF", parser.name)
+            self.assertIsInstance(parser_instance, SARIFParser)
+
+            observations, scanner = parser_instance.get_observations(data, Product(name="product"), None)
+
+            self.assertEqual("security-severity-scanner / 1.0", scanner)
+            self.assertEqual(6, len(observations))
+            self.assertEqual("SQL Injection", observations[0].title)
+            self.assertEqual("src/injection.py", observations[0].origin_source_file)
+            self.assertEqual(10, observations[0].origin_source_line_start)
+            self.assertEqual(Severity.SEVERITY_CRITICAL, observations[0].parser_severity)
+            self.assertEqual(89, observations[0].cwe)
+            self.assertEqual("Missing header", observations[1].title)
+            self.assertEqual("src/header.py", observations[1].origin_source_file)
+            self.assertEqual(3, observations[1].origin_source_line_start)
+            self.assertEqual(Severity.SEVERITY_CRITICAL, observations[1].parser_severity)
+            self.assertEqual(79, observations[1].cwe)
+            self.assertEqual("Weird", observations[2].title)
+            self.assertEqual("src/weird.py", observations[2].origin_source_file)
+            self.assertEqual(7, observations[2].origin_source_line_start)
+            self.assertEqual(Severity.SEVERITY_MEDIUM, observations[2].parser_severity)
+            self.assertIsNone(observations[2].cwe)
+            self.assertEqual("Header issue", observations[3].title)
+            self.assertEqual("src/header_issue.py", observations[3].origin_source_file)
+            self.assertEqual(20, observations[3].origin_source_line_start)
+            self.assertEqual(Severity.SEVERITY_HIGH, observations[3].parser_severity)
+            self.assertIsNone(observations[3].cwe)
+            self.assertEqual("No score", observations[4].title)
+            self.assertEqual("src/no_score.py", observations[4].origin_source_file)
+            self.assertEqual(1, observations[4].origin_source_line_start)
+            self.assertEqual(Severity.SEVERITY_MEDIUM, observations[4].parser_severity)
+            self.assertIsNone(observations[4].cwe)
+            self.assertEqual("Out of range", observations[5].title)
+            self.assertEqual("src/out_of_range.py", observations[5].origin_source_file)
+            self.assertEqual(4, observations[5].origin_source_line_start)
+            self.assertEqual(Severity.SEVERITY_HIGH, observations[5].parser_severity)
+            self.assertIsNone(observations[5].cwe)
+
+    def test_codeql_extensions(self):
+        with open(path.dirname(__file__) + "/files/codeql_extensions.sarif") as testfile:
+            parser, parser_instance, data = detect_parser(testfile)
+            self.assertEqual("SARIF", parser.name)
+            self.assertIsInstance(parser_instance, SARIFParser)
+
+            observations, scanner = parser_instance.get_observations(data, Product(name="product"), None)
+
+            self.assertEqual("CodeQL / 2.20.0", scanner)
+            self.assertEqual(1, len(observations))
+            self.assertEqual(Severity.SEVERITY_CRITICAL, observations[0].parser_severity)
+            self.assertEqual(78, observations[0].cwe)
+            self.assertEqual("src/run.py", observations[0].origin_source_file)
+            self.assertEqual(12, observations[0].origin_source_line_start)

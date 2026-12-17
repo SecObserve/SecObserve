@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from json import dumps
 from typing import Any, Optional, Tuple
@@ -18,6 +19,8 @@ SEVERITIES = {
     "note": Severity.SEVERITY_LOW,
     "none": Severity.SEVERITY_NONE,
 }
+CRITICAL_SECURITY_SEVERITY = 9.0  # lower bound of Critical in the CVSS v3 qualitative rating
+EXTERNAL_CWE_PATTERN = re.compile(r"external/cwe/cwe-(\d+)", re.IGNORECASE)
 
 
 @dataclass
@@ -210,6 +213,14 @@ class SARIFParser(BaseParser, BaseFileParser):
         return location
 
     def get_parser_severity(self, result: dict, sarif_scanner: str, sarif_rule: Rule) -> str:
+        if isinstance(sarif_rule.properties, dict):
+            security_severity = sarif_rule.properties.get("security-severity", "")
+            try:
+                if CRITICAL_SECURITY_SEVERITY <= float(str(security_severity)) <= 10.0:
+                    return Severity.SEVERITY_CRITICAL
+            except ValueError:
+                pass
+
         sarif_level = result.get("level")
         if sarif_level:
             parser_severity = SEVERITIES.get(sarif_level.lower(), Severity.SEVERITY_UNKNOWN)
@@ -315,7 +326,17 @@ class SARIFParser(BaseParser, BaseFileParser):
     def get_rules(self, run: dict) -> dict[str, Rule]:
         rules = {}
 
-        sarif_rules = run.get("tool", {}).get("driver", {}).get("rules", [])
+        sarif_rules: list[Any] = []
+        tool = run.get("tool", {})
+        for sarif_extension in tool.get("extensions", []):
+            if isinstance(sarif_extension, dict):
+                sarif_rules.extend(
+                    sarif_rule for sarif_rule in sarif_extension.get("rules", []) if isinstance(sarif_rule, dict)
+                )
+        sarif_rules.extend(
+            sarif_rule for sarif_rule in tool.get("driver", {}).get("rules", []) if isinstance(sarif_rule, dict)
+        )
+
         for sarif_rule in sarif_rules:
             if sarif_rule.get("help", {}).get("text"):
                 rule_help = sarif_rule.get("help", {}).get("text")
@@ -340,9 +361,12 @@ class SARIFParser(BaseParser, BaseFileParser):
     def get_cwe(self, tags: list[str]) -> Optional[int]:
         if tags:
             for tag in tags:
-                if tag.startswith("CWE-") and ":" in tag:
+                if isinstance(tag, str) and tag.startswith("CWE-") and ":" in tag:
                     tag_parts = tag.split(":")
                     return self.get_int_or_none(tag_parts[0][4:])
+            for tag in tags:
+                if isinstance(tag, str) and (match := EXTERNAL_CWE_PATTERN.fullmatch(tag)):
+                    return self.get_int_or_none(match.group(1))
         return None
 
     def get_bandit_severity(self, sarif_scanner: str, result: dict) -> str:
