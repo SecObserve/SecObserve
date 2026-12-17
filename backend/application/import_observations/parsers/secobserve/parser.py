@@ -1,3 +1,4 @@
+from json import dumps
 from typing import Any, Optional
 
 from application.core.models import Branch, Observation, Product
@@ -54,10 +55,14 @@ class SecObserveParser(BaseParser, BaseFileParser):
                 cwe=uploaded_observation.get("cwe"),
                 scanner=uploaded_observation.get("scanner"),
             )
-            reference = uploaded_observation.get("reference")
-            if reference:
-                observation.unsaved_references = [reference]
+            references = uploaded_observation.get("references")
+            if not isinstance(references, list):
+                references = [references]
+            references = [uploaded_observation.get("reference"), *references]
+            unique_references = list(dict.fromkeys(ref for ref in references if isinstance(ref, str) and ref))
+            observation.unsaved_references = unique_references
+            observation.unsaved_evidences.append(["Observation", dumps(uploaded_observation)])
             observations.append(observation)
 
-        scanner = observations[0].scanner if observations else self.get_name()
+        scanner = (observations[0].scanner if observations else None) or self.get_name()
         return observations, scanner
