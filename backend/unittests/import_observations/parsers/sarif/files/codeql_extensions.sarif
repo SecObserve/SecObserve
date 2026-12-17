@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CodeQL",
+          "semanticVersion": "2.20.0",
+          "rules": []
+        },
+        "extensions": [
+          {
+            "name": "codeql/python-queries",
+            "semanticVersion": "1.4.0",
+            "rules": [
+              {
+                "id": "py/command-line-injection",
+                "name": "PyCommandLineInjection",
+                "shortDescription": {
+                  "text": "Command line injection"
+                },
+                "properties": {
+                  "security-severity": "9.8",
+                  "tags": [
+                    "correctness",
+                    "security",
+                    "external/cwe/cwe-078",
+                    "external/cwe/cwe-088"
+                  ],
+                  "precision": "high"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "results": [
+        {
+          "ruleId": "py/command-line-injection",
+          "rule": {
+            "id": "py/command-line-injection",
+            "index": 0,
+            "toolComponent": {
+              "index": 0
+            }
+          },
+          "level": "error",
+          "message": {
+            "text": "Uncontrolled data used in code execution"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/run.py"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

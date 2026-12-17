@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "security-severity-scanner",
+          "version": "1.0",
+          "rules": [
+            {
+              "id": "R1",
+              "name": "SQL Injection",
+              "properties": {
+                "security-severity": "9.1",
+                "tags": [
+                  "security",
+                  "external/cwe/cwe-089"
+                ]
+              }
+            },
+            {
+              "id": "R2",
+              "name": "Missing header",
+              "properties": {
+                "security-severity": 9.0,
+                "tags": [
+                  "external/cwe/cwe-89",
+                  "CWE-79: Cross-site Scripting"
+                ]
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "R3",
+              "name": "Weird",
+              "properties": {
+                "security-severity": "high",
+                "tags": [
+                  "security",
+                  "see external/cwe/cwe-22",
+                  5
+                ]
+              }
+            },
+            {
+              "id": "R4",
+              "name": "Header issue",
+              "properties": {
+                "security-severity": "8.9",
+                "tags": [
+                  "security"
+                ]
+              }
+            },
+            {
+              "id": "R5",
+              "name": "No score",
+              "properties": {
+                "security-severity": null
+              }
+            },
+            {
+              "id": "R6",
+              "name": "Out of range",
+              "properties": {
+                "security-severity": "10.5"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "R1",
+          "level": "error",
+          "message": {
+            "text": "Injection found"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/injection.py"
+                },
+                "region": {
+                  "startLine": 10,
+                  "endLine": 12
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R2",
+          "message": {
+            "text": "Header missing"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/header.py"
+                },
+                "region": {
+                  "startLine": 3,
+                  "endLine": 5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R3",
+          "level": "warning",
+          "message": {
+            "text": "Weird finding"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/weird.py"
+                },
+                "region": {
+                  "endLine": 9,
+                  "startLine": 7
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R4",
+          "level": "error",
+          "message": {
+            "text": "Header issue"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/header_issue.py"
+                },
+                "region": {
+                  "endLine": 22,
+                  "startLine": 20
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R5",
+          "level": "warning",
+          "message": {
+            "text": "No score"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/no_score.py"
+                },
+                "region": {
+                  "endLine": 1,
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R6",
+          "level": "error",
+          "message": {
+            "text": "Out of range"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/out_of_range.py"
+                },
+                "region": {
+                  "startLine": 4,
+                  "endLine": 6
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
