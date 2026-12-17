@@ -365,6 +365,8 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     ]
     epss_scores = get_epss_scores_by_cves(cves)
     exploit_informations = get_exploit_information_by_cves(cves)
+    # Read with the first new observation, an import without new observations doesn't need it
+    cross_scanner_observations: Optional[dict[tuple, set[str]]] = None
     created_webhooks = get_subscribed_webhooks(Webhook_Event_Type.OBSERVATION_CREATED, import_parameters.product)
 
     for imported_observation in import_parameters.imported_observations:
@@ -410,7 +412,13 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
                 observations_this_run.add(imported_observation.identity_hash)
                 vulnerability_check_observations.add(observation_before)
             else:
-                if not _deduplicate_cross_scanner(imported_observation, settings):
+                if cross_scanner_observations is None:
+                    # In a transaction, the product lock serializes imports of this product; without one, the
+                    # snapshot can miss observations of concurrent imports
+                    cross_scanner_observations = _get_cross_scanner_observations(
+                        import_parameters.product, import_parameters.branch, settings
+                    )
+                if not _deduplicate_cross_scanner(imported_observation, cross_scanner_observations):
                     _process_new_observation(imported_observation, settings, epss_scores, exploit_informations)
 
                     set_propagated_assessment_for_new_observation(imported_observation)
@@ -726,30 +734,48 @@ def _md5(value: str) -> str:
     return hashlib.md5(value.encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
-def _deduplicate_cross_scanner(observation: Observation, settings: Settings) -> bool:
+# The fields that identify the same finding of different scanners
+_CROSS_SCANNER_FIELDS = (
+    "title",
+    "origin_service_id",
+    "origin_component_name_version",
+    "origin_docker_image_name_tag",
+    "origin_endpoint_url",
+    "origin_source_file",
+    "origin_source_line_start",
+    "origin_source_line_end",
+    "origin_cloud_qualified_resource",
+    "origin_kubernetes_qualified_resource",
+)
+
+
+def _get_cross_scanner_observations(
+    product: Product, branch: Optional[Branch], settings: Settings
+) -> Optional[dict[tuple, set[str]]]:
+    """
+    Reads the observations of the product and branch for the cross scanner deduplication in one query,
+    instead of one query per imported observation. Returns the scanners that found each finding,
+    by the values of _CROSS_SCANNER_FIELDS, or None if the deduplication is disabled.
+    """
     if not settings.feature_cross_scanner_deduplication:
+        return None
+
+    cross_scanner_observations: dict[tuple, set[str]] = {}
+    for values in Observation.objects.filter(product=product, branch=branch).values_list(
+        *_CROSS_SCANNER_FIELDS, "scanner"
+    ):
+        cross_scanner_observations.setdefault(values[:-1], set()).add(values[-1])
+    return cross_scanner_observations
+
+
+def _deduplicate_cross_scanner(
+    observation: Observation, cross_scanner_observations: Optional[dict[tuple, set[str]]]
+) -> bool:
+    if cross_scanner_observations is None:
         return False
 
-    duplicate_found = (
-        Observation.objects.filter(
-            product=observation.product,
-            title=observation.title,
-            branch=observation.branch,
-            origin_service=observation.origin_service,
-            origin_component_name_version=observation.origin_component_name_version,
-            origin_docker_image_name_tag=observation.origin_docker_image_name_tag,
-            origin_endpoint_url=observation.origin_endpoint_url,
-            origin_source_file=observation.origin_source_file,
-            origin_source_line_start=observation.origin_source_line_start,
-            origin_source_line_end=observation.origin_source_line_end,
-            origin_cloud_qualified_resource=observation.origin_cloud_qualified_resource,
-            origin_kubernetes_qualified_resource=observation.origin_kubernetes_qualified_resource,
-        )
-        .exclude(scanner=observation.scanner)
-        .exists()
-    )
-
-    if duplicate_found:
+    scanners = cross_scanner_observations.get(tuple(getattr(observation, field) for field in _CROSS_SCANNER_FIELDS))
+    if scanners and scanners - {observation.scanner}:
         logger.info("Cross scanner deduplication / Observation already saved: %s", observation.title)
         return True
 
