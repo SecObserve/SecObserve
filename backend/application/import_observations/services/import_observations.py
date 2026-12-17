@@ -365,10 +365,8 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     ]
     epss_scores = get_epss_scores_by_cves(cves)
     exploit_informations = get_exploit_information_by_cves(cves)
-    # Read after the observations have been locked, so a concurrent import can't change them anymore
-    cross_scanner_observations = _get_cross_scanner_observations(
-        import_parameters.product, import_parameters.branch, settings
-    )
+    # Read with the first new observation, an import without new observations doesn't need it
+    cross_scanner_observations: Optional[dict[tuple, set[str]]] = None
     created_webhooks = get_subscribed_webhooks(Webhook_Event_Type.OBSERVATION_CREATED, import_parameters.product)
 
     for imported_observation in import_parameters.imported_observations:
@@ -414,6 +412,12 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
                 observations_this_run.add(imported_observation.identity_hash)
                 vulnerability_check_observations.add(observation_before)
             else:
+                if cross_scanner_observations is None:
+                    # In a transaction, the product lock serializes imports of this product; without one, the
+                    # snapshot can miss observations of concurrent imports
+                    cross_scanner_observations = _get_cross_scanner_observations(
+                        import_parameters.product, import_parameters.branch, settings
+                    )
                 if not _deduplicate_cross_scanner(imported_observation, cross_scanner_observations):
                     _process_new_observation(imported_observation, settings, epss_scores, exploit_informations)
 

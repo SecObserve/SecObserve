@@ -440,6 +440,38 @@ class TestFileUploadObservations(BaseTestCase):
     @patch("application.import_observations.services.import_observations.apply_epss")
     @patch("application.import_observations.services.import_observations.apply_exploit_information")
     @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch(
+        "application.import_observations.services.import_observations._get_cross_scanner_observations",
+        return_value={},
+    )
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    def test_file_upload_observations_cross_scanner_observations_only_for_new_observations(
+        self,
+        mock_apply_vex_statements_for_observation,
+        mock_get_cross_scanner_observations,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        product = Product.objects.get(id=1)
+
+        self._import_file(product, "unittests/fixtures/data_1/bandit.sarif")
+        mock_get_cross_scanner_observations.assert_called_once()
+
+        mock_get_cross_scanner_observations.reset_mock()
+        self._import_file(product, "unittests/fixtures/data_1/bandit.sarif")
+        mock_get_cross_scanner_observations.assert_not_called()
+
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
     @patch("application.import_observations.services.import_observations._deduplicate_cross_scanner")
     @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
     def test_file_upload_observations_unchanged_only_import_last_seen(

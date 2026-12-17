@@ -19,7 +19,7 @@
             "origin_endpoint_url": "origin_endpoint_url_1",
             "origin_source_file": "origin_source_file_1",
             "origin_source_line_start": 10,
-            "origin_source_line_end": 11,
+            "origin_source_line_end": "11",
             "cvss3_score": 1.1,
             "cvss3_vector": "cvss3_vector_1",
             "cwe": 1,
