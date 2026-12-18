@@ -164,18 +164,18 @@ def file_upload_observations(
             .first()
         )
         if not observation_before:
-            # Without a known scanner no vulnerability check is created, but an existing one has been imported again
-            Vulnerability_Check.objects.filter(
+            # The scanner is unknown, it is not set to keep the one of an existing vulnerability check
+            Vulnerability_Check.objects.update_or_create(
                 product=file_upload_parameters.product,
                 branch=file_upload_parameters.branch,
                 service=service,
                 filename=filename,
                 api_configuration_name="",
-            ).update(
-                last_import=timezone.now(),
-                last_import_observations_new=0,
-                last_import_observations_updated=0,
-                last_import_observations_resolved=0,
+                defaults={
+                    "last_import_observations_new": 0,
+                    "last_import_observations_updated": 0,
+                    "last_import_observations_resolved": 0,
+                },
             )
             _check_security_gate(file_upload_parameters.product, file_upload_parameters.branch)
             emit_import_event(

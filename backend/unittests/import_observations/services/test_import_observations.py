@@ -1112,7 +1112,11 @@ class TestFileUploadObservations(BaseTestCase):
 
         self.assertEqual((0,) * 9, self._import_empty_list("drheader.json"))
 
-        self.assertFalse(Vulnerability_Check.objects.filter(filename="drheader.json").exists())
+        vulnerability_check = Vulnerability_Check.objects.get(filename="drheader.json")
+        self.assertEqual("", vulnerability_check.scanner)
+        self.assertEqual(0, vulnerability_check.last_import_observations_new)
+        self.assertEqual(0, vulnerability_check.last_import_observations_updated)
+        self.assertEqual(0, vulnerability_check.last_import_observations_resolved)
         self.assertIsNotNone(Branch.objects.get(id=1).last_import)
         self.assertTrue(Product.objects.get(id=1).security_gate_passed)
         mock_emit_import.assert_called_once_with(
