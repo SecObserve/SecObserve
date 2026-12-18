@@ -27,7 +27,7 @@ class BetterleaksParser(BaseParser, BaseFileParser):
         if data == []:
             return True
 
-        if not data or not isinstance(data, list):
+        if not isinstance(data, list) or not data or not isinstance(data[0], dict):
             return False
 
         if data[0].get("RuleID") and data[0].get("Match") and data[0].get("Secret"):

@@ -97,3 +97,8 @@ class TestParserDetector(TestCase):
                 parser = parser_class()
                 self.assertTrue(parser.check_format([]))
                 self.assertEqual(([], parser.get_name()), parser.get_observations([], None, None))
+
+    def test_list_parsers_reject_list_without_dicts(self):
+        for parser_class in (BetterleaksParser, DrHEADerParser, OCSFParser, ProwlerParser):
+            with self.subTest(parser_class.__name__):
+                self.assertFalse(parser_class().check_format(["a"]))

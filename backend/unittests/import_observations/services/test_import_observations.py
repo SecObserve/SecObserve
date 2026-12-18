@@ -1102,13 +1102,17 @@ class TestFileUploadObservations(BaseTestCase):
 
         self.assertEqual(statuses_before, list(observations.values_list("pk", "current_status")))
 
-    def test_file_upload_empty_list_without_previous_observations(self):
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_without_previous_observations(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
         Branch.objects.filter(pk=1).update(last_import=None)
+        Product.objects.filter(pk=1).update(security_gate_active=True, security_gate_passed=None)
 
         self.assertEqual((0,) * 9, self._import_empty_list("drheader.json"))
 
         self.assertFalse(Vulnerability_Check.objects.filter(filename="drheader.json").exists())
         self.assertIsNotNone(Branch.objects.get(id=1).last_import)
+        self.assertTrue(Product.objects.get(id=1).security_gate_passed)
 
     def test_file_upload_empty_list_sbom(self):
         with self.assertRaises(ValidationError):

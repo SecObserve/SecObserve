@@ -164,6 +164,7 @@ def file_upload_observations(
             .first()
         )
         if not observation_before:
+            _check_security_gate(file_upload_parameters.product, file_upload_parameters.branch)
             _set_branch_last_import(file_upload_parameters.branch)
             return 0, 0, 0, 0, 0, 0, 0, 0, 0
 
@@ -336,6 +337,11 @@ def _set_branch_last_import(branch: Optional[Branch]) -> None:
         Branch.objects.filter(pk=branch.pk).update(last_import=branch.last_import)
 
 
+def _check_security_gate(product: Product, branch: Optional[Branch]) -> None:
+    if (not branch and not product.repository_default_branch) or (branch and branch.is_default_branch):
+        check_security_gate(product)
+
+
 def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
     import_parameters: ImportParameters, settings: Settings
 ) -> Tuple[int, int, int]:
@@ -464,10 +470,7 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     if "last_observation_change" in import_parameters.product.get_dirty_fields():
         import_parameters.product.save(update_fields=["last_observation_change"])
 
-    if (not import_parameters.branch and not import_parameters.product.repository_default_branch) or (
-        import_parameters.branch and import_parameters.branch.is_default_branch
-    ):
-        check_security_gate(import_parameters.product)
+    _check_security_gate(import_parameters.product, import_parameters.branch)
 
     push_observations_to_issue_tracker(import_parameters.product, vulnerability_check_observations)
     find_potential_duplicates(import_parameters.product, import_parameters.branch, import_parameters.service)
