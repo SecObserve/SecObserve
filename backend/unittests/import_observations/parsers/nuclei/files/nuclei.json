@@ -7,7 +7,7 @@
     "info": {
       "name": "Apache Log4j2 Remote Code Injection",
       "author": ["pdteam"],
-      "tags": "cve,cve2021,rce,log4j",
+      "tags": ["cve", "cve2021", "rce", "log4j"],
       "reference": [
         "https://logging.apache.org/log4j/2.x/security.html",
         "https://www.cisa.gov/uscert/apache-log4j-vulnerability-guidance"
@@ -18,7 +18,7 @@
       "remediation": "Upgrade Apache Log4j2 to a supported fixed version and remove the vulnerable artifacts.",
       "classification": {
         "cve-id": ["cve-2021-44228"],
-        "cwe-id": ["CWE-502", "CWE-400"],
+        "cwe-id": ["cwe-502", "cwe-400"],
         "cvss-metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
         "cvss-score": 10,
         "epss-score": 0.97
@@ -46,7 +46,7 @@
     "info": {
       "name": "Wappalyzer Technology Detection",
       "author": ["pdteam"],
-      "tags": "tech,wappalyzer",
+      "tags": ["tech", "wappalyzer"],
       "severity": "info"
     },
     "type": "http",
@@ -67,7 +67,7 @@
     "info": {
       "name": "Wappalyzer Technology Detection",
       "author": ["pdteam"],
-      "tags": "tech,wappalyzer",
+      "tags": ["tech", "wappalyzer"],
       "severity": "info"
     },
     "type": "http",
@@ -88,7 +88,7 @@
     "info": {
       "name": "SaaS Service Detection",
       "author": ["pdteam"],
-      "tags": "dns,saas",
+      "tags": ["dns", "saas"],
       "reference": ["https://www.example.com/saas"],
       "severity": "info"
     },
@@ -107,10 +107,10 @@
     "info": {
       "name": "Weak Cipher Suites Detection",
       "author": ["pdteam"],
-      "tags": "ssl,tls",
-      "reference": "https://www.example.com/tls",
+      "tags": ["ssl", "tls"],
+      "reference": ["https://www.example.com/tls"],
       "severity": "low",
-      "classification": {"cwe-id": "CWE-326"}
+      "classification": {"cve-id": null, "cwe-id": ["cwe-326"]}
     },
     "type": "ssl",
     "host": "app.example.com",
@@ -126,7 +126,7 @@
     "info": {
       "name": "Oracle WebLogic Server - Remote Command Execution",
       "severity": "high",
-      "classification": {"cve-id": "CVE-2019-2725"}
+      "classification": {"cve-id": ["cve-2019-2725"]}
     },
     "type": "http",
     "matched-at": "https://same-name.example.com/find",
@@ -138,7 +138,7 @@
     "info": {
       "name": "Oracle WebLogic Server - Remote Command Execution",
       "severity": "high",
-      "classification": {"cve-id": "CVE-2019-2729"}
+      "classification": {"cve-id": ["cve-2019-2729"]}
     },
     "type": "http",
     "matched-at": "https://same-name.example.com/find",
@@ -168,11 +168,11 @@
     "info": {
       "name": "Exposed Environment File",
       "author": ["pdteam"],
-      "tags": "exposure,config",
+      "tags": ["exposure", "config"],
       "severity": "medium",
       "classification": {
         "cvss-metrics": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
-        "cwe-id": "CWE-200,CWE-538"
+        "cwe-id": ["cwe-200", "cwe-538"]
       }
     },
     "type": "http",
@@ -192,11 +192,11 @@
     "info": {
       "name": "Exposed Environment File",
       "author": ["pdteam"],
-      "tags": "exposure,config",
+      "tags": ["exposure", "config"],
       "severity": "medium",
       "classification": {
         "cvss-metrics": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
-        "cwe-id": "CWE-200,CWE-538"
+        "cwe-id": ["cwe-200", "cwe-538"]
       }
     },
     "type": "http",
@@ -209,18 +209,20 @@
     "matcher-status": false
   },
   {
-    "template": "dns/ipv6-detection.yaml",
+    "template": "code/ipv6-detection.yaml",
     "template-id": "ipv6-detection",
     "info": {"name": "IPv6 Address Detected", "author": ["pdteam"], "severity": "info"},
-    "type": "dns",
+    "type": "code",
+    "host": "2001:db8::1",
     "matched-at": "2001:db8::1",
     "matcher-status": true
   },
   {
-    "template": "dns/ipv6-detection.yaml",
+    "template": "code/ipv6-detection.yaml",
     "template-id": "ipv6-detection",
     "info": {"name": "IPv6 Address Detected", "author": ["pdteam"], "severity": "info"},
-    "type": "dns",
+    "type": "code",
+    "host": "2001:db8::2",
     "matched-at": "2001:db8::2",
     "matcher-status": true
   },
@@ -277,7 +279,7 @@
       "name": "Multiple CVEs",
       "author": ["pdteam"],
       "severity": "high",
-      "classification": {"cve-id": ["CVE-2024-0001", "cve-2024-0002", "CVE-2024-0002"]}
+      "classification": {"cve-id": ["cve-2024-0001", "cve-2024-0002", "cve-2024-0002"]}
     },
     "type": "http",
     "matched-at": "https://app.example.com/multiple",

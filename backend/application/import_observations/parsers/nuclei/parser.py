@@ -46,9 +46,7 @@ class NucleiParser(BaseParser, BaseFileParser):
     def _get_result_groups(self, data: Any) -> dict[tuple[str, Optional[int]], list[dict]]:
         result_groups: dict[tuple[str, Optional[int]], list[dict]] = {}
 
-        for entry in data if isinstance(data, list) else []:
-            if not isinstance(entry, dict):
-                continue
+        for entry in data:
             if entry.get("matcher-status") is False:
                 continue
 
@@ -65,22 +63,22 @@ class NucleiParser(BaseParser, BaseFileParser):
     def _create_observation(self, result_group: list[dict]) -> Observation:
         entry = result_group[0]
         title = self._get_title(entry)
-        info = self._get_info(entry)
-        classification = self._get_classification(info)
+        info = entry.get("info") or {}
+        classification = info.get("classification") or {}
 
-        cve_ids = list(dict.fromkeys(cve_id.upper() for cve_id in self._get_values(classification.get("cve-id"))))
-        cwe_ids = self._get_values(classification.get("cwe-id"))
+        cve_ids = list(dict.fromkeys(cve_id.upper() for cve_id in classification.get("cve-id") or []))
+        cwe_ids = classification.get("cwe-id") or []
         cwe_id = cwe_ids[0] if cwe_ids else ""
         if cwe_id.lower().startswith("cwe-"):
             cwe_id = cwe_id[4:]
-        cvss_metrics = self._get_string(classification.get("cvss-metrics"))
+        cvss_metrics = classification.get("cvss-metrics") or ""
 
         matched_at_values = sorted(
-            {self._remove_user_info(self._get_string(result.get("matched-at"))) for result in result_group} - {""}
+            {self._remove_user_info(result.get("matched-at") or "") for result in result_group} - {""}
         )
-        impact = self._get_string(info.get("impact"))
+        impact = (info.get("impact") or "").strip()
         description_parts = [
-            self._get_string(info.get("description")),
+            (info.get("description") or "").strip(),
             f"**Impact:** {impact}" if impact else "",
             f"**Further CVEs:** {', '.join(cve_ids[1:])}" if cve_ids[1:] else "",
             f"**Matched at:** {', '.join(matched_at_values)}" if matched_at_values else "",
@@ -89,62 +87,49 @@ class NucleiParser(BaseParser, BaseFileParser):
         observation = Observation(
             title=title,
             description="\n\n".join(part for part in description_parts if part),
-            recommendation=self._get_string(info.get("remediation")),
-            parser_severity=self._get_severity(self._get_string(info.get("severity"))),
+            recommendation=(info.get("remediation") or "").strip(),
+            parser_severity=self._get_severity(info.get("severity") or ""),
             origin_endpoint_url=self._get_endpoint_url(entry),
             vulnerability_id=cve_ids[0] if cve_ids else "",
             cwe=self.get_int_or_none(cwe_id),
             cvss3_vector=self._get_cvss_vector(cvss_metrics, "3"),
             cvss4_vector=self._get_cvss_vector(cvss_metrics, "4"),
-            scanner_observation_id=self._get_string(entry.get("template-id")),
+            scanner_observation_id=entry.get("template-id") or "",
             scanner=self.get_name(),
             origin_source_file=self._get_source_file(entry),
             origin_source_line_start=self._get_source_line_start(entry) if self._get_source_file(entry) else None,
         )
-        observation.unsaved_references = self._get_references(info.get("reference"))
+        observation.unsaved_references = [reference for reference in info.get("reference") or [] if reference]
         # shortcut: one template can match hundreds of URLs on one path; raise or drop the cap if users miss evidence
         observation.unsaved_evidences = [["Result", dumps(result)] for result in result_group[:10]]
 
         return observation
 
     def _get_title(self, entry: dict) -> str:
-        template_id = self._get_string(entry.get("template-id"))
-        name = self._get_string(self._get_info(entry).get("name")) or template_id
+        template_id = entry.get("template-id") or ""
+        name = (entry.get("info") or {}).get("name") or template_id
         qualifiers = [
             qualifier
             for qualifier in (
                 template_id if template_id.casefold() != name.casefold() else "",
-                self._get_string(entry.get("matcher-name")) or self._get_string(entry.get("extractor-name")),
-                self._get_string(entry.get("fuzzing_parameter")),
-                self._get_string(entry.get("fuzzing_position")),
+                entry.get("matcher-name") or entry.get("extractor-name") or "",
+                entry.get("fuzzing_parameter") or "",
+                entry.get("fuzzing_position") or "",
             )
             if qualifier
         ]
 
         return f"{name} ({', '.join(qualifiers)})" if qualifiers else name
 
-    def _get_info(self, entry: dict) -> dict:
-        info = entry.get("info", {})
-        return info if isinstance(info, dict) else {}
-
-    def _get_classification(self, info: dict) -> dict:
-        classification = info.get("classification", {})
-        return classification if isinstance(classification, dict) else {}
-
     def _get_source_file(self, entry: dict) -> str:
-        matched_at = self._get_string(entry.get("matched-at"))
-        return matched_at if self._get_string(entry.get("type")) == "file" else ""
+        return (entry.get("matched-at") or "") if entry.get("type") == "file" else ""
 
     def _get_endpoint_url(self, entry: dict) -> str:
-        selected_type = self._get_string(entry.get("type"))
+        selected_type = entry.get("type") or ""
         if selected_type == "file":
             return ""
 
-        value = (
-            self._get_string(entry.get("matched-at"))
-            or self._get_string(entry.get("url"))
-            or self._get_string(entry.get("host"))
-        )
+        value = entry.get("matched-at") or entry.get("url") or entry.get("host") or ""
         try:
             if "://" in value:
                 value = self._remove_user_info(value)
@@ -167,6 +152,7 @@ class NucleiParser(BaseParser, BaseFileParser):
     def _remove_user_info(self, value: str) -> str:
         if "://" not in value:
             return value
+        value = value.lstrip("/")
         try:
             split_result = urlsplit(value)
         except ValueError:
@@ -174,13 +160,7 @@ class NucleiParser(BaseParser, BaseFileParser):
         return split_result._replace(netloc=split_result.netloc.rpartition("@")[2]).geturl()
 
     def _get_source_line_start(self, entry: dict) -> Optional[int]:
-        matched_line = entry.get("matched-line")
-        if isinstance(matched_line, list) and matched_line and isinstance(matched_line[0], int):
-            return matched_line[0]
-        return None
-
-    def _get_string(self, value: Any) -> str:
-        return value if isinstance(value, str) else ""
+        return (entry.get("matched-line") or [None])[0]
 
     def _get_cvss_vector(self, cvss_metrics: str, version: str) -> str:
         if cvss_metrics.startswith(f"CVSS:{version}."):
@@ -196,17 +176,3 @@ class NucleiParser(BaseParser, BaseFileParser):
             "info": Severity.SEVERITY_NONE,
         }
         return severities.get(severity.lower(), Severity.SEVERITY_UNKNOWN)
-
-    def _get_values(self, value: Any) -> list[str]:
-        if isinstance(value, list):
-            return [item for item in value if isinstance(item, str) and item.strip()]
-        if isinstance(value, str):
-            return [item.strip() for item in value.split(",") if item.strip()]
-        return []
-
-    def _get_references(self, value: Any) -> list[str]:
-        if isinstance(value, list):
-            return [item for item in value if isinstance(item, str) and item.strip()]
-        if isinstance(value, str):
-            return [value.strip()] if value.strip() else []
-        return []
