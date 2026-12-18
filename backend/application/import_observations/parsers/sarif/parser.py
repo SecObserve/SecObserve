@@ -20,7 +20,7 @@ SEVERITIES = {
     "none": Severity.SEVERITY_NONE,
 }
 CRITICAL_SECURITY_SEVERITY = 9.0  # lower bound of Critical in the CVSS v3 qualitative rating
-EXTERNAL_CWE_PATTERN = re.compile(r"external/cwe/cwe-(\d+)", re.IGNORECASE)
+EXTERNAL_CWE_PATTERN = re.compile(r"external/cwe/cwe-(\d{1,6})", re.IGNORECASE)
 
 
 @dataclass
@@ -213,13 +213,14 @@ class SARIFParser(BaseParser, BaseFileParser):
         return location
 
     def get_parser_severity(self, result: dict, sarif_scanner: str, sarif_rule: Rule) -> str:
-        if isinstance(sarif_rule.properties, dict):
-            security_severity = sarif_rule.properties.get("security-severity", "")
-            try:
-                if CRITICAL_SECURITY_SEVERITY <= float(str(security_severity)) <= 10.0:
-                    return Severity.SEVERITY_CRITICAL
-            except ValueError:
-                pass
+        if not sarif_scanner.lower().startswith("dependency-check"):
+            if isinstance(sarif_rule.properties, dict):
+                security_severity = sarif_rule.properties.get("security-severity", "")
+                try:
+                    if CRITICAL_SECURITY_SEVERITY <= float(str(security_severity)) <= 10.0:
+                        return Severity.SEVERITY_CRITICAL
+                except ValueError:
+                    pass
 
         sarif_level = result.get("level")
         if sarif_level:
@@ -328,13 +329,13 @@ class SARIFParser(BaseParser, BaseFileParser):
 
         sarif_rules: list[Any] = []
         tool = run.get("tool", {})
-        for sarif_extension in tool.get("extensions", []):
+        for sarif_extension in tool.get("extensions") or []:
             if isinstance(sarif_extension, dict):
                 sarif_rules.extend(
-                    sarif_rule for sarif_rule in sarif_extension.get("rules", []) if isinstance(sarif_rule, dict)
+                    sarif_rule for sarif_rule in sarif_extension.get("rules") or [] if isinstance(sarif_rule, dict)
                 )
         sarif_rules.extend(
-            sarif_rule for sarif_rule in tool.get("driver", {}).get("rules", []) if isinstance(sarif_rule, dict)
+            sarif_rule for sarif_rule in (tool.get("driver") or {}).get("rules") or [] if isinstance(sarif_rule, dict)
         )
 
         for sarif_rule in sarif_rules:

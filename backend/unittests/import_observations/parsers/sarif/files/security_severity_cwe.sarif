@@ -68,6 +68,22 @@
               "properties": {
                 "security-severity": "10.5"
               }
+            },
+            {
+              "id": "R7",
+              "name": "Upper bound",
+              "properties": {
+                "security-severity": "10.0"
+              }
+            },
+            {
+              "id": "R8",
+              "name": "Long CWE",
+              "properties": {
+                "tags": [
+                  "external/cwe/cwe-1234567"
+                ]
+              }
             }
           ]
         }
@@ -187,6 +203,44 @@
                 "region": {
                   "startLine": 4,
                   "endLine": 6
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R7",
+          "level": "warning",
+          "message": {
+            "text": "Upper bound"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/upper_bound.py"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R8",
+          "level": "warning",
+          "message": {
+            "text": "Long CWE"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/long_cwe.py"
+                },
+                "region": {
+                  "startLine": 6
                 }
               }
             }
