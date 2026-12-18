@@ -102,7 +102,7 @@ class NucleiParser(BaseParser, BaseFileParser):
             origin_source_line_start=self._get_source_line_start(entry) if self._get_source_file(entry) else None,
         )
         observation.unsaved_references = self._get_references(info.get("reference"))
-        # ponytail: one template can match hundreds of URLs on one path; raise or drop the cap if users miss evidence
+        # shortcut: one template can match hundreds of URLs on one path; raise or drop the cap if users miss evidence
         observation.unsaved_evidences = [["Result", dumps(result)] for result in result_group[:10]]
 
         return observation
