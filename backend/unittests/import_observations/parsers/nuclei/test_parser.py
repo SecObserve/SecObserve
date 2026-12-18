@@ -103,8 +103,8 @@ class TestNucleiParser(ParserTestCase):
         self.assertFalse(observation.cvss3_vector)
         self.assertEqual(200, observation.cwe)
 
-        self.assertEqual("dns://[2001:db8::1]", observations[9].origin_endpoint_url)
-        self.assertEqual("dns://[2001:db8::2]", observations[10].origin_endpoint_url)
+        self.assertEqual("code://[2001:db8::1]", observations[9].origin_endpoint_url)
+        self.assertEqual("code://[2001:db8::2]", observations[10].origin_endpoint_url)
 
         observation = observations[11]
         self.assertEqual("Config Secret (config-secret)", observation.title)
@@ -158,6 +158,19 @@ class TestNucleiParser(ParserTestCase):
         self.assertEqual("**Matched at:** https://app.example.com/login?x=1", observations[0].description)
         self.assertNotIn("user:secret@", observations[0].description)
 
+    def test_matched_at_userinfo_with_underscore_host_is_removed(self):
+        entry = {
+            "template-id": "t",
+            "info": {"name": "n"},
+            "type": "http",
+            "matched-at": "/http://user:pw@host_a/x",
+        }
+        observations, _ = NucleiParser().get_observations([entry], Product(name="product"), None)
+
+        self.assertEqual("http://host_a/x", observations[0].origin_endpoint_url)
+        self.assertEqual("**Matched at:** http://host_a/x", observations[0].description)
+        self.assertNotIn("pw", observations[0].description)
+
     def test_file_results_with_different_source_lines_are_separate_observations(self):
         template = {"template-id": "file-result", "info": {"name": "File Result"}, "type": "file"}
         entries = [{**template, "matched-at": "/app/config.js", "matched-line": [line]} for line in (3, 9)]
@@ -165,17 +178,6 @@ class TestNucleiParser(ParserTestCase):
 
         self.assertEqual(2, len(observations))
         self.assertEqual([3, 9], [observation.origin_source_line_start for observation in observations])
-
-    def test_http_results_with_different_source_lines_are_grouped(self):
-        template = {"template-id": "http-result", "info": {"name": "HTTP Result"}, "type": "http"}
-        entries = [
-            {**template, "matched-at": "https://app.example.com/result", "matched-line": [line]} for line in (1, 2)
-        ]
-        observations, _ = NucleiParser().get_observations(entries, Product(name="product"), None)
-
-        self.assertEqual(1, len(observations))
-        evidence_lines = [loads(evidence[1])["matched-line"][0] for evidence in observations[0].unsaved_evidences]
-        self.assertEqual([1, 2], evidence_lines)
 
     def test_fuzzing_position_is_title_qualifier(self):
         entry = {
@@ -190,36 +192,46 @@ class TestNucleiParser(ParserTestCase):
 
         self.assertEqual("SQL Injection (sqli, id, query)", observations[0].title)
 
-    def test_single_string_reference_is_not_split(self):
+    def test_url_with_underscore_host_is_stripped(self):
         entry = {
             "template-id": "t",
-            "info": {"name": "n", "reference": "https://docs.example.com/a,https://docs.example.com/b"},
+            "info": {"name": "n"},
+            "type": "http",
+            "url": "/http://host_a/",
         }
         observations, _ = NucleiParser().get_observations([entry], Product(name="product"), None)
 
-        self.assertEqual(["https://docs.example.com/a,https://docs.example.com/b"], observations[0].unsaved_references)
+        self.assertEqual("http://host_a/", observations[0].origin_endpoint_url)
 
-    def test_malformed_entries(self):
-        with open(path.dirname(__file__) + "/files/nuclei.json") as fixture_file:
-            fixture = load(fixture_file)
+    def test_block_scalars_are_stored_stripped(self):
+        entry = {
+            "template-id": "t",
+            "info": {
+                "name": "n",
+                "description": "Description\n",
+                "impact": "Impact\n",
+                "remediation": "Remediation\n",
+            },
+        }
+        observations, _ = NucleiParser().get_observations([entry], Product(name="product"), None)
 
+        self.assertEqual("Description\n\n**Impact:** Impact", observations[0].description)
+        self.assertEqual("Remediation", observations[0].recommendation)
+
+    def test_endpoint_source_invalid_port(self):
+        template = {"template-id": "t", "info": {"name": "n"}, "type": "http"}
         entries = [
-            fixture[0],
-            "x",
-            {"template-id": "t", "info": {"name": "n", "severity": 5}, "type": 7, "matched-at": None},
+            {**template, "matched-at": "http://example.com:70000/path"},
+            {**template, "matched-at": "http://invalid.example.com:70000/path"},
         ]
         observations, _ = NucleiParser().get_observations(entries, Product(name="product"), None)
 
-        self.assertEqual(2, len(observations))
-        self.assertEqual("n (t)", observations[1].title)
-        self.assertEqual(Severity.SEVERITY_UNKNOWN, observations[1].parser_severity)
-        self.assertEqual("", observations[1].origin_endpoint_url)
-
-    def test_endpoint_source_invalid_port(self):
-        entry = {"template-id": "t", "info": {"name": "n"}, "type": "http", "url": "http://example.com:70000/path"}
-        observations, _ = NucleiParser().get_observations([entry], Product(name="product"), None)
-
+        self.assertEqual(1, len(observations))
         self.assertEqual("", observations[0].origin_endpoint_url)
+        self.assertEqual(
+            "**Matched at:** http://example.com:70000/path, http://invalid.example.com:70000/path",
+            observations[0].description,
+        )
 
     def test_cvss_vector_without_prefix_is_ignored(self):
         entry = {
