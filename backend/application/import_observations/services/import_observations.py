@@ -151,7 +151,7 @@ def file_upload_observations(
 
     try:
         parser, parser_instance, data = detect_parser(file_upload_parameters.file)
-    except EmptyListError:
+    except EmptyListError as e:
         if file_upload_parameters.sbom:
             raise
 
@@ -164,13 +164,35 @@ def file_upload_observations(
             .first()
         )
         if not observation_before:
+            # Without a known scanner no vulnerability check is created, but an existing one has been imported again
+            Vulnerability_Check.objects.filter(
+                product=file_upload_parameters.product,
+                branch=file_upload_parameters.branch,
+                service=service,
+                filename=filename,
+                api_configuration_name="",
+            ).update(
+                last_import=timezone.now(),
+                last_import_observations_new=0,
+                last_import_observations_updated=0,
+                last_import_observations_resolved=0,
+            )
             _check_security_gate(file_upload_parameters.product, file_upload_parameters.branch)
+            emit_import_event(
+                product=file_upload_parameters.product,
+                branch=file_upload_parameters.branch,
+                service=service,
+                parser_name="",
+                filename=filename,
+                api_configuration_name="",
+                numbers=(0, 0, 0),
+            )
             _set_branch_last_import(file_upload_parameters.branch)
             return 0, 0, 0, 0, 0, 0, 0, 0, 0
 
         parser, parser_instance, data = observation_before.parser, instanciate_parser(observation_before.parser), []
         if not isinstance(parser_instance, BaseFileParser) or not parser_instance.check_format(data):
-            raise
+            raise ValidationError(f"File is an empty list, which is not valid for parser {parser.name}") from e
 
     numbers_observations: Tuple[int, int, int] = 0, 0, 0
     new_observations = None

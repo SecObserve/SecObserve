@@ -45,7 +45,7 @@ Webhooks and deliveries can also be managed with the [REST API](rest_api.md), se
 | `assessment.approval_decided` | An assessment is approved or rejected, see `assessment.assessment_status`. | `product`, `observation`, `assessment` |
 | `rule.approval_requested` | A rule needs approval. | `product`, `rule` |
 | `rule.approval_decided` | A rule is approved or rejected, see `rule.approval_status`. | `product`, `rule` |
-| `import.completed` | An import of observations has finished: file upload, API import, OSV or VulnerableCode scan. | `product`, `import` with the numbers of new, updated and resolved observations |
+| `import.completed` | An import of observations has finished: file upload, API import, OSV or VulnerableCode scan. | `product`, `import` with the numbers of new, updated and resolved observations. `import.parser` is empty for an empty JSON list without previous observations, because its scanner is unknown. |
 | `security_gate.changed` | The security gate of the product changed between passed, failed and not evaluated. | `product`, whose `security_gate_passed` is the new state |
 
 With a minimum severity (`min_severity`), a webhook gets the `observation.*` and `assessment.*` events only for observations with at least this severity. The other events are not filtered by severity.

@@ -1097,13 +1097,15 @@ class TestFileUploadObservations(BaseTestCase):
         statuses_before = list(observations.values_list("pk", "current_status"))
         self.assertTrue(statuses_before)
 
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(ValidationError) as e:
             self._import_empty_list("bandit.sarif")
+        self.assertEqual(["File is an empty list, which is not valid for parser SARIF"], e.exception.detail)
 
         self.assertEqual(statuses_before, list(observations.values_list("pk", "current_status")))
 
+    @patch("application.import_observations.services.import_observations.emit_import_event")
     @patch("application.commons.services.global_request.get_current_request")
-    def test_file_upload_empty_list_without_previous_observations(self, mock_get_current_request):
+    def test_file_upload_empty_list_without_previous_observations(self, mock_get_current_request, mock_emit_import):
         mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
         Branch.objects.filter(pk=1).update(last_import=None)
         Product.objects.filter(pk=1).update(security_gate_active=True, security_gate_passed=None)
@@ -1113,6 +1115,46 @@ class TestFileUploadObservations(BaseTestCase):
         self.assertFalse(Vulnerability_Check.objects.filter(filename="drheader.json").exists())
         self.assertIsNotNone(Branch.objects.get(id=1).last_import)
         self.assertTrue(Product.objects.get(id=1).security_gate_passed)
+        mock_emit_import.assert_called_once_with(
+            product=Product.objects.get(id=1),
+            branch=Branch.objects.get(id=1),
+            service=Service.objects.get(product_id=1, name="test_service"),
+            parser_name="",
+            filename="drheader.json",
+            api_configuration_name="",
+            numbers=(0, 0, 0),
+        )
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_updates_existing_vulnerability_check(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        service = Service.objects.get_or_create(product_id=1, name="test_service")[0]
+        checks = {
+            filename: Vulnerability_Check.objects.create(
+                product_id=1,
+                branch_id=1,
+                service=service,
+                filename=filename,
+                scanner="Prowler 3",
+                last_import_observations_new=3,
+                last_import_observations_updated=2,
+                last_import_observations_resolved=1,
+            )
+            for filename in ("prowler.json", "other.json")
+        }
+
+        self.assertEqual((0,) * 9, self._import_empty_list("prowler.json"))
+
+        check = Vulnerability_Check.objects.get(filename="prowler.json")
+        self.assertGreater(check.last_import, checks["prowler.json"].last_import)
+        self.assertEqual(0, check.last_import_observations_new)
+        self.assertEqual(0, check.last_import_observations_updated)
+        self.assertEqual(0, check.last_import_observations_resolved)
+        self.assertEqual("Prowler 3", check.scanner)
+
+        other_check = Vulnerability_Check.objects.get(filename="other.json")
+        self.assertEqual(checks["other.json"].last_import, other_check.last_import)
+        self.assertEqual(3, other_check.last_import_observations_new)
 
     def test_file_upload_empty_list_sbom(self):
         with self.assertRaises(ValidationError):
