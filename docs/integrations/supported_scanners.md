@@ -22,6 +22,8 @@ While every vulnerability scanner writes its own format, there are 2 standardize
 
 This means the `CycloneDX` and `SARIF` parsers can import data from a variety of vulnerability scanners, while other vulnerability scanners need a dedicated parser for their special data format.
 
+Convert findings from scanners without a dedicated parser to the [SecObserve format](secobserve_format.md) and import them as a file.
+
 ## Scanners
 
 These scanners have been tested with SecObserve:

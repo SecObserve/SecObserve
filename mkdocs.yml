@@ -93,6 +93,7 @@ nav:
   - Integrations:
     - Overview: integrations/overview.md
     - Supported scanners: integrations/supported_scanners.md
+    - SecObserve format: integrations/secobserve_format.md
     - API import: integrations/api_import.md
     - GitHub actions and GitLab CI templates: integrations/github_actions_and_templates.md
     - OpenID Connect: integrations/oidc_authentication.md

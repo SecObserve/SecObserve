@@ -28,6 +28,17 @@
         {
             "title": "title_2",
             "reference": "https://example.com"
+        },
+        {
+            "title": "title_3",
+            "reference": "https://example.com/1",
+            "references": ["https://example.com/2", "", null, 42, {"url": "https://example.com/5"}, "https://example.com/1", "https://example.com/3"],
+            "request": "GET /search?q=1 HTTP/1.1",
+            "poc": "curl https://example.com/search?q=1"
+        },
+        {
+            "title": "title_4",
+            "references": "https://example.com/4"
         }
     ]
 }
