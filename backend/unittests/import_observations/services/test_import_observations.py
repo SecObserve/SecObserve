@@ -3,7 +3,7 @@ import os
 import tempfile
 from unittest.mock import call, patch
 
-from django.core.files.base import File
+from django.core.files.base import ContentFile, File
 from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -49,6 +49,7 @@ from application.import_observations.services.import_observations import (
     api_import_observations,
     file_upload_observations,
 )
+from application.import_observations.services.parser_registry import register_parser
 from application.licenses.models import (
     License,
     License_Component,
@@ -1047,6 +1048,121 @@ class TestFileUploadObservations(BaseTestCase):
 
     def _product_updates(self, context):
         return [query["sql"] for query in context.captured_queries if query["sql"].startswith('UPDATE "core_product"')]
+
+    def _import_empty_list(self, file_name, sbom=False):
+        return file_upload_observations(
+            FileUploadParameters(
+                product=Product.objects.get(id=1),
+                branch=Branch.objects.get(id=1),
+                file=ContentFile(b"[]", name=file_name),
+                service_name="test_service",
+                docker_image_name_tag="",
+                endpoint_url="",
+                kubernetes_cluster="",
+                kubernetes_namespace="",
+                kubernetes_resource_type="",
+                kubernetes_resource_name="",
+                suppress_licenses=False,
+                sbom=sbom,
+            )
+        )
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_resolves_observations(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        register_parser("drheader", "DrHEADerParser")
+
+        observations_new = self._import_file(
+            Product.objects.get(id=1), "unittests/import_observations/parsers/drheader/files/drheader.json"
+        )[0]
+        self.assertGreater(observations_new, 0)
+
+        self.assertEqual((0, 0, observations_new), self._import_empty_list("drheader.json")[:3])
+
+        observations = Observation.objects.filter(upload_filename="drheader.json")
+        self.assertEqual({Status.STATUS_RESOLVED}, set(observations.values_list("current_status", flat=True)))
+        vulnerability_check = Vulnerability_Check.objects.get(filename="drheader.json")
+        self.assertEqual(observations_new, vulnerability_check.last_import_observations_resolved)
+        self.assertEqual("DrHeader", vulnerability_check.scanner)
+
+        # The next clean scan finds the parser with the resolved observations
+        self.assertEqual((0, 0, 0), self._import_empty_list("drheader.json")[:3])
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_other_format(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        self._import_file(Product.objects.get(id=1), "unittests/fixtures/data_1/bandit.sarif")
+        observations = Observation.objects.filter(upload_filename="bandit.sarif").order_by("pk")
+        statuses_before = list(observations.values_list("pk", "current_status"))
+        self.assertTrue(statuses_before)
+
+        with self.assertRaises(ValidationError) as e:
+            self._import_empty_list("bandit.sarif")
+        self.assertEqual(["File is an empty list, which is not valid for parser SARIF"], e.exception.detail)
+
+        self.assertEqual(statuses_before, list(observations.values_list("pk", "current_status")))
+
+    @patch("application.import_observations.services.import_observations.emit_import_event")
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_without_previous_observations(self, mock_get_current_request, mock_emit_import):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        Branch.objects.filter(pk=1).update(last_import=None)
+        Product.objects.filter(pk=1).update(security_gate_active=True, security_gate_passed=None)
+
+        self.assertEqual((0,) * 9, self._import_empty_list("drheader.json"))
+
+        vulnerability_check = Vulnerability_Check.objects.get(filename="drheader.json")
+        self.assertEqual("", vulnerability_check.scanner)
+        self.assertEqual(0, vulnerability_check.last_import_observations_new)
+        self.assertEqual(0, vulnerability_check.last_import_observations_updated)
+        self.assertEqual(0, vulnerability_check.last_import_observations_resolved)
+        self.assertIsNotNone(Branch.objects.get(id=1).last_import)
+        self.assertTrue(Product.objects.get(id=1).security_gate_passed)
+        mock_emit_import.assert_called_once_with(
+            product=Product.objects.get(id=1),
+            branch=Branch.objects.get(id=1),
+            service=Service.objects.get(product_id=1, name="test_service"),
+            parser_name="",
+            filename="drheader.json",
+            api_configuration_name="",
+            numbers=(0, 0, 0),
+        )
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_updates_existing_vulnerability_check(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        service = Service.objects.get_or_create(product_id=1, name="test_service")[0]
+        checks = {
+            filename: Vulnerability_Check.objects.create(
+                product_id=1,
+                branch_id=1,
+                service=service,
+                filename=filename,
+                scanner="Prowler 3",
+                last_import_observations_new=3,
+                last_import_observations_updated=2,
+                last_import_observations_resolved=1,
+            )
+            for filename in ("prowler.json", "other.json")
+        }
+
+        self.assertEqual((0,) * 9, self._import_empty_list("prowler.json"))
+
+        check = Vulnerability_Check.objects.get(filename="prowler.json")
+        self.assertGreater(check.last_import, checks["prowler.json"].last_import)
+        self.assertEqual(0, check.last_import_observations_new)
+        self.assertEqual(0, check.last_import_observations_updated)
+        self.assertEqual(0, check.last_import_observations_resolved)
+        self.assertEqual("Prowler 3", check.scanner)
+
+        other_check = Vulnerability_Check.objects.get(filename="other.json")
+        self.assertEqual(checks["other.json"].last_import, other_check.last_import)
+        self.assertEqual(3, other_check.last_import_observations_new)
+
+    def test_file_upload_empty_list_sbom(self):
+        with self.assertRaises(ValidationError):
+            self._import_empty_list("sbom.json", sbom=True)
 
     def _import_file(self, product, file_name, docker_image_name_tag="test_docker_image_name_tag"):
         with open(file_name, "r") as file:
