@@ -443,7 +443,10 @@ class TestRuleEngineRegoPerObservation(BaseTestCase):
 
     def test_regopy_is_not_loaded_at_startup(self):
         # Needs its own process, regopy is already loaded in this one
-        code = "import sys, django; django.setup(); import config.urls; sys.exit('regopy' in sys.modules)"
+        code = (
+            "import sys, django; django.setup(); import config.urls; "
+            "sys.exit('regopy is loaded at startup' if 'regopy' in sys.modules else 0)"
+        )
 
         result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
 
