@@ -3,7 +3,7 @@ import os
 import tempfile
 from unittest.mock import call, patch
 
-from django.core.files.base import File
+from django.core.files.base import ContentFile, File
 from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -49,6 +49,7 @@ from application.import_observations.services.import_observations import (
     api_import_observations,
     file_upload_observations,
 )
+from application.import_observations.services.parser_registry import register_parser
 from application.licenses.models import (
     License,
     License_Component,
@@ -1047,6 +1048,71 @@ class TestFileUploadObservations(BaseTestCase):
 
     def _product_updates(self, context):
         return [query["sql"] for query in context.captured_queries if query["sql"].startswith('UPDATE "core_product"')]
+
+    def _import_empty_list(self, file_name, sbom=False):
+        return file_upload_observations(
+            FileUploadParameters(
+                product=Product.objects.get(id=1),
+                branch=Branch.objects.get(id=1),
+                file=ContentFile(b"[]", name=file_name),
+                service_name="test_service",
+                docker_image_name_tag="",
+                endpoint_url="",
+                kubernetes_cluster="",
+                kubernetes_namespace="",
+                kubernetes_resource_type="",
+                kubernetes_resource_name="",
+                suppress_licenses=False,
+                sbom=sbom,
+            )
+        )
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_resolves_observations(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        register_parser("drheader", "DrHEADerParser")
+
+        observations_new = self._import_file(
+            Product.objects.get(id=1), "unittests/import_observations/parsers/drheader/files/drheader.json"
+        )[0]
+        self.assertGreater(observations_new, 0)
+
+        self.assertEqual((0, 0, observations_new), self._import_empty_list("drheader.json")[:3])
+
+        observations = Observation.objects.filter(upload_filename="drheader.json")
+        self.assertEqual({Status.STATUS_RESOLVED}, set(observations.values_list("current_status", flat=True)))
+        vulnerability_check = Vulnerability_Check.objects.get(filename="drheader.json")
+        self.assertEqual(observations_new, vulnerability_check.last_import_observations_resolved)
+        self.assertEqual("DrHeader", vulnerability_check.scanner)
+
+        # The next clean scan finds the parser with the resolved observations
+        self.assertEqual((0, 0, 0), self._import_empty_list("drheader.json")[:3])
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_other_format(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        self._import_file(Product.objects.get(id=1), "unittests/fixtures/data_1/bandit.sarif")
+        observations = Observation.objects.filter(upload_filename="bandit.sarif").order_by("pk")
+        statuses_before = list(observations.values_list("pk", "current_status"))
+        self.assertTrue(statuses_before)
+
+        with self.assertRaises(ValidationError):
+            self._import_empty_list("bandit.sarif")
+
+        self.assertEqual(statuses_before, list(observations.values_list("pk", "current_status")))
+
+    def test_file_upload_empty_list_without_previous_observations(self):
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        self.assertEqual((0,) * 9, self._import_empty_list("drheader.json"))
+
+        self.assertFalse(Vulnerability_Check.objects.filter(filename="drheader.json").exists())
+        self.assertIsNotNone(Branch.objects.get(id=1).last_import)
+
+    def test_file_upload_empty_list_sbom(self):
+        with self.assertRaises(ValidationError):
+            self._import_empty_list("sbom.json", sbom=True)
 
     def _import_file(self, product, file_name, docker_image_name_tag="test_docker_image_name_tag"):
         with open(file_name, "r") as file:

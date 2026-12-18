@@ -6,7 +6,7 @@ from typing import Any, Optional
 from django.core.files.base import File
 from rest_framework.exceptions import ValidationError
 
-from application.import_observations.exceptions import ParserError
+from application.import_observations.exceptions import EmptyListError, ParserError
 from application.import_observations.models import Parser
 from application.import_observations.parsers.base_parser import (
     BaseFileParser,
@@ -46,6 +46,9 @@ def detect_parser(file: File) -> tuple[Parser, BaseParser, Any]:
         except Exception:
             raise ValidationError("File is not valid JSON")  # pylint: disable=raise-missing-from
             # The DjangoValidationError itself is not relevant and must not be re-raised
+
+        if data == []:
+            raise EmptyListError("No suitable parser found")
 
         if data:
             parser, parser_instance = _get_parser(data, Parser_Filetype.FILETYPE_JSON)

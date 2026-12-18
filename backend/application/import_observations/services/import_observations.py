@@ -55,7 +55,7 @@ from application.epss.services.cvss_bt import (
     write_exploit_information_log,
 )
 from application.epss.services.epss import apply_epss
-from application.import_observations.exceptions import ParserError
+from application.import_observations.exceptions import EmptyListError, ParserError
 from application.import_observations.models import (
     Api_Configuration,
     Parser,
@@ -141,8 +141,35 @@ def file_upload_observations(
 ) -> Tuple[int, int, int, int, int, int, int, int, int]:
 
     settings = Settings.load()
-    parser, parser_instance, data = detect_parser(file_upload_parameters.file)
     filename = os.path.basename(file_upload_parameters.file.name) if file_upload_parameters.file.name else ""
+
+    service = None
+    if file_upload_parameters.service_name:
+        service = Service.objects.get_or_create(
+            product=file_upload_parameters.product, name=file_upload_parameters.service_name
+        )[0]
+
+    try:
+        parser, parser_instance, data = detect_parser(file_upload_parameters.file)
+    except EmptyListError:
+        if file_upload_parameters.sbom:
+            raise
+
+        # An empty list doesn't tell its scanner, the observations of the previous imports do
+        observation_before = (
+            get_observations_for_vulnerability_check(
+                file_upload_parameters.product, file_upload_parameters.branch, service, filename, ""
+            )
+            .order_by("-import_last_seen")
+            .first()
+        )
+        if not observation_before:
+            _set_branch_last_import(file_upload_parameters.branch)
+            return 0, 0, 0, 0, 0, 0, 0, 0, 0
+
+        parser, parser_instance, data = observation_before.parser, instanciate_parser(observation_before.parser), []
+        if not isinstance(parser_instance, BaseFileParser) or not parser_instance.check_format(data):
+            raise
 
     numbers_observations: Tuple[int, int, int] = 0, 0, 0
     new_observations = None
@@ -150,12 +177,6 @@ def file_upload_observations(
     resolved_observations = None
 
     scanner = ""
-
-    service = None
-    if file_upload_parameters.service_name:
-        service = Service.objects.get_or_create(
-            product=file_upload_parameters.product, name=file_upload_parameters.service_name
-        )[0]
 
     if not file_upload_parameters.sbom:
         imported_observations, scanner = parser_instance.get_observations(

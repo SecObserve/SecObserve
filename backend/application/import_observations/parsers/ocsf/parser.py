@@ -36,6 +36,9 @@ class OCSFParser(BaseParser, BaseFileParser):
         return Parser_Type.TYPE_INFRASTRUCTURE
 
     def check_format(self, data: Any) -> bool:
+        if data == []:
+            return True
+
         if isinstance(data, list) and len(data) >= 1 and isinstance(data[0], dict) and data[0].get("class_uid"):
             tool_name = data[0].get("metadata", {}).get("product", {}).get("name", "")
             tool_version = data[0].get("metadata", {}).get("product", {}).get("version", "")

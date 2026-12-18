@@ -3,6 +3,10 @@ from unittest import TestCase
 
 from rest_framework.exceptions import ValidationError
 
+from application.import_observations.parsers.betterleaks.parser import BetterleaksParser
+from application.import_observations.parsers.drheader.parser import DrHEADerParser
+from application.import_observations.parsers.ocsf.parser import OCSFParser
+from application.import_observations.parsers.prowler.parser import ProwlerParser
 from application.import_observations.services.parser_detector import detect_parser
 
 
@@ -86,3 +90,10 @@ class TestParserDetector(TestCase):
                 "[ErrorDetail(string='No suitable parser found', code='invalid')]",
                 str(e.exception),
             )
+
+    def test_list_parsers_accept_empty_list(self):
+        for parser_class in (BetterleaksParser, DrHEADerParser, OCSFParser, ProwlerParser):
+            with self.subTest(parser_class.__name__):
+                parser = parser_class()
+                self.assertTrue(parser.check_format([]))
+                self.assertEqual(([], parser.get_name()), parser.get_observations([], None, None))
