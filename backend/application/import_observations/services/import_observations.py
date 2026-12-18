@@ -55,7 +55,7 @@ from application.epss.services.cvss_bt import (
     write_exploit_information_log,
 )
 from application.epss.services.epss import apply_epss
-from application.import_observations.exceptions import ParserError
+from application.import_observations.exceptions import EmptyListError, ParserError
 from application.import_observations.models import (
     Api_Configuration,
     Parser,
@@ -141,8 +141,58 @@ def file_upload_observations(
 ) -> Tuple[int, int, int, int, int, int, int, int, int]:
 
     settings = Settings.load()
-    parser, parser_instance, data = detect_parser(file_upload_parameters.file)
     filename = os.path.basename(file_upload_parameters.file.name) if file_upload_parameters.file.name else ""
+
+    service = None
+    if file_upload_parameters.service_name:
+        service = Service.objects.get_or_create(
+            product=file_upload_parameters.product, name=file_upload_parameters.service_name
+        )[0]
+
+    try:
+        parser, parser_instance, data = detect_parser(file_upload_parameters.file)
+    except EmptyListError as e:
+        if file_upload_parameters.sbom:
+            raise
+
+        # An empty list doesn't tell its scanner, the observations of the previous imports do
+        observation_before = (
+            get_observations_for_vulnerability_check(
+                file_upload_parameters.product, file_upload_parameters.branch, service, filename, ""
+            )
+            .order_by("-import_last_seen")
+            .first()
+        )
+        if not observation_before:
+            # The scanner is unknown, it is not set to keep the one of an existing vulnerability check
+            Vulnerability_Check.objects.update_or_create(
+                product=file_upload_parameters.product,
+                branch=file_upload_parameters.branch,
+                service=service,
+                filename=filename,
+                api_configuration_name="",
+                defaults={
+                    "last_import_observations_new": 0,
+                    "last_import_observations_updated": 0,
+                    "last_import_observations_resolved": 0,
+                },
+            )
+            _check_security_gate(file_upload_parameters.product, file_upload_parameters.branch)
+            emit_import_event(
+                product=file_upload_parameters.product,
+                branch=file_upload_parameters.branch,
+                service=service,
+                parser_name="",
+                filename=filename,
+                api_configuration_name="",
+                numbers=(0, 0, 0),
+            )
+            _set_branch_last_import(file_upload_parameters.branch)
+            return 0, 0, 0, 0, 0, 0, 0, 0, 0
+
+        parser, parser_instance, data = observation_before.parser, instanciate_parser(observation_before.parser), []
+        if not isinstance(parser_instance, BaseFileParser) or not parser_instance.check_format(data):
+            raise ValidationError(f"File is an empty list, which is not valid for parser {parser.name}") from e
 
     numbers_observations: Tuple[int, int, int] = 0, 0, 0
     new_observations = None
@@ -150,12 +200,6 @@ def file_upload_observations(
     resolved_observations = None
 
     scanner = ""
-
-    service = None
-    if file_upload_parameters.service_name:
-        service = Service.objects.get_or_create(
-            product=file_upload_parameters.product, name=file_upload_parameters.service_name
-        )[0]
 
     if not file_upload_parameters.sbom:
         imported_observations, scanner = parser_instance.get_observations(
@@ -315,6 +359,11 @@ def _set_branch_last_import(branch: Optional[Branch]) -> None:
         Branch.objects.filter(pk=branch.pk).update(last_import=branch.last_import)
 
 
+def _check_security_gate(product: Product, branch: Optional[Branch]) -> None:
+    if (not branch and not product.repository_default_branch) or (branch and branch.is_default_branch):
+        check_security_gate(product)
+
+
 def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
     import_parameters: ImportParameters, settings: Settings
 ) -> Tuple[int, int, int]:
@@ -443,10 +492,7 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     if "last_observation_change" in import_parameters.product.get_dirty_fields():
         import_parameters.product.save(update_fields=["last_observation_change"])
 
-    if (not import_parameters.branch and not import_parameters.product.repository_default_branch) or (
-        import_parameters.branch and import_parameters.branch.is_default_branch
-    ):
-        check_security_gate(import_parameters.product)
+    _check_security_gate(import_parameters.product, import_parameters.branch)
 
     push_observations_to_issue_tracker(import_parameters.product, vulnerability_check_observations)
     find_potential_duplicates(import_parameters.product, import_parameters.branch, import_parameters.service)

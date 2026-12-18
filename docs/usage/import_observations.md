@@ -16,6 +16,8 @@ Alternatively observations can be imported via the user interface. When showing 
 
 A file needs to be selected. The parser to interpret the content of the file will be detected automatically. Optional are attributes for the branch / version, service, docker image, endpoint URL and Kubernetes cluster.
 
+Some scanners write an empty JSON list (`[]`) when they find nothing, e.g. Betterleaks or DrHeader. An empty list does not contain the name of the scanner, therefore the parser is taken from the previous observations for the same product, branch / version, service and file name, and these observations are set to `Resolved`. The file name has to be the same as in the previous import. If there are no previous observations, the upload is successful and a vulnerability check without a scanner name is created.
+
 When uploading a CycloneDX file here, only the vulnerabilities will be imported. To import all components with their licenses, [Upload SBOM](../usage/upload_sbom.md) has to be used.
 
 #### API import

@@ -101,6 +101,9 @@ class DrHEADerParser(BaseParser, BaseFileParser):
         return Parser_Type.TYPE_DAST
 
     def check_format(self, data: Any) -> bool:
+        if data == []:
+            return True
+
         if (
             isinstance(data, list)  # pylint: disable=too-many-boolean-expressions
             and len(data) >= 1
