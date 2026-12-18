@@ -58,7 +58,7 @@
         "@trivago/prettier-plugin-sort-imports": "7.0.0",
         "@types/humanize-duration": "3.27.4",
         "@types/node": "26.6.12",
-        "@types/papaparse": " 5.5.2",
+        "@types/papaparse": "5.5.3",
         "@types/prop-types": "15.7.15",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
