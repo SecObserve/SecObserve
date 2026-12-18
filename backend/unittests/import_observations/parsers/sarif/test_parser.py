@@ -242,6 +242,47 @@ Set when the resource will be become inactive.
             )
             self.assertEqual("", observation.parser_severity)
 
+    def test_dependency_check_security_severity_is_ignored(self):
+        parser = SARIFParser()
+        data = {
+            "version": "2.1.0",
+            "runs": [
+                {
+                    "tool": {
+                        "driver": {
+                            "name": "dependency-check",
+                            "rules": [
+                                {
+                                    "id": "CVE-2022-42920",
+                                    "properties": {"security-severity": "9.8"},
+                                }
+                            ],
+                        }
+                    },
+                    "results": [
+                        {
+                            "ruleId": "CVE-2022-42920",
+                            "level": "warning",
+                            "message": {"text": "Vulnerable dependency"},
+                            "locations": [
+                                {
+                                    "physicalLocation": {
+                                        "artifactLocation": {"uri": "lib/example.jar"},
+                                        "region": {"startLine": 1},
+                                    }
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+        }
+
+        observations, _ = parser.get_observations(data, Product(name="product"), None)
+
+        self.assertEqual(1, len(observations))
+        self.assertEqual(Severity.SEVERITY_MEDIUM, observations[0].parser_severity)
+
     def test_semgrep(self):
         with open(path.dirname(__file__) + "/files/semgrep.sarif") as testfile:
             parser, parser_instance, data = detect_parser(testfile)
@@ -291,7 +332,7 @@ Set when the resource will be become inactive.
             observations, scanner = parser_instance.get_observations(data, Product(name="product"), None)
 
             self.assertEqual("security-severity-scanner / 1.0", scanner)
-            self.assertEqual(6, len(observations))
+            self.assertEqual(8, len(observations))
             self.assertEqual("SQL Injection", observations[0].title)
             self.assertEqual("src/injection.py", observations[0].origin_source_file)
             self.assertEqual(10, observations[0].origin_source_line_start)
@@ -322,6 +363,16 @@ Set when the resource will be become inactive.
             self.assertEqual(4, observations[5].origin_source_line_start)
             self.assertEqual(Severity.SEVERITY_HIGH, observations[5].parser_severity)
             self.assertIsNone(observations[5].cwe)
+            self.assertEqual("Upper bound", observations[6].title)
+            self.assertEqual("src/upper_bound.py", observations[6].origin_source_file)
+            self.assertEqual(2, observations[6].origin_source_line_start)
+            self.assertEqual(Severity.SEVERITY_CRITICAL, observations[6].parser_severity)
+            self.assertIsNone(observations[6].cwe)
+            self.assertEqual("Long CWE", observations[7].title)
+            self.assertEqual("src/long_cwe.py", observations[7].origin_source_file)
+            self.assertEqual(6, observations[7].origin_source_line_start)
+            self.assertEqual(Severity.SEVERITY_MEDIUM, observations[7].parser_severity)
+            self.assertIsNone(observations[7].cwe)
 
     def test_codeql_extensions(self):
         with open(path.dirname(__file__) + "/files/codeql_extensions.sarif") as testfile:
@@ -332,8 +383,61 @@ Set when the resource will be become inactive.
             observations, scanner = parser_instance.get_observations(data, Product(name="product"), None)
 
             self.assertEqual("CodeQL / 2.20.0", scanner)
-            self.assertEqual(1, len(observations))
+            self.assertEqual(2, len(observations))
+            self.assertEqual("py/command-line-injection", observations[0].title)
             self.assertEqual(Severity.SEVERITY_CRITICAL, observations[0].parser_severity)
             self.assertEqual(78, observations[0].cwe)
             self.assertEqual("src/run.py", observations[0].origin_source_file)
             self.assertEqual(12, observations[0].origin_source_line_start)
+            self.assertEqual("py/clear-text-logging-sensitive-data", observations[1].title)
+            self.assertEqual(Severity.SEVERITY_MEDIUM, observations[1].parser_severity)
+            self.assertEqual(312, observations[1].cwe)
+            self.assertEqual("src/log.py", observations[1].origin_source_file)
+            self.assertEqual(5, observations[1].origin_source_line_start)
+
+    def test_extensions_null(self):
+        parser = SARIFParser()
+        data = {
+            "version": "2.1.0",
+            "runs": [
+                {
+                    "tool": {
+                        "driver": {"name": "x", "rules": None},
+                        "extensions": [
+                            None,
+                            {"rules": None},
+                            {"rules": [None, {"id": "R1", "defaultConfiguration": {"level": "error"}}]},
+                        ],
+                    },
+                    "results": [{"ruleId": "R1", "message": {"text": "Finding"}}],
+                }
+            ],
+        }
+
+        observations, _ = parser.get_observations(data, Product(name="product"), None)
+
+        self.assertEqual(1, len(observations))
+        self.assertEqual(Severity.SEVERITY_HIGH, observations[0].parser_severity)
+
+    def test_extensions_null_list(self):
+        parser = SARIFParser()
+        data = {
+            "version": "2.1.0",
+            "runs": [
+                {
+                    "tool": {"driver": {"name": "x", "rules": None}, "extensions": None},
+                    "results": [
+                        {
+                            "ruleId": "R1",
+                            "level": "warning",
+                            "message": {"text": "Finding"},
+                        }
+                    ],
+                }
+            ],
+        }
+
+        observations, _ = parser.get_observations(data, Product(name="product"), None)
+
+        self.assertEqual(1, len(observations))
+        self.assertEqual(Severity.SEVERITY_MEDIUM, observations[0].parser_severity)

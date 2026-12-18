@@ -16,9 +16,13 @@
             "rules": [
               {
                 "id": "py/command-line-injection",
-                "name": "PyCommandLineInjection",
+                "name": "py/command-line-injection",
                 "shortDescription": {
                   "text": "Command line injection"
+                },
+                "defaultConfiguration": {
+                  "enabled": true,
+                  "level": "error"
                 },
                 "properties": {
                   "security-severity": "9.8",
@@ -29,6 +33,24 @@
                     "external/cwe/cwe-088"
                   ],
                   "precision": "high"
+                }
+              },
+              {
+                "id": "py/clear-text-logging-sensitive-data",
+                "name": "py/clear-text-logging-sensitive-data",
+                "shortDescription": {
+                  "text": "Clear-text logging of sensitive data"
+                },
+                "defaultConfiguration": {
+                  "enabled": true,
+                  "level": "warning"
+                },
+                "properties": {
+                  "security-severity": "7.5",
+                  "tags": [
+                    "security",
+                    "external/cwe/cwe-312"
+                  ]
                 }
               }
             ]
@@ -45,7 +67,6 @@
               "index": 0
             }
           },
-          "level": "error",
           "message": {
             "text": "Uncontrolled data used in code execution"
           },
@@ -57,6 +78,31 @@
                 },
                 "region": {
                   "startLine": 12
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "py/clear-text-logging-sensitive-data",
+          "rule": {
+            "id": "py/clear-text-logging-sensitive-data",
+            "index": 1,
+            "toolComponent": {
+              "index": 0
+            }
+          },
+          "message": {
+            "text": "Sensitive information is written to the log"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/log.py"
+                },
+                "region": {
+                  "startLine": 5
                 }
               }
             }
