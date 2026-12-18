@@ -984,14 +984,14 @@ Django = ">=3.2"
 
 [[package]]
 name = "django-encrypted-model-fields"
-version = "1.0.0"
+version = "1.1.0"
 description = "A set of fields that wrap standard Django fields with encryption provided by the python cryptography library."
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "django_encrypted_model_fields-1.0.0-py3-none-any.whl", hash = "sha256:20f64e08ff370b93a62aaeedaf56222fb43c45a2f82429fa40d3e52199408b90"},
-    {file = "django_encrypted_model_fields-1.0.0.tar.gz", hash = "sha256:cf217d85b7e2b7e627fca9bf3db880c4bc78dca9816c8fa74b4cb10f10cff9f2"},
+    {file = "django_encrypted_model_fields-1.1.0-py3-none-any.whl", hash = "sha256:9e5569321dba07f16e97f1cadfa0fde037f66df0bf678c767a0bc984a602da58"},
+    {file = "django_encrypted_model_fields-1.1.0.tar.gz", hash = "sha256:283803e79a3206df92ee00c8561119fa2ad673414ed85818de7fbfb29a10f95b"},
 ]
 
 [package.dependencies]
@@ -3998,4 +3998,4 @@ unittests = ["coverage", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "b1918c93d29ca4fa89c84c9f198a9be5501c0f33c3510da5ec09fde5e51ddd8c"
+content-hash = "f47926159ad62a1dd63563fe1930fb009f8106b54b0fa5f65afe127860c19aab"
