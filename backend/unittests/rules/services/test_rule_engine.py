@@ -1,3 +1,5 @@
+import subprocess
+import sys
 from copy import copy
 from datetime import date
 from decimal import Decimal
@@ -144,9 +146,9 @@ class TestRuleEngine(BaseTestCase):
         product_qs.filter.assert_called_once_with(approval_status__in=["Approved", "Auto approved"])
         group_qs.filter.assert_called_once_with(approval_status__in=["Approved", "Auto approved"])
 
-    @patch("application.rules.services.rule_engine.Input")
+    @patch("regopy.Input")
     @patch("application.rules.services.rule_engine.jsonpickle.dumps", return_value="{}")
-    @patch("application.rules.services.rule_engine.RegoInterpreter")
+    @patch("application.rules.services.rego_interpreter.RegoInterpreter")
     @patch("application.rules.models.Rule.objects.filter")
     def test_check_rule_rego_lazy_loads_interpreter(self, mock_rule, mock_rego_interpreter, _mock_dumps, mock_input):
         mock_rule.return_value = []
@@ -190,7 +192,7 @@ class TestRuleEngine(BaseTestCase):
         "application.rules.services.rule_engine.calculate_risk_acceptance_expiry_date", return_value=date(2027, 6, 30)
     )
     @patch("application.rules.services.rule_engine.jsonpickle.dumps", return_value="{}")
-    @patch("application.rules.services.rule_engine.RegoInterpreter")
+    @patch("application.rules.services.rego_interpreter.RegoInterpreter")
     @patch("application.rules.models.Rule.objects.filter")
     def test_check_rule_rego_risk_accepted_sets_expiry_date(self, mock_rule, mock_rego_interpreter, *_mocks):
         mock_rule.return_value = []
@@ -204,7 +206,7 @@ class TestRuleEngine(BaseTestCase):
         "application.rules.services.rule_engine.calculate_risk_acceptance_expiry_date", return_value=date(2027, 6, 30)
     )
     @patch("application.rules.services.rule_engine.jsonpickle.dumps", return_value="{}")
-    @patch("application.rules.services.rule_engine.RegoInterpreter")
+    @patch("application.rules.services.rego_interpreter.RegoInterpreter")
     @patch("application.rules.models.Rule.objects.filter")
     def test_check_rule_rego_already_risk_accepted_keeps_expiry_date(self, mock_rule, mock_rego_interpreter, *_mocks):
         mock_rule.return_value = []
@@ -248,8 +250,8 @@ class TestRuleEngineRegoInput(BaseTestCase):
         with patch("application.core.signals.get_current_user", return_value=None):
             call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
-    @patch("application.rules.services.rule_engine.Input")
-    @patch("application.rules.services.rule_engine.RegoInterpreter")
+    @patch("regopy.Input")
+    @patch("application.rules.services.rego_interpreter.RegoInterpreter")
     @patch("application.rules.models.Rule.objects.filter")
     def test_check_rule_rego_input_only_database_fields(self, mock_rule, mock_rego_interpreter, mock_input):
         mock_rule.return_value = []
@@ -385,7 +387,7 @@ class TestRuleEngineRegoPerObservation(BaseTestCase):
             approval_status=Rule_Status.RULE_STATUS_AUTO_APPROVED,
         )
 
-    @patch("application.rules.services.rule_engine.Input", wraps=Input)
+    @patch("regopy.Input", wraps=Input)
     def test_apply_rules_for_observation_converts_rego_input_once(self, mock_input):
         observation = Observation.objects.select_related("product", "branch", "origin_service").get(id=1)
         matching_rule = self._rego_rule(
@@ -420,7 +422,7 @@ class TestRuleEngineRegoPerObservation(BaseTestCase):
 
         self.assertEqual(1, observation.rule_rego_priority)
 
-    @patch("application.rules.services.rule_engine.RegoInterpreter", wraps=RegoInterpreter)
+    @patch("application.rules.services.rego_interpreter.RegoInterpreter", wraps=RegoInterpreter)
     def test_rule_engines_of_one_task_compile_a_rego_module_once(self, mock_rego_interpreter):
         rego_module = 'package rule\n\npriority := 2 if input.title == "compiled once"\n'
         changed_rego_module = 'package rule\n\npriority := 3 if input.title == "compiled once"\n'
@@ -438,3 +440,14 @@ class TestRuleEngineRegoPerObservation(BaseTestCase):
 
         self.assertEqual(1, mock_rego_interpreter.call_args_list.count(call(rego_module)))
         self.assertEqual(1, mock_rego_interpreter.call_args_list.count(call(changed_rego_module)))
+
+    def test_regopy_is_not_loaded_at_startup(self):
+        # Needs its own process, regopy is already loaded in this one
+        code = (
+            "import sys, django; django.setup(); import config.urls; "
+            "sys.exit('regopy is loaded at startup' if 'regopy' in sys.modules else 0)"
+        )
+
+        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+
+        self.assertEqual(0, result.returncode, result.stderr)

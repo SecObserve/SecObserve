@@ -1,11 +1,12 @@
+from __future__ import annotations
+
 import json
 import re
 from copy import copy
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 import jsonpickle
 from jsonpickle.backend import JSONBackend
-from regopy import Input
 
 from application.access_control.services.current_user import get_current_user
 from application.commons.models import Settings
@@ -28,8 +29,14 @@ from application.issue_tracker.services.issue_tracker import (
     push_observation_to_issue_tracker,
 )
 from application.rules.models import Rule
-from application.rules.services.rego_interpreter import RegoInterpreter
 from application.rules.types import Rule_Status, Rule_Type
+
+# Loading regopy reserves 256 GiB of virtual address space and aborts the process if that fails.
+# It must only be imported when a Rego rule is used, not when the application starts.
+if TYPE_CHECKING:
+    from regopy import Input
+
+    from application.rules.services.rego_interpreter import RegoInterpreter
 
 
 class Rule_Engine:
@@ -362,6 +369,10 @@ class Rule_Engine:
 # General rules are part of every product's Rule_Engine, compile each module once per request or background task
 @cache_for_request
 def _compile_rego_module(rego_module: str) -> RegoInterpreter:
+    from application.rules.services.rego_interpreter import (  # pylint: disable=import-outside-toplevel
+        RegoInterpreter,
+    )
+
     return RegoInterpreter(rego_module)
 
 
@@ -372,6 +383,8 @@ def _is_in_rule_scope(rule: Rule, observation: Observation) -> bool:
 
 
 def _build_rego_input(observation: Observation) -> Input:
+    from regopy import Input  # pylint: disable=import-outside-toplevel
+
     jsonpickle_backend = JSONBackend()
     jsonpickle_backend.set_encoder_options("simplejson", use_decimal=True, sort_keys=True)
     jsonpickle_backend.set_preferred_backend("simplejson")
