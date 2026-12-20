@@ -16,8 +16,8 @@ Without any changes to the Docker Compose file, 3 URL's are available:
 * **Traefik**: [http://traefik.localhost](http://traefik.localhost) (dashboard)
 
 
-```include {language=yaml title="docker-compose-prod-postgres.yml"}
-docker-compose/docker-compose-prod-postgres.yml
+```yaml title="docker-compose-prod-postgres.yml"
+--8<-- "docker-compose/docker-compose-prod-postgres.yml"
 ```
 
 #### Configuration for Traefik
