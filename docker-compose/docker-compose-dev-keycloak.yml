@@ -79,8 +79,8 @@ services:
     environment:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
       - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
-      - KC_HTTPS_ENABLED=false
-      - KC_HOSTNAME_STRICT_HTTPS=false
+      - KC_FEATURES_DISABLED=identity-brokering-api,twitter-broker
+      - KC_SPI_STICKY_SESSION_ENCODER__INFINISPAN__SHOULD_ATTACH_ROUTE=false
     volumes:
       - ../keycloak:/opt/keycloak/data/import
     ports:
