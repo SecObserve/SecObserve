@@ -3,7 +3,7 @@ import os
 import tempfile
 from unittest.mock import call, patch
 
-from django.core.files.base import File
+from django.core.files.base import ContentFile, File
 from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -24,6 +24,7 @@ from application.core.services.observation import (
     normalize_observation_fields,
 )
 from application.core.types import Observation_Log_Comment, Severity, Status
+from application.crypto_assets.models import Crypto_Asset_Component_Relation
 from application.epss.models import Exploit_Information
 from application.import_observations.models import (
     Api_Configuration,
@@ -40,6 +41,7 @@ from application.import_observations.services.import_observations import (
     ApiImportParameters,
     FileUploadParameters,
     _deduplicate_cross_scanner,
+    _get_cross_scanner_observations,
     _process_current_observation,
     _process_new_observation,
     _resolve_unimported_observations,
@@ -47,6 +49,7 @@ from application.import_observations.services.import_observations import (
     api_import_observations,
     file_upload_observations,
 )
+from application.import_observations.services.parser_registry import register_parser
 from application.licenses.models import (
     License,
     License_Component,
@@ -66,13 +69,20 @@ LICENSES_FILE = "unittests/import_observations/parsers/cyclone_dx/files/licenses
 
 
 class TestFileUploadObservations(BaseTestCase):
-    def setUp(self):
+    @classmethod
+    def setUpTestData(cls):
         Observation.objects.all().delete()
         Observation_Log.objects.all().delete()
         Rule.objects.all().delete()
         Vulnerability_Check.objects.all().delete()
-        call_command("loaddata", "unittests/fixtures/import_observations_fixtures.json")
-        super().setUp()
+        call_command(
+            "loaddata",
+            [
+                "unittests/fixtures/initial_license_data.json",
+                "unittests/fixtures/import_observations_fixtures.json",
+            ],
+            verbosity=0,
+        )
 
     @patch("application.import_observations.services.import_observations.get_subscribed_webhooks")
     @patch("application.import_observations.services.import_observations.emit_observation_event")
@@ -424,6 +434,38 @@ class TestFileUploadObservations(BaseTestCase):
         ]
         # One for the observation with the changed severity and one for each of the two resolved observations
         self.assertEqual(len(observation_updates), 3)
+
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch(
+        "application.import_observations.services.import_observations._get_cross_scanner_observations",
+        return_value={},
+    )
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    def test_file_upload_observations_cross_scanner_observations_only_for_new_observations(
+        self,
+        mock_apply_vex_statements_for_observation,
+        mock_get_cross_scanner_observations,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        product = Product.objects.get(id=1)
+
+        self._import_file(product, "unittests/fixtures/data_1/bandit.sarif")
+        mock_get_cross_scanner_observations.assert_called_once()
+
+        mock_get_cross_scanner_observations.reset_mock()
+        self._import_file(product, "unittests/fixtures/data_1/bandit.sarif")
+        mock_get_cross_scanner_observations.assert_not_called()
 
     @patch("application.commons.services.global_request.get_current_request")
     @patch("application.import_observations.services.import_observations.check_security_gate")
@@ -958,11 +1000,6 @@ class TestFileUploadObservations(BaseTestCase):
         self.assertEqual(sorted([argon2_after["id"], cache_control_after["id"]]), sorted(changed_evidences))
 
     def _prepare_license_import(self):
-        try:
-            License_Policy.objects.get(name="Standard")
-        except License_Policy.DoesNotExist:
-            call_command("loaddata", "unittests/fixtures/initial_license_data.json")
-
         settings = Settings.load()
         settings.feature_license_management = True
         settings.save()
@@ -1011,6 +1048,121 @@ class TestFileUploadObservations(BaseTestCase):
 
     def _product_updates(self, context):
         return [query["sql"] for query in context.captured_queries if query["sql"].startswith('UPDATE "core_product"')]
+
+    def _import_empty_list(self, file_name, sbom=False):
+        return file_upload_observations(
+            FileUploadParameters(
+                product=Product.objects.get(id=1),
+                branch=Branch.objects.get(id=1),
+                file=ContentFile(b"[]", name=file_name),
+                service_name="test_service",
+                docker_image_name_tag="",
+                endpoint_url="",
+                kubernetes_cluster="",
+                kubernetes_namespace="",
+                kubernetes_resource_type="",
+                kubernetes_resource_name="",
+                suppress_licenses=False,
+                sbom=sbom,
+            )
+        )
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_resolves_observations(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        register_parser("drheader", "DrHEADerParser")
+
+        observations_new = self._import_file(
+            Product.objects.get(id=1), "unittests/import_observations/parsers/drheader/files/drheader.json"
+        )[0]
+        self.assertGreater(observations_new, 0)
+
+        self.assertEqual((0, 0, observations_new), self._import_empty_list("drheader.json")[:3])
+
+        observations = Observation.objects.filter(upload_filename="drheader.json")
+        self.assertEqual({Status.STATUS_RESOLVED}, set(observations.values_list("current_status", flat=True)))
+        vulnerability_check = Vulnerability_Check.objects.get(filename="drheader.json")
+        self.assertEqual(observations_new, vulnerability_check.last_import_observations_resolved)
+        self.assertEqual("DrHeader", vulnerability_check.scanner)
+
+        # The next clean scan finds the parser with the resolved observations
+        self.assertEqual((0, 0, 0), self._import_empty_list("drheader.json")[:3])
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_other_format(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        self._import_file(Product.objects.get(id=1), "unittests/fixtures/data_1/bandit.sarif")
+        observations = Observation.objects.filter(upload_filename="bandit.sarif").order_by("pk")
+        statuses_before = list(observations.values_list("pk", "current_status"))
+        self.assertTrue(statuses_before)
+
+        with self.assertRaises(ValidationError) as e:
+            self._import_empty_list("bandit.sarif")
+        self.assertEqual(["File is an empty list, which is not valid for parser SARIF"], e.exception.detail)
+
+        self.assertEqual(statuses_before, list(observations.values_list("pk", "current_status")))
+
+    @patch("application.import_observations.services.import_observations.emit_import_event")
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_without_previous_observations(self, mock_get_current_request, mock_emit_import):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        Branch.objects.filter(pk=1).update(last_import=None)
+        Product.objects.filter(pk=1).update(security_gate_active=True, security_gate_passed=None)
+
+        self.assertEqual((0,) * 9, self._import_empty_list("drheader.json"))
+
+        vulnerability_check = Vulnerability_Check.objects.get(filename="drheader.json")
+        self.assertEqual("", vulnerability_check.scanner)
+        self.assertEqual(0, vulnerability_check.last_import_observations_new)
+        self.assertEqual(0, vulnerability_check.last_import_observations_updated)
+        self.assertEqual(0, vulnerability_check.last_import_observations_resolved)
+        self.assertIsNotNone(Branch.objects.get(id=1).last_import)
+        self.assertTrue(Product.objects.get(id=1).security_gate_passed)
+        mock_emit_import.assert_called_once_with(
+            product=Product.objects.get(id=1),
+            branch=Branch.objects.get(id=1),
+            service=Service.objects.get(product_id=1, name="test_service"),
+            parser_name="",
+            filename="drheader.json",
+            api_configuration_name="",
+            numbers=(0, 0, 0),
+        )
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_updates_existing_vulnerability_check(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        service = Service.objects.get_or_create(product_id=1, name="test_service")[0]
+        checks = {
+            filename: Vulnerability_Check.objects.create(
+                product_id=1,
+                branch_id=1,
+                service=service,
+                filename=filename,
+                scanner="Prowler 3",
+                last_import_observations_new=3,
+                last_import_observations_updated=2,
+                last_import_observations_resolved=1,
+            )
+            for filename in ("prowler.json", "other.json")
+        }
+
+        self.assertEqual((0,) * 9, self._import_empty_list("prowler.json"))
+
+        check = Vulnerability_Check.objects.get(filename="prowler.json")
+        self.assertGreater(check.last_import, checks["prowler.json"].last_import)
+        self.assertEqual(0, check.last_import_observations_new)
+        self.assertEqual(0, check.last_import_observations_updated)
+        self.assertEqual(0, check.last_import_observations_resolved)
+        self.assertEqual("Prowler 3", check.scanner)
+
+        other_check = Vulnerability_Check.objects.get(filename="other.json")
+        self.assertEqual(checks["other.json"].last_import, other_check.last_import)
+        self.assertEqual(3, other_check.last_import_observations_new)
+
+    def test_file_upload_empty_list_sbom(self):
+        with self.assertRaises(ValidationError):
+            self._import_empty_list("sbom.json", sbom=True)
 
     def _import_file(self, product, file_name, docker_image_name_tag="test_docker_image_name_tag"):
         with open(file_name, "r") as file:
@@ -1546,8 +1698,50 @@ class TestFileUploadObservations(BaseTestCase):
 
         mock_process_crypto_assets.assert_not_called()
 
-    def _file_upload_crypto_assets(self, sbom: bool) -> tuple[int, ...]:
-        with open("unittests/import_observations/parsers/cyclone_dx/files/cbom.json", "r") as cbom_file:
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    def test_file_upload_crypto_assets_component_relations(
+        self,
+        mock_apply_vex_statements_for_observation,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        # The crypto import finds the license components by the identity_hash the license import has set
+        self._file_upload_crypto_assets(sbom=True, file_name="cbom_relationships.json")
+
+        self.assertEqual(
+            {
+                ("ca-certificates-bundle:20261020-r0", "provides"),
+                ("ca-certificates:20261020-r0", "provides"),
+                ("certifi:2026.10.19", "provides"),
+                ("certifi:2026.10.23", "provides"),
+                ("certifi:2026.11.20", "provides"),
+                ("ghcr.io/secobserve/secobserve-backend:1.69.0", "provides"),
+                ("libssl3:3.5.10-r0", "uses"),
+                ("requests:2.34.2", "uses"),
+                ("truststore:0.10.4", "uses"),
+                ("truststore:0.10.5", "uses"),
+            },
+            set(
+                Crypto_Asset_Component_Relation.objects.filter(
+                    crypto_asset__product_id=1, crypto_asset__name="DigiCert Global Root G2"
+                ).values_list("license_component__component_name_version", "relation_type")
+            ),
+        )
+
+    def _file_upload_crypto_assets(self, sbom: bool, file_name: str = "cbom.json") -> tuple[int, ...]:
+        with open(f"unittests/import_observations/parsers/cyclone_dx/files/{file_name}", "r") as cbom_file:
             return file_upload_observations(
                 FileUploadParameters(
                     product=Product.objects.get(id=1),
@@ -1603,11 +1797,7 @@ class TestFileUploadObservations(BaseTestCase):
         suppress_licenses,
         sbom,
     ):
-        try:
-            license_policy_standard = License_Policy.objects.get(name="Standard")
-        except License_Policy.DoesNotExist:
-            call_command("loaddata", "unittests/fixtures/initial_license_data.json")
-            license_policy_standard = License_Policy.objects.get(name="Standard")
+        license_policy_standard = License_Policy.objects.get(name="Standard")
 
         License_Component.objects.all().delete()
 
@@ -1671,7 +1861,7 @@ class TestFileUploadObservations(BaseTestCase):
             )
             self.assertEqual(license_components[1].component_purl_type, "pypi")
             self.assertEqual(license_components[1].component_cpe, "")
-            dependencies = """SecObserve:1.70.0 --> argon2-cffi:23.1.0
+            dependencies = """SecObserve:1.71.0 --> argon2-cffi:23.1.0
 argon2-cffi:23.1.0 --> argon2-cffi-bindings:21.2.0"""
             self.assertEqual(license_components[1].component_dependencies, dependencies)
             self.assertEqual(license_components[1].effective_spdx_license, License.objects.get(spdx_id="MIT"))
@@ -2282,11 +2472,15 @@ argon2-cffi:23.1.0 --> argon2-cffi-bindings:21.2.0"""
 
 
 class TestProcessLicenseComponentsServices(BaseTestCase):
-    def setUp(self):
+    @classmethod
+    def setUpTestData(cls):
         call_command(
             "loaddata",
             ["unittests/fixtures/initial_license_data.json", "unittests/fixtures/unittests_fixtures.json"],
+            verbosity=0,
         )
+
+    def setUp(self):
         super().setUp()
         self.product = Product.objects.get(id=1)
         self.branch = Branch.objects.get(id=1)
@@ -2494,13 +2688,13 @@ class TestProcessLicenseComponentsServices(BaseTestCase):
 
 
 class APIImportObservation(BaseTestCase):
-    def setUp(self):
+    @classmethod
+    def setUpTestData(cls):
         Observation.objects.all().delete()
         Observation_Log.objects.all().delete()
         Rule.objects.all().delete()
         Vulnerability_Check.objects.all().delete()
-        call_command("loaddata", "unittests/fixtures/import_observations_fixtures.json")
-        super().setUp()
+        call_command("loaddata", "unittests/fixtures/import_observations_fixtures.json", verbosity=0)
 
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
     def test_api_import_no_connection(self, mock_check_connection):
@@ -2650,68 +2844,83 @@ class TestDeduplicateCrossScanner(BaseTestCase):
             origin_cloud_qualified_resource="cloud_resource",
             origin_kubernetes_qualified_resource="k8s_resource",
         )
+        # The service of the base test case isn't saved, so it has no id
+        self.key = (
+            "test_observation",
+            None,
+            "component_1",
+            "docker_1",
+            "https://example.com",
+            "/path/to/file",
+            1,
+            10,
+            "cloud_resource",
+            "k8s_resource",
+        )
 
     @patch("application.import_observations.services.import_observations.logger")
     def test_deduplicate_cross_scanner_disabled(self, mock_logger):
         """Test when feature is disabled, returns False without checking DB."""
         settings = type("Settings", (), {"feature_cross_scanner_deduplication": False})()
-        result = _deduplicate_cross_scanner(self.observation, settings)
+        cross_scanner_observations = _get_cross_scanner_observations(self.product_1, self.branch_1, settings)
+        result = _deduplicate_cross_scanner(self.observation, cross_scanner_observations)
 
+        self.assertIsNone(cross_scanner_observations)
         self.assertFalse(result)
         mock_logger.info.assert_not_called()
 
     @patch("application.import_observations.services.import_observations.logger")
-    @patch.object(Observation.objects, "filter")
-    def test_deduplicate_cross_scanner_enabled_with_duplicate(self, mock_filter, mock_logger):
-        """Test when feature is enabled and a duplicate exists."""
-        # Mock the filter chain
-        mock_filter_instance = mock_filter.return_value
-        mock_filter_instance.exclude.return_value.exists.return_value = True
-
-        settings = type("Settings", (), {"feature_cross_scanner_deduplication": True})()
-        result = _deduplicate_cross_scanner(self.observation, settings)
+    def test_deduplicate_cross_scanner_enabled_with_duplicate(self, mock_logger):
+        """Test when feature is enabled and another scanner found the same observation."""
+        result = _deduplicate_cross_scanner(self.observation, {self.key: {"scanner_1", "scanner_2"}})
 
         self.assertTrue(result)
-        mock_filter.assert_called_once_with(
-            product=self.observation.product,
-            title=self.observation.title,
-            branch=self.observation.branch,
-            origin_service=self.observation.origin_service,
-            origin_component_name_version=self.observation.origin_component_name_version,
-            origin_docker_image_name_tag=self.observation.origin_docker_image_name_tag,
-            origin_endpoint_url=self.observation.origin_endpoint_url,
-            origin_source_file=self.observation.origin_source_file,
-            origin_source_line_start=self.observation.origin_source_line_start,
-            origin_source_line_end=self.observation.origin_source_line_end,
-            origin_cloud_qualified_resource=self.observation.origin_cloud_qualified_resource,
-            origin_kubernetes_qualified_resource=self.observation.origin_kubernetes_qualified_resource,
-        )
-        mock_filter_instance.exclude.assert_called_once_with(scanner=self.observation.scanner)
         mock_logger.info.assert_called_once()
         self.assertIn("test_observation", mock_logger.info.call_args[0][1])
 
-    @patch.object(Observation.objects, "filter")
-    def test_deduplicate_cross_scanner_enabled_no_duplicate(self, mock_filter):
-        """Test when feature is enabled and no duplicate exists."""
-        # Mock the filter chain
-        mock_filter_instance = mock_filter.return_value
-        mock_filter_instance.exclude.return_value.exists.return_value = False
-
-        settings = type("Settings", (), {"feature_cross_scanner_deduplication": True})()
-        result = _deduplicate_cross_scanner(self.observation, settings)
+    def test_deduplicate_cross_scanner_enabled_same_scanner(self):
+        """Test when feature is enabled and only the same scanner found the observation."""
+        result = _deduplicate_cross_scanner(self.observation, {self.key: {"scanner_1"}})
 
         self.assertFalse(result)
-        mock_filter.assert_called_once()
-        mock_filter_instance.exclude.assert_called_once()
+
+    def test_deduplicate_cross_scanner_enabled_no_duplicate(self):
+        """Test when feature is enabled and no duplicate exists."""
+        other_key = ("other_observation",) + self.key[1:]
+        result = _deduplicate_cross_scanner(self.observation, {other_key: {"scanner_2"}})
+
+        self.assertFalse(result)
+
+
+class TestGetCrossScannerObservations(BaseTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
+
+    def test_get_cross_scanner_observations(self):
+        settings = type("Settings", (), {"feature_cross_scanner_deduplication": True})()
+        observation = Observation.objects.select_related("product", "branch").get(id=1)
+
+        with CaptureQueriesContext(connection) as queries:
+            cross_scanner_observations = _get_cross_scanner_observations(
+                observation.product, observation.branch, settings
+            )
+
+        self.assertEqual(1, len(queries))
+        self.assertEqual(
+            Observation.objects.filter(product=observation.product, branch=observation.branch).count(),
+            sum(len(scanners) for scanners in cross_scanner_observations.values()),
+        )
+        observation.scanner = "other_scanner"
+        self.assertTrue(_deduplicate_cross_scanner(observation, cross_scanner_observations))
 
 
 class TestProcessCurrentObservation(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     @patch("application.import_observations.services.import_observations.apply_exploit_information")
     @patch("application.import_observations.services.import_observations.apply_epss")
@@ -2904,11 +3113,9 @@ class TestProcessCurrentObservation(BaseTestCase):
 
 class TestResolveUnimportedObservations(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def test_resolved_saves_only_changed_fields(self):
         Observation.objects.filter(id=1).update(

@@ -29,6 +29,9 @@ from application.core.queries.observation import get_observations
 from application.core.queries.product import get_products
 from application.core.queries.service import get_services
 from application.core.services import export_observations
+from application.crypto_assets.api.filters import CryptoAssetFilter
+from application.crypto_assets.queries.crypto_asset import get_crypto_assets
+from application.crypto_assets.services import export_crypto_assets
 from application.licenses.api.filters import LicenseComponentFilter
 from application.licenses.queries.license_component import get_license_components
 from application.licenses.services import export_license_components
@@ -60,6 +63,13 @@ _ENTITIES = {
         export_license_components.COLUMNS,
         export_license_components.export_license_components_excel_queryset,
         export_license_components.export_license_components_csv_queryset,
+    ),
+    Report_Entity.ENTITY_CRYPTO_ASSETS: _Entity(
+        get_crypto_assets,
+        CryptoAssetFilter,
+        export_crypto_assets.COLUMNS,
+        export_crypto_assets.export_crypto_assets_excel,
+        export_crypto_assets.export_crypto_assets_csv,
     ),
 }
 

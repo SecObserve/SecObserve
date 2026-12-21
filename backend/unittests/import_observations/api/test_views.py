@@ -28,18 +28,17 @@ class APITest:
 
 class TestImport(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(self, mock_user):
-        mock_user.return_value = None
-        call_command(
-            "loaddata",
-            [
-                "unittests/fixtures/initial_license_data.json",
-                "unittests/fixtures/unittests_fixtures.json",
-                "unittests/fixtures/unittests_license_fixtures.json",
-            ],
-        )
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command(
+                "loaddata",
+                [
+                    "unittests/fixtures/initial_license_data.json",
+                    "unittests/fixtures/unittests_fixtures.json",
+                    "unittests/fixtures/unittests_license_fixtures.json",
+                ],
+                verbosity=0,
+            )
 
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     @patch("application.import_observations.api.views.file_upload_observations")
@@ -642,7 +641,6 @@ class TestScan(BaseTestCase):
         self.branch = Branch.objects.create(product=self.product, name="main")
 
     def _patch(self, name):
-        # Not as class decorators, other test modules change patch.TEST_PREFIX globally
         patcher = patch(f"application.import_observations.api.views.{name}")
         self.addCleanup(patcher.stop)
         return patcher.start()

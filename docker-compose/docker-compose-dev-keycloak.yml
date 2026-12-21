@@ -67,7 +67,7 @@ services:
       - "5432:5432"
 
   mailpit:
-    image: axllent/mailpit:v1.34.1
+    image: axllent/mailpit:v1.35.1
     tmpfs:
       - /tmp
     ports:
@@ -75,12 +75,12 @@ services:
       - "8025:8025"
 
   keycloak:
-    image: keycloak/keycloak:26.8.2
+    image: keycloak/keycloak:26.8.3
     environment:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
       - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
-      - KC_HTTPS_ENABLED=false
-      - KC_HOSTNAME_STRICT_HTTPS=false
+      - KC_FEATURES_DISABLED=identity-brokering-api,twitter-broker
+      - KC_SPI_STICKY_SESSION_ENCODER__INFINISPAN__SHOULD_ATTACH_ROUTE=false
     volumes:
       - ../keycloak:/opt/keycloak/data/import
     ports:

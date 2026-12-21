@@ -418,7 +418,7 @@ class VulnerabilityCheckViewSet(GenericViewSet, ListModelMixin, RetrieveModelMix
 class ParserViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
     serializer_class = ParserSerializer
     filterset_class = ParserFilter
-    queryset = Parser.objects.all()
+    queryset = Parser.objects.all().order_by("name")
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["name"]
 

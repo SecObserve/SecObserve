@@ -24,6 +24,9 @@ class ProwlerParser(BaseParser, BaseFileParser):
         return Parser_Type.TYPE_INFRASTRUCTURE
 
     def check_format(self, data: Any) -> bool:
+        if data == []:
+            return True
+
         if (
             isinstance(data, list)
             and len(data) >= 1

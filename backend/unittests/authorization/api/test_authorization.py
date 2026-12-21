@@ -25,38 +25,31 @@ class APITest:
 
 
 class TestAuthorizationBase(BaseTestCase):
-    patch.TEST_PREFIX = (
-        "test",
-        "setUp",
-    )
-
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(self, mock_user):
-        mock_user.return_value = None
-        call_command(
-            "loaddata",
-            [
-                "unittests/fixtures/initial_license_data.json",
-                "unittests/fixtures/unittests_fixtures.json",
-                "unittests/fixtures/unittests_license_fixtures.json",
-            ],
-        )
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command(
+                "loaddata",
+                [
+                    "unittests/fixtures/initial_license_data.json",
+                    "unittests/fixtures/unittests_fixtures.json",
+                    "unittests/fixtures/unittests_license_fixtures.json",
+                ],
+                verbosity=0,
+            )
 
-        product_metrics = Product_Metrics.objects.get(pk=1)
-        product_metrics.date = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=1)
-        product_metrics.save()
-        product_metrics = Product_Metrics.objects.get(pk=2)
-        product_metrics.date = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
-        product_metrics.save()
-        product_metrics = Product_Metrics.objects.get(pk=3)
-        product_metrics.date = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=1)
-        product_metrics.save()
-        product_metrics = Product_Metrics.objects.get(pk=4)
-        product_metrics.date = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
-        product_metrics.save()
-
-        super().setUpClass()
+            product_metrics = Product_Metrics.objects.get(pk=1)
+            product_metrics.date = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=1)
+            product_metrics.save()
+            product_metrics = Product_Metrics.objects.get(pk=2)
+            product_metrics.date = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+            product_metrics.save()
+            product_metrics = Product_Metrics.objects.get(pk=3)
+            product_metrics.date = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=1)
+            product_metrics.save()
+            product_metrics = Product_Metrics.objects.get(pk=4)
+            product_metrics.date = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+            product_metrics.save()
 
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     @patch("application.core.api.serializers_product.calculate_risk_acceptance_expiry_date")

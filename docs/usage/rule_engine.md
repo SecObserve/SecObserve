@@ -46,6 +46,9 @@ If an observation matches all fields containing a value, than the new severity a
 
 Rego rules use the [OPA policy language Rego](https://www.openpolicyagent.org/docs/policy-language) to specify the content of the rule. 
 
+!!! warning
+    Rego rules need an environment where the backend can reserve 256 GiB of virtual address space (not real memory). If this is not possible, e.g. because of `ulimit -v` or restrictions of the host, the backend process stops with the message `Failed to initialise snmalloc` when a Rego rule is used. Background tasks might then not be processed anymore until the backend is restarted.
+
 The rule gets the whole Observation as `input` and can set these values, to be changed in the Observation:
 
 * `severity`

@@ -1,6 +1,6 @@
 from os import path
-from unittest import TestCase
 
+from application.access_control.models import User
 from application.core.models import Observation, Product
 from application.core.types import Status, VEX_Justification
 from application.import_observations.services.import_observations import (
@@ -10,9 +10,16 @@ from application.import_observations.services.import_observations import (
 from application.licenses.models import License_Component
 from application.vex.models import VEX_Document, VEX_Statement
 from application.vex.types import VEX_Document_Type, VEX_Status
+from unittests.base_test_case import ParserTestCase
 
 
-class BaseTestVEXImport(TestCase):
+class BaseTestVEXImport(ParserTestCase):
+    @classmethod
+    def setUpTestData(cls) -> None:
+        super().setUpTestData()
+        # Observation logs fall back to a superuser when there is no request
+        User.objects.create(username="vex_admin", is_superuser=True)
+
     def load_vex_test(self, short: bool = False) -> None:
         purl_vex_test = "pkg:github/SecObserve/VEX_Test" if short else "pkg:github/SecObserve/VEX_Test@v1.7.0"
         product = Product.objects.create(
@@ -37,13 +44,6 @@ class BaseTestVEXImport(TestCase):
                 sbom=False,
             )
             file_upload_observations(file_upload_parameter)
-
-    def tearDown(self):
-        VEX_Statement.objects.all().delete()
-        VEX_Document.objects.all().delete()
-        Observation.objects.filter(product__name="VEX_Test").delete()
-        License_Component.objects.filter(product__name="VEX_Test").delete()
-        Product.objects.filter(name="VEX_Test").delete()
 
     def check_vex_document(self, vex_document: VEX_Document, document_type: str, short: bool = False) -> None:
         self.assertEqual(document_type, vex_document.type)

@@ -16,6 +16,9 @@ from application.core.models import (
     Service,
 )
 from application.core.types import Severity, Status
+from application.import_observations.management.commands.register_parsers import (
+    Command as RegisterParsersCommand,
+)
 from application.import_observations.models import (
     Api_Configuration,
     Parser,
@@ -77,3 +80,9 @@ class BaseTestCase(TestCase):
 
         self.vulnerability_check_1 = Vulnerability_Check(product=self.product_1)
         self.general_rule = Rule(name="general_rule")
+
+
+class ParserTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls) -> None:
+        RegisterParsersCommand().handle()

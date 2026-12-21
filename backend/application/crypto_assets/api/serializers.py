@@ -7,7 +7,10 @@ from rest_framework.serializers import (
     SerializerMethodField,
 )
 
-from application.crypto_assets.models import Crypto_Asset
+from application.crypto_assets.models import (
+    Crypto_Asset,
+    Crypto_Asset_Component_Relation,
+)
 
 
 class CryptoAssetListSerializer(ModelSerializer):
@@ -26,7 +29,19 @@ class CryptoAssetListSerializer(ModelSerializer):
         return ", ".join(sorted(used_by.name for used_by in obj.used_by.all()))
 
 
+class CryptoAssetComponentRelationSerializer(ModelSerializer):
+    component_name_version = CharField(source="license_component.component_name_version", read_only=True)
+    component_purl = CharField(source="license_component.component_purl", read_only=True)
+
+    class Meta:
+        model = Crypto_Asset_Component_Relation
+        fields = ["id", "license_component", "component_name_version", "component_purl", "relation_type"]
+
+
 class CryptoAssetSerializer(CryptoAssetListSerializer):
+    # Components that provide or use the asset
+    component_relations = CryptoAssetComponentRelationSerializer(many=True, read_only=True)
+
     class Meta:
         model = Crypto_Asset
         exclude = ["related_assets"]

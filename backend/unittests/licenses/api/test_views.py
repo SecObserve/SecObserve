@@ -10,7 +10,8 @@ from unittests.base_test_case import BaseTestCase
 
 
 class TestImport(BaseTestCase):
-    def setUp(self):
+    @classmethod
+    def setUpTestData(cls):
         call_command(
             "loaddata",
             [
@@ -18,8 +19,8 @@ class TestImport(BaseTestCase):
                 "unittests/fixtures/unittests_fixtures.json",
                 "unittests/fixtures/unittests_license_fixtures.json",
             ],
+            verbosity=0,
         )
-        super().setUpClass()
 
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     def test_too_many_attributes(self, mock_authenticate):

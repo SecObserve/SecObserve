@@ -19,8 +19,4 @@ jobs:
         with:
           python-version: 3.x
       - run: pip install -r mkdocs_requirements.txt
-      # MkDocs does not support adding non-installed (local) plugins via configuration alone.
-      # By setting PYTHONPATH to mkdocs_plugins, we ensure MkDocs can import custom plugins from this directory.
-      - env:
-          PYTHONPATH: docs/mkdocs_plugins
-        run: mkdocs gh-deploy --force
+      - run: mkdocs gh-deploy --force

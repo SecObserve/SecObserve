@@ -17,11 +17,14 @@ import crypto_assets from ".";
 import { getResolvedSettingTheme } from "../access_control/users/functions";
 import { DateField } from "../commons/custom_fields/DateField";
 import { useStyles } from "../commons/layout/themes";
+import CryptoAssetComponentList from "./CryptoAssetComponentList";
 import CryptoAssetRelationList from "./CryptoAssetRelationList";
 import CryptoAssetShowAside from "./CryptoAssetShowAside";
 import { IDENTIFIER_CRYPTO_ASSET_EMBEDDED_LIST, IDENTIFIER_CRYPTO_ASSET_LIST } from "./functions";
 import {
     CRYPTO_ASSET_TYPE_CHOICES,
+    CRYPTO_COMPONENT_RELATION_PROVIDES,
+    CRYPTO_COMPONENT_RELATION_USES,
     CRYPTO_MATERIAL_TYPE_CHOICES,
     CRYPTO_PRIMITIVE_CHOICES,
     NIST_QUANTUM_SECURITY_LEVEL_CHOICES,
@@ -143,6 +146,16 @@ const CryptoAssetComponent = () => {
                         title="Used by"
                         filter={{ uses: crypto_asset.id }}
                         showUsedIn
+                    />
+                    <CryptoAssetComponentList
+                        title="Provided by components"
+                        componentRelations={crypto_asset.component_relations ?? []}
+                        relationType={CRYPTO_COMPONENT_RELATION_PROVIDES}
+                    />
+                    <CryptoAssetComponentList
+                        title="Used by components"
+                        componentRelations={crypto_asset.component_relations ?? []}
+                        relationType={CRYPTO_COMPONENT_RELATION_USES}
                     />
                     {crypto_asset.crypto_properties && (
                         <Paper sx={{ marginBottom: 1, padding: 2 }}>

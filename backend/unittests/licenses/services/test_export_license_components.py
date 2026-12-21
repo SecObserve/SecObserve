@@ -23,7 +23,7 @@ HEADERS = [column.header for column in COLUMNS]
 
 class TestLicenseGroupMemberSerializer(BaseTestCase):
     @classmethod
-    def setUpClass(self):
+    def setUpTestData(cls):
         call_command(
             "loaddata",
             [
@@ -31,9 +31,8 @@ class TestLicenseGroupMemberSerializer(BaseTestCase):
                 "unittests/fixtures/unittests_fixtures.json",
                 "unittests/fixtures/unittests_license_fixtures.json",
             ],
+            verbosity=0,
         )
-
-        super().setUpClass()
 
     def test_columns_cover_the_model(self):
         exported = {column.field.split("__")[0] for column in COLUMNS}

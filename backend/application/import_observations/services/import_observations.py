@@ -55,7 +55,7 @@ from application.epss.services.cvss_bt import (
     write_exploit_information_log,
 )
 from application.epss.services.epss import apply_epss
-from application.import_observations.exceptions import ParserError
+from application.import_observations.exceptions import EmptyListError, ParserError
 from application.import_observations.models import (
     Api_Configuration,
     Parser,
@@ -141,8 +141,58 @@ def file_upload_observations(
 ) -> Tuple[int, int, int, int, int, int, int, int, int]:
 
     settings = Settings.load()
-    parser, parser_instance, data = detect_parser(file_upload_parameters.file)
     filename = os.path.basename(file_upload_parameters.file.name) if file_upload_parameters.file.name else ""
+
+    service = None
+    if file_upload_parameters.service_name:
+        service = Service.objects.get_or_create(
+            product=file_upload_parameters.product, name=file_upload_parameters.service_name
+        )[0]
+
+    try:
+        parser, parser_instance, data = detect_parser(file_upload_parameters.file)
+    except EmptyListError as e:
+        if file_upload_parameters.sbom:
+            raise
+
+        # An empty list doesn't tell its scanner, the observations of the previous imports do
+        observation_before = (
+            get_observations_for_vulnerability_check(
+                file_upload_parameters.product, file_upload_parameters.branch, service, filename, ""
+            )
+            .order_by("-import_last_seen")
+            .first()
+        )
+        if not observation_before:
+            # The scanner is unknown, it is not set to keep the one of an existing vulnerability check
+            Vulnerability_Check.objects.update_or_create(
+                product=file_upload_parameters.product,
+                branch=file_upload_parameters.branch,
+                service=service,
+                filename=filename,
+                api_configuration_name="",
+                defaults={
+                    "last_import_observations_new": 0,
+                    "last_import_observations_updated": 0,
+                    "last_import_observations_resolved": 0,
+                },
+            )
+            _check_security_gate(file_upload_parameters.product, file_upload_parameters.branch)
+            emit_import_event(
+                product=file_upload_parameters.product,
+                branch=file_upload_parameters.branch,
+                service=service,
+                parser_name="",
+                filename=filename,
+                api_configuration_name="",
+                numbers=(0, 0, 0),
+            )
+            _set_branch_last_import(file_upload_parameters.branch)
+            return 0, 0, 0, 0, 0, 0, 0, 0, 0
+
+        parser, parser_instance, data = observation_before.parser, instanciate_parser(observation_before.parser), []
+        if not isinstance(parser_instance, BaseFileParser) or not parser_instance.check_format(data):
+            raise ValidationError(f"File is an empty list, which is not valid for parser {parser.name}") from e
 
     numbers_observations: Tuple[int, int, int] = 0, 0, 0
     new_observations = None
@@ -150,12 +200,6 @@ def file_upload_observations(
     resolved_observations = None
 
     scanner = ""
-
-    service = None
-    if file_upload_parameters.service_name:
-        service = Service.objects.get_or_create(
-            product=file_upload_parameters.product, name=file_upload_parameters.service_name
-        )[0]
 
     if not file_upload_parameters.sbom:
         imported_observations, scanner = parser_instance.get_observations(
@@ -315,6 +359,11 @@ def _set_branch_last_import(branch: Optional[Branch]) -> None:
         Branch.objects.filter(pk=branch.pk).update(last_import=branch.last_import)
 
 
+def _check_security_gate(product: Product, branch: Optional[Branch]) -> None:
+    if (not branch and not product.repository_default_branch) or (branch and branch.is_default_branch):
+        check_security_gate(product)
+
+
 def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
     import_parameters: ImportParameters, settings: Settings
 ) -> Tuple[int, int, int]:
@@ -365,6 +414,8 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     ]
     epss_scores = get_epss_scores_by_cves(cves)
     exploit_informations = get_exploit_information_by_cves(cves)
+    # Read with the first new observation, an import without new observations doesn't need it
+    cross_scanner_observations: Optional[dict[tuple, set[str]]] = None
     created_webhooks = get_subscribed_webhooks(Webhook_Event_Type.OBSERVATION_CREATED, import_parameters.product)
 
     for imported_observation in import_parameters.imported_observations:
@@ -410,7 +461,13 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
                 observations_this_run.add(imported_observation.identity_hash)
                 vulnerability_check_observations.add(observation_before)
             else:
-                if not _deduplicate_cross_scanner(imported_observation, settings):
+                if cross_scanner_observations is None:
+                    # In a transaction, the product lock serializes imports of this product; without one, the
+                    # snapshot can miss observations of concurrent imports
+                    cross_scanner_observations = _get_cross_scanner_observations(
+                        import_parameters.product, import_parameters.branch, settings
+                    )
+                if not _deduplicate_cross_scanner(imported_observation, cross_scanner_observations):
                     _process_new_observation(imported_observation, settings, epss_scores, exploit_informations)
 
                     set_propagated_assessment_for_new_observation(imported_observation)
@@ -435,10 +492,7 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     if "last_observation_change" in import_parameters.product.get_dirty_fields():
         import_parameters.product.save(update_fields=["last_observation_change"])
 
-    if (not import_parameters.branch and not import_parameters.product.repository_default_branch) or (
-        import_parameters.branch and import_parameters.branch.is_default_branch
-    ):
-        check_security_gate(import_parameters.product)
+    _check_security_gate(import_parameters.product, import_parameters.branch)
 
     push_observations_to_issue_tracker(import_parameters.product, vulnerability_check_observations)
     find_potential_duplicates(import_parameters.product, import_parameters.branch, import_parameters.service)
@@ -726,30 +780,48 @@ def _md5(value: str) -> str:
     return hashlib.md5(value.encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
-def _deduplicate_cross_scanner(observation: Observation, settings: Settings) -> bool:
+# The fields that identify the same finding of different scanners
+_CROSS_SCANNER_FIELDS = (
+    "title",
+    "origin_service_id",
+    "origin_component_name_version",
+    "origin_docker_image_name_tag",
+    "origin_endpoint_url",
+    "origin_source_file",
+    "origin_source_line_start",
+    "origin_source_line_end",
+    "origin_cloud_qualified_resource",
+    "origin_kubernetes_qualified_resource",
+)
+
+
+def _get_cross_scanner_observations(
+    product: Product, branch: Optional[Branch], settings: Settings
+) -> Optional[dict[tuple, set[str]]]:
+    """
+    Reads the observations of the product and branch for the cross scanner deduplication in one query,
+    instead of one query per imported observation. Returns the scanners that found each finding,
+    by the values of _CROSS_SCANNER_FIELDS, or None if the deduplication is disabled.
+    """
     if not settings.feature_cross_scanner_deduplication:
+        return None
+
+    cross_scanner_observations: dict[tuple, set[str]] = {}
+    for values in Observation.objects.filter(product=product, branch=branch).values_list(
+        *_CROSS_SCANNER_FIELDS, "scanner"
+    ):
+        cross_scanner_observations.setdefault(values[:-1], set()).add(values[-1])
+    return cross_scanner_observations
+
+
+def _deduplicate_cross_scanner(
+    observation: Observation, cross_scanner_observations: Optional[dict[tuple, set[str]]]
+) -> bool:
+    if cross_scanner_observations is None:
         return False
 
-    duplicate_found = (
-        Observation.objects.filter(
-            product=observation.product,
-            title=observation.title,
-            branch=observation.branch,
-            origin_service=observation.origin_service,
-            origin_component_name_version=observation.origin_component_name_version,
-            origin_docker_image_name_tag=observation.origin_docker_image_name_tag,
-            origin_endpoint_url=observation.origin_endpoint_url,
-            origin_source_file=observation.origin_source_file,
-            origin_source_line_start=observation.origin_source_line_start,
-            origin_source_line_end=observation.origin_source_line_end,
-            origin_cloud_qualified_resource=observation.origin_cloud_qualified_resource,
-            origin_kubernetes_qualified_resource=observation.origin_kubernetes_qualified_resource,
-        )
-        .exclude(scanner=observation.scanner)
-        .exists()
-    )
-
-    if duplicate_found:
+    scanners = cross_scanner_observations.get(tuple(getattr(observation, field) for field in _CROSS_SCANNER_FIELDS))
+    if scanners and scanners - {observation.scanner}:
         logger.info("Cross scanner deduplication / Observation already saved: %s", observation.title)
         return True
 

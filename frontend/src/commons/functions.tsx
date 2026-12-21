@@ -355,7 +355,7 @@ let settings_date_format_cache: { raw: string | null; value: string } | null = n
 
 export function settings_date_format(): string {
     const raw = localStorage.getItem("settings");
-    if (settings_date_format_cache !== null && settings_date_format_cache.raw === raw) {
+    if (settings_date_format_cache?.raw === raw) {
         return settings_date_format_cache.value;
     }
 

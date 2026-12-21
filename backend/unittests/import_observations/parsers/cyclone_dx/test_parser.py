@@ -1,15 +1,15 @@
 from datetime import datetime, timezone
 from json import loads
 from os import path
-from unittest import TestCase
 
 from application.core.models import Product
 from application.core.types import Severity
 from application.import_observations.parsers.cyclone_dx.parser import CycloneDXParser
 from application.import_observations.services.parser_detector import detect_parser
+from unittests.base_test_case import ParserTestCase
 
 
-class TestCycloneDXParser(TestCase):
+class TestCycloneDXParser(ParserTestCase):
     def test_grype_no_bom_link(self):
         with open(path.dirname(__file__) + "/files/grype.json") as testfile:
             parser, parser_instance, data = detect_parser(testfile)
@@ -549,6 +549,69 @@ b:1.0.0 --> a:1.0.0"""
             self.assertEqual(2048, private_key.key_size)
             self.assertEqual("opt/certs/rsa2048.key", private_key.locations)
             self.assertEqual([crypto_assets[2]], private_key.unsaved_related_assets)
+
+    def _component_relations(self, crypto_asset) -> list[tuple[str, str]]:
+        return sorted(
+            (relation_type, ":".join(filter(None, [component.component_name, component.component_version])))
+            for relation_type, component in crypto_asset.unsaved_component_relations
+        )
+
+    def test_cbom_component_relations(self):
+        with open(path.dirname(__file__) + "/files/cbom_relationships.json") as testfile:
+            _, parser_instance, data = detect_parser(testfile)
+            parser_instance.get_license_components(data)
+            crypto_assets = parser_instance.get_crypto_assets(data)
+            assets_by_name = {crypto_asset.name: crypto_asset for crypto_asset in crypto_assets}
+
+            self.assertEqual(32, len(crypto_assets))
+
+            certificate = assets_by_name["DigiCert Global Root G2"]
+            self.assertEqual(
+                [
+                    ("provides", "ca-certificates-bundle:20261020-r0"),
+                    ("provides", "ca-certificates:20261020-r0"),
+                    ("provides", "certifi:2026.10.19"),
+                    ("provides", "certifi:2026.10.23"),
+                    ("provides", "certifi:2026.11.20"),
+                    # The image itself, because files under /app are not owned by any package
+                    ("provides", "ghcr.io/secobserve/secobserve-backend:1.69.0"),
+                    ("uses", "libssl3:3.5.10-r0"),
+                    # The requests of the application and the ones vendored by both pips
+                    ("uses", "requests:2.34.2"),
+                    ("uses", "requests:2.34.2"),
+                    ("uses", "requests:2.34.2"),
+                    ("uses", "truststore:0.10.4"),
+                    ("uses", "truststore:0.10.5"),
+                ],
+                self._component_relations(certificate),
+            )
+            # Relations from cryptoProperties and from dependsOn are not duplicated
+            self.assertEqual(
+                ["RSA-PKCS1-1.5-SHA-256", "RSA-2048 public key"],
+                [related_asset.name for related_asset in certificate.unsaved_related_assets],
+            )
+
+            # Not in the certifi of the application
+            self.assertNotIn(
+                ("provides", "certifi:2026.11.20"), self._component_relations(assets_by_name["QuoVadis Root CA 3 G3"])
+            )
+            self.assertEqual(
+                [("provides", "ghcr.io/secobserve/secobserve-backend:1.69.0")],
+                self._component_relations(assets_by_name["Baltimore CyberTrust Root"]),
+            )
+            self.assertEqual(
+                [("provides", "cryptography:51.0.1"), ("provides", "libcrypto3:3.5.10-r0")],
+                self._component_relations(assets_by_name["RSA-PKCS1-1.5-SHA-256"]),
+            )
+
+    def test_cbom_component_relations_without_license_components(self):
+        with open(path.dirname(__file__) + "/files/cbom_relationships.json") as testfile:
+            _, parser_instance, data = detect_parser(testfile)
+            crypto_assets = parser_instance.get_crypto_assets(data)
+
+            self.assertEqual([], [asset for asset in crypto_assets if asset.unsaved_component_relations])
+            # Crypto relations don't need license components: 10 certificates x 2 and 10 keys x 1
+            self.assertEqual(30, sum(len(crypto_asset.unsaved_related_assets) for crypto_asset in crypto_assets))
 
     def test_get_crypto_refs_spec_1_6(self):
         crypto_properties = {

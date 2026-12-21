@@ -50,12 +50,11 @@ class TestScanCodeIO(BaseTestCase):
                 "unittests/fixtures/initial_license_data.json",
                 "unittests/fixtures/unittests_fixtures.json",
             ],
+            verbosity=0,
         )
 
     def setUp(self):
         super().setUp()
-        # Patches are started here instead of decorating the class, because other test classes
-        # change patch.TEST_PREFIX, which would make class decorators patch setUpTestData as well.
         self.mock_settings_load = self._start_patch("application.scancodeio.services.scancodeio.Settings.load")
         self.mock_request = self._start_patch("application.scancodeio.services.scancodeio.requests.request")
         self.product = Product.objects.get(pk=1)

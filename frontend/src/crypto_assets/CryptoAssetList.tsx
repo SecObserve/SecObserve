@@ -1,15 +1,26 @@
 import { Fragment } from "react";
-import { Datagrid, List, NumberField, SelectField, TextField, TextInput, WithListContext } from "react-admin";
+import {
+    Datagrid,
+    List,
+    NumberField,
+    SelectField,
+    TextField,
+    TextInput,
+    TopToolbar,
+    WithListContext,
+} from "react-admin";
 
 import crypto_assets from ".";
 import { getSettingListSize, getSettingRowsPerPage } from "../access_control/users/functions";
 import { CustomPagination } from "../commons/custom_fields/CustomPagination";
 import { DateField } from "../commons/custom_fields/DateField";
+import ListExportMenu from "../commons/custom_fields/ListExportMenu";
 import { ProductGroupReferenceInput } from "../commons/custom_fields/ProductGroupReferenceInput";
 import { ProductReferenceInput } from "../commons/custom_fields/ProductReferenceInput";
 import { has_attribute } from "../commons/functions";
 import ListHeader from "../commons/layout/ListHeader";
 import { AutocompleteInputMedium } from "../commons/layout/themes";
+import { REPORT_ENTITY_CRYPTO_ASSETS } from "../reports/functions";
 import { IDENTIFIER_CRYPTO_ASSET_LIST, setListIdentifier } from "./functions";
 import {
     CRYPTO_ASSET_TYPE_CHOICES,
@@ -38,6 +49,8 @@ const listFilters = [
         choices={NIST_QUANTUM_SECURITY_LEVEL_CHOICES}
         alwaysOn
     />,
+    <TextInput source="provided_by_component" label="Provided by component" alwaysOn />,
+    <TextInput source="used_by_component" label="Used by component" alwaysOn />,
 ];
 
 const CryptoAssetList = () => {
@@ -52,7 +65,15 @@ const CryptoAssetList = () => {
                 filters={listFilters}
                 sort={{ field: "name", order: "ASC" }}
                 disableSyncWithLocation={false}
-                actions={false}
+                actions={
+                    <TopToolbar>
+                        <ListExportMenu
+                            resource="crypto_assets"
+                            title="Crypto Assets"
+                            reportEntity={REPORT_ENTITY_CRYPTO_ASSETS}
+                        />
+                    </TopToolbar>
+                }
                 storeKey="crypto_assets.list"
             >
                 <WithListContext

@@ -18,7 +18,7 @@ from unittests.base_test_case import BaseTestCase
 PROJECT_UUID = "6461408c-726c-4b70-aa7a-c9cc9d1c9685"
 INPUT_URLS = [
     "https://example.com/a.zip",
-    "docker://ghcr.io/secobserve/secobserve-backend:1.70.0",
+    "docker://ghcr.io/secobserve/secobserve-backend:1.71.0",
     "https://github.com/secobserve/secobserve.git",
     "pkg:pypi/django@5.0",
 ]
@@ -35,12 +35,11 @@ class ScanCodeIOViewTestCase(BaseTestCase):
                 "unittests/fixtures/initial_license_data.json",
                 "unittests/fixtures/unittests_fixtures.json",
             ],
+            verbosity=0,
         )
 
     def setUp(self):
         super().setUp()
-        # Patches are started here instead of decorating the class, because other test classes
-        # change patch.TEST_PREFIX, which would make class decorators patch setUpTestData as well.
         self.mock_authenticate = self._start_patch(
             "application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate"
         )

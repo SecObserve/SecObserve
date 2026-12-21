@@ -11,7 +11,10 @@ from django.http import HttpRequest
 from rest_framework.exceptions import AuthenticationFailed
 
 from application.access_control.models import Authorization_Group_Member, User
-from application.access_control.services.oidc_authentication import OIDCAuthentication
+from application.access_control.services.oidc_authentication import (
+    OIDCAuthentication,
+    _get_jwks_client,
+)
 from application.access_control.services.oidc_login_allowed_groups import (
     OIDCLoginNotAllowed,
 )
@@ -22,6 +25,8 @@ from unittests.base_test_case import BaseTestCase
 class TestOIDCAuthentication(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
+        # Tests patch PyJWKClient.__init__, so a cached client must not outlive the test that created it
+        self.addCleanup(_get_jwks_client.cache_clear)
 
     # --- authenticate ---
 
@@ -594,6 +599,38 @@ class TestOIDCAuthentication(BaseTestCase):
 
         self.assertEqual("Invalid issuer", str(e.exception))
 
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._get_openid_configuration")
+    @patch("application.access_control.services.oidc_authentication.PyJWKClient.fetch_data")
+    @patch("application.access_control.services.oidc_authentication.get_user_by_username")
+    @patch("application.access_control.services.oidc_authentication.OIDCAuthentication._check_user_change")
+    def test_validate_jwt_fetches_keys_once(
+        self, check_user_change_mock, get_user_mock, fetch_data_mock, openid_configuration_mock
+    ):
+        get_user_mock.return_value = self.user_internal
+        check_user_change_mock.return_value = self.user_internal
+        private_key = ec.generate_private_key(ec.SECP256R1())
+        public_jwk = jwt.algorithms.ECAlgorithm.to_jwk(private_key.public_key(), as_dict=True)
+        public_jwk["kid"] = "key_1"
+        fetch_data_mock.return_value = {"keys": [public_jwk]}
+        openid_configuration_mock.return_value = ("https://authority/jwks", "https://authority")
+        token = jwt.encode(
+            {
+                "preferred_username": self.user_internal.username,
+                "aud": "client_id",
+                "iss": "https://authority",
+                "exp": int(time.time()) + 300,
+            },
+            private_key,
+            algorithm="ES256",
+            headers={"kid": "key_1"},
+        )
+
+        for _ in range(2):
+            user, _payload = OIDCAuthentication()._validate_jwt(token)
+            self.assertEqual(self.user_internal, user)
+
+        fetch_data_mock.assert_called_once()
+
     def _create_es256_token(self, private_key: ec.EllipticCurvePrivateKey, issuer: str | None) -> str:
         claims = {
             "preferred_username": self.user_internal.username,
@@ -941,7 +978,7 @@ class TestOIDCAuthentication(BaseTestCase):
         )
 
     def test_synchronize_groups(self):
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
         oidc_authentication = OIDCAuthentication()
         user = User.objects.get(username="db_internal_write")
@@ -964,7 +1001,7 @@ class TestOIDCAuthentication(BaseTestCase):
         self.assertEqual("oidc_group_2", groups[1].name)
 
     def test_synchronize_groups_keeps_manager(self):
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
         oidc_authentication = OIDCAuthentication()
         user = User.objects.get(username="db_internal_write")

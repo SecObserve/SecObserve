@@ -1,3 +1,6 @@
+from typing import Any
+
+from django.db.models import QuerySet
 from django_filters import (
     CharFilter,
     FilterSet,
@@ -8,6 +11,15 @@ from django_filters import (
 
 from application.core.models import Product
 from application.crypto_assets.models import Crypto_Asset
+from application.crypto_assets.types import Crypto_Component_Relation_Type
+
+# Filter name -> (relation type, lookup on the license component), both have to match the same relation
+COMPONENT_RELATION_FILTERS = {
+    "provided_by_component": (Crypto_Component_Relation_Type.TYPE_PROVIDES, "component_name_version__icontains"),
+    "used_by_component": (Crypto_Component_Relation_Type.TYPE_USES, "component_name_version__icontains"),
+    "provided_by_license_component": (Crypto_Component_Relation_Type.TYPE_PROVIDES, "pk"),
+    "used_by_license_component": (Crypto_Component_Relation_Type.TYPE_USES, "pk"),
+}
 
 
 class CryptoAssetFilter(FilterSet):
@@ -23,6 +35,11 @@ class CryptoAssetFilter(FilterSet):
     uses = NumberFilter(field_name="related_assets")
     # Assets that are used by the given asset
     used_by = NumberFilter(field_name="used_by")
+    # Assets that are provided or used by a component with this name or by the given license component
+    provided_by_component = CharFilter(method="filter_component_relation")
+    used_by_component = CharFilter(method="filter_component_relation")
+    provided_by_license_component = NumberFilter(method="filter_component_relation")
+    used_by_license_component = NumberFilter(method="filter_component_relation")
 
     ordering = OrderingFilter(
         # tuple-mapping retains order
@@ -43,6 +60,13 @@ class CryptoAssetFilter(FilterSet):
             ("last_change", "last_change"),
         ),
     )
+
+    def filter_component_relation(self, queryset: QuerySet, name: str, value: Any) -> QuerySet:
+        relation_type, lookup = COMPONENT_RELATION_FILTERS[name]
+        return queryset.filter(
+            component_relations__relation_type=relation_type,
+            **{f"component_relations__license_component__{lookup}": value},
+        ).distinct()
 
     class Meta:
         model = Crypto_Asset

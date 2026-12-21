@@ -49,8 +49,6 @@ def _session_get(url: str, timeout: int) -> MagicMock:  # pylint: disable=unused
 class TestEnrichLicensesFromScancode(BaseTestCase):
     def setUp(self):
         super().setUp()
-        # The patch is started here instead of decorating the class, because other test classes
-        # change patch.TEST_PREFIX, which would make a class decorator patch setUpClass as well.
         patcher = patch("application.licenses.services.license_scancode.requests.Session")
         self.addCleanup(patcher.stop)
         self.session = patcher.start().return_value.__enter__.return_value

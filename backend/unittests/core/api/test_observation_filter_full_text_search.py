@@ -20,17 +20,16 @@ from unittests.base_test_case import BaseTestCase
 
 class TestObservationFilterFullTextSearch(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command(
-            "loaddata",
-            [
-                "unittests/fixtures/initial_license_data.json",
-                "unittests/fixtures/unittests_fixtures.json",
-            ],
-        )
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command(
+                "loaddata",
+                [
+                    "unittests/fixtures/initial_license_data.json",
+                    "unittests/fixtures/unittests_fixtures.json",
+                ],
+                verbosity=0,
+            )
 
     def setUp(self):
         super().setUp()

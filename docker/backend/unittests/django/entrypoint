@@ -10,7 +10,11 @@ python manage.py migrate --run-syncdb
 
 if [ $# -eq 0 ]; then
     # All unit tests, with coverage measurement for SonarQube
-    coverage run /app/manage.py test unittests
+    # More than 8 processes make it slower again, starting them costs more than they save
+    processes=$(nproc)
+    [ "$processes" -gt 8 ] && processes=8
+    coverage run /app/manage.py test unittests --parallel "$processes"
+    coverage combine
     coverage report
     coverage xml -o /home/coverage.xml
 else

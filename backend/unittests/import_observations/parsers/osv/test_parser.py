@@ -32,6 +32,7 @@ class TestOSVParser(BaseTestCase):
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_java_python.json",
             ],
+            verbosity=0,
         )
 
         license_component_java = License_Component(
@@ -142,6 +143,7 @@ A stack overflow in the XML.toJSONObject component of hutool-json v5.8.10 and or
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_java_python.json",
             ],
+            verbosity=0,
         )
 
         license_component_python = License_Component(
@@ -179,6 +181,7 @@ A stack overflow in the XML.toJSONObject component of hutool-json v5.8.10 and or
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_cargo.json",
             ],
+            verbosity=0,
         )
 
         license_component_cargo = License_Component(
@@ -236,6 +239,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_linux.json",
             ],
+            verbosity=0,
         )
 
         self.product_1.osv_linux_distribution = ""
@@ -257,6 +261,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_linux.json",
             ],
+            verbosity=0,
         )
 
         self.product_1.osv_linux_distribution = "Debian"
@@ -292,6 +297,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_linux.json",
             ],
+            verbosity=0,
         )
 
         self.product_1.osv_linux_distribution = ""
@@ -324,6 +330,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_rpm.json",
             ],
+            verbosity=0,
         )
 
         self.product_1.osv_linux_distribution = ""
@@ -620,6 +627,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_docker_hardened_images.json",
             ],
+            verbosity=0,
         )
 
         osv_components = [
@@ -682,6 +690,7 @@ Recommended alternatives:
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_rpm_ecosystem.json",
             ],
+            verbosity=0,
         )
 
         self.product_1.osv_linux_distribution = ""
@@ -736,7 +745,7 @@ Recommended alternatives:
     def test_get_linux_package_osv_ecosystem_alpine_2(self):
         parser = OSVParser()
         package_osv_ecosystem = parser._get_linux_package_osv_ecosystem(
-            PackageURL.from_string("pkg:apk/alpine/busybox-binsh@1.70.0-r12?arch=x86_64&distro=3.21.3"),
+            PackageURL.from_string("pkg:apk/alpine/busybox-binsh@1.71.0-r12?arch=x86_64&distro=3.21.3"),
             None,
         )
         self.assertEqual("Alpine:v3.21", package_osv_ecosystem)
@@ -900,6 +909,33 @@ Recommended alternatives:
             },
         )
 
+    def test_get_osv_ecosystem(self):
+        parser = OSVParser()
+        red_hat = Product(osv_linux_distribution="Red Hat", osv_linux_release="enterprise_linux:9")
+        debian_branch = Branch(osv_linux_distribution="Debian", osv_linux_release="12")
+        cases = [
+            ("pkg:pypi/django@5.1.2", Product(), None, "PyPI"),
+            ("pkg:deb/dhi/openssl@3.5.1", red_hat, None, "Docker Hardened Images:Debian"),
+            ("pkg:rpm/redhat/openssl@3.0.7", red_hat, None, "Red Hat:enterprise_linux:9"),
+            ("pkg:deb/debian/openssl@3.0.15", red_hat, debian_branch, "Debian:12"),
+            ("pkg:deb/ubuntu/openssl@3.0.2?distro=ubuntu-22.04", Product(), None, "Ubuntu:22.04:LTS"),
+            ("pkg:rpm/redhat/openssl@3.0.7", Product(), None, None),
+            ("pkg:generic/openssl@3.0.7", Product(), None, None),
+        ]
+        for purl, product, branch, expected in cases:
+            with self.subTest(purl=purl):
+                self.assertEqual(expected, parser.get_osv_ecosystem(PackageURL.from_string(purl), product, branch))
+
+    def test_get_affected_ecosystems_uses_get_osv_ecosystem(self):
+        product = Product(osv_linux_distribution="Debian", osv_linux_release="12")
+        vulnerability = {"affected": [{"package": {"ecosystem": "Debian:12", "name": "openssl"}}]}
+
+        affected = OSVParser()._get_affected_ecosystems(
+            PackageURL.from_string("pkg:generic/openssl@3.0.15"), vulnerability, product, None
+        )
+
+        self.assertEqual([], affected)
+
 
 class TestOSVParserCache(BaseTestCase):
     def test_osv_cache_is_read_once_per_scan(self):
@@ -908,6 +944,7 @@ class TestOSVParserCache(BaseTestCase):
             [
                 "unittests/import_observations/parsers/osv/files/fixtures_osv_cache_java_python.json",
             ],
+            verbosity=0,
         )
 
         license_component_java = License_Component(

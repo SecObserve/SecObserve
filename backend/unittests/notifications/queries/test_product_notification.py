@@ -18,17 +18,10 @@ class TestGetProductNotifications(BaseTestCase):
     which imports it in application.core.queries.product, so both have to be patched.
     """
 
-    patch.TEST_PREFIX = (
-        "test",
-        "setUp",
-    )
-
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def _get_product_names(self, product_notifications):
         return set(product_notifications.values_list("product__name", flat=True))
@@ -157,17 +150,10 @@ class TestGetProductNotifications(BaseTestCase):
 
 
 class TestGetProductNotificationById(BaseTestCase):
-    patch.TEST_PREFIX = (
-        "test",
-        "setUp",
-    )
-
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def test_existing(self):
         product_notification = Product_Notification.objects.create(user=User.objects.get(username="db_internal_write"))

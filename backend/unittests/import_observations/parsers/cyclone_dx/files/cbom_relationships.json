@@ -1,0 +1,3932 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:14ead0e8-4782-46c5-a937-00259a27fd0f",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T15:42:37+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "manufacturer": {
+            "name": "Aqua Security Software Ltd."
+          },
+          "group": "aquasecurity",
+          "name": "trivy",
+          "version": "0.77.0"
+        },
+        {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      ]
+    },
+    "component": {
+      "bom-ref": "pkg:oci/secobserve-backend@sha256:9b8aef11457422c6523d8f6a5a97f0dab439aa5a7c074b6c2d333a4ca1ed5173?arch=amd64&repository_url=ghcr.io%2Fsecobserve%2Fsecobserve-backend",
+      "type": "container",
+      "name": "ghcr.io/secobserve/secobserve-backend:1.69.0",
+      "purl": "pkg:oci/secobserve-backend@sha256:9b8aef11457422c6523d8f6a5a97f0dab439aa5a7c074b6c2d333a4ca1ed5173?arch=amd64&repository_url=ghcr.io%2Fsecobserve%2Fsecobserve-backend",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:269e0b42e82491cea7f7a40474243914389b96242231fc88aea9d1cef94a9d9c"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:44072f83ac98a3d0339f03ffecf2c56e96e8bd7d09b76c2368d068255bdfd512"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:78ddc4dc15fe41b4124b3e7db6a031f767260d5f6cd0b0024d9c60f63b0262bb"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:a5d3271739d2d8ea1f1ef972ed849135ab4d06356fe430d2a527f90b3968ee4c"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:bc7b0d2fb98ea7764c44c5e15a6aaf553364f5e6778864da9e0ef426e2e79c20"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:c9d50fc22ae6ab89e07b4d381646f72d4bc65ae347b5758b636dc93b90a2c308"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:d307659fcc046b7285a3d3f212375cc91daf20c3ecf158d675cfc6a1ff8fba6b"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:d38b892a160ffb071e9944513bd22520d5eb8e8f00af7486432b1811097b979c"
+        },
+        {
+          "name": "aquasecurity:trivy:ImageID",
+          "value": "sha256:9b8aef11457422c6523d8f6a5a97f0dab439aa5a7c074b6c2d333a4ca1ed5173"
+        },
+        {
+          "name": "aquasecurity:trivy:Labels:org.opencontainers.image.created",
+          "value": "2026-12-08T21:54:34"
+        },
+        {
+          "name": "aquasecurity:trivy:Labels:org.opencontainers.image.description",
+          "value": "SecObserve is an open source vulnerability management system for software development and cloud environments."
+        },
+        {
+          "name": "aquasecurity:trivy:Labels:org.opencontainers.image.documentation",
+          "value": "https://secobserve.github.io/SecObserve"
+        },
+        {
+          "name": "aquasecurity:trivy:Labels:org.opencontainers.image.licenses",
+          "value": "BSD3-Clause"
+        },
+        {
+          "name": "aquasecurity:trivy:Labels:org.opencontainers.image.revision",
+          "value": "9293c39832bd282427ac8b78448ff66db8567899"
+        },
+        {
+          "name": "aquasecurity:trivy:Labels:org.opencontainers.image.source",
+          "value": "https://github.com/SecObserve/SecObserve"
+        },
+        {
+          "name": "aquasecurity:trivy:Labels:org.opencontainers.image.title",
+          "value": "SecObserve backend"
+        },
+        {
+          "name": "aquasecurity:trivy:Labels:org.opencontainers.image.url",
+          "value": "https://github.com/SecObserve/SecObserve"
+        },
+        {
+          "name": "aquasecurity:trivy:Labels:org.opencontainers.image.vendor",
+          "value": "SecObserve"
+        },
+        {
+          "name": "aquasecurity:trivy:Labels:org.opencontainers.image.version",
+          "value": "1.69.0"
+        },
+        {
+          "name": "aquasecurity:trivy:Reference",
+          "value": "ghcr.io/secobserve/secobserve-backend:1.69.0"
+        },
+        {
+          "name": "aquasecurity:trivy:RepoDigest",
+          "value": "ghcr.io/secobserve/secobserve-backend@sha256:9b8aef11457422c6523d8f6a5a97f0dab439aa5a7c074b6c2d333a4ca1ed5173"
+        },
+        {
+          "name": "aquasecurity:trivy:RepoTag",
+          "value": "ghcr.io/secobserve/secobserve-backend:1.69.0"
+        },
+        {
+          "name": "aquasecurity:trivy:SchemaVersion",
+          "value": "2"
+        },
+        {
+          "name": "aquasecurity:trivy:Size",
+          "value": "298058240"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "cbom-enrichment:derivedFrom",
+        "value": "urn:uuid:445c737f-a156-42cb-9fc9-bcae2f5f1644"
+      },
+      {
+        "name": "cbom-enrichment:renamedDuplicateBomRefs",
+        "value": "vendored-by-pip@26.2.2:pkg:pypi/requests@2.34.2, vendored-by-pip@26.3:pkg:pypi/requests@2.34.2"
+      },
+      {
+        "name": "cbom-enrichment:reducedTestFixture",
+        "value": "Subset of the enriched CBOM: 10 certificates covering all key/signature algorithms, and only the packages on paths to crypto assets."
+      }
+    ]
+  },
+  "components": [
+    {
+      "bom-ref": "3c0c4087-40af-4e18-9138-4d3f0f9e7d42",
+      "type": "operating-system",
+      "name": "alpine",
+      "version": "3.24.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:Class",
+          "value": "os-pkgs"
+        },
+        {
+          "name": "aquasecurity:trivy:Type",
+          "value": "alpine"
+        }
+      ]
+    },
+    {
+      "bom-ref": "5c5a0a05-f9ec-4ff2-a6d1-284f23693d57",
+      "type": "library",
+      "name": "requests",
+      "version": "2.34.2",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "abbc8d33a3bfeb767d3208566b9a0e217062f8aa"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/requests@2.34.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/requests-2.34.2.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:abbc8d33a3bfeb767d3208566b9a0e217062f8aa"
+        }
+      ]
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-256",
+      "type": "cryptographic-asset",
+      "name": "EC-P-256",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Amazon_Root_CA_3.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "ellipticCurve": "nist/P-256",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.10045.2.1"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-384",
+      "type": "cryptographic-asset",
+      "name": "EC-P-384",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/ISRG_Root_X2.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "ellipticCurve": "nist/P-384",
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.10045.2.1"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-521",
+      "type": "cryptographic-asset",
+      "name": "EC-P-521",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/e-Szigno_TLS_Root_CA_2023.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "ellipticCurve": "nist/P-521",
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.10045.2.1"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.10045.4.3.2",
+      "type": "cryptographic-asset",
+      "name": "ECDSA-SHA-256",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Amazon_Root_CA_3.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ECDSA",
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.10045.4.3.2"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.10045.4.3.3",
+      "type": "cryptographic-asset",
+      "name": "ECDSA-SHA-384",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/ISRG_Root_X2.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ECDSA",
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.10045.4.3.3"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.10045.4.3.4",
+      "type": "cryptographic-asset",
+      "name": "ECDSA-SHA-512",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/e-Szigno_TLS_Root_CA_2023.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ECDSA",
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.10045.4.3.4"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.113549.1.1.11",
+      "type": "cryptographic-asset",
+      "name": "RSA-PKCS1-1.5-SHA-256",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "app/BaltimoreCyberTrustRoot_combined.crt.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d307659fcc046b7285a3d3f212375cc91daf20c3ecf158d675cfc6a1ff8fba6b"
+          },
+          {
+            "location": "app/combined-ca-certificates.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d38b892a160ffb071e9944513bd22520d5eb8e8f00af7486432b1811097b979c"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/DigiCert_Global_Root_G2.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/ISRG_Root_X1.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/QuoVadis_Root_CA_3_G3.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PKCS1",
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.1.1.11"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.113549.1.1.12",
+      "type": "cryptographic-asset",
+      "name": "RSA-PKCS1-1.5-SHA-384",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "app/combined-ca-certificates.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d38b892a160ffb071e9944513bd22520d5eb8e8f00af7486432b1811097b979c"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Microsoft_RSA_Root_Certificate_Authority_2017.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PKCS1",
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.1.1.12"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.113549.1.1.13",
+      "type": "cryptographic-asset",
+      "name": "RSA-PKCS1-1.5-SHA-512",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Certum_Trusted_Root_CA.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PKCS1",
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.1.1.13"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D2048",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "app/BaltimoreCyberTrustRoot_combined.crt.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d307659fcc046b7285a3d3f212375cc91daf20c3ecf158d675cfc6a1ff8fba6b"
+          },
+          {
+            "location": "app/combined-ca-certificates.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d38b892a160ffb071e9944513bd22520d5eb8e8f00af7486432b1811097b979c"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/DigiCert_Global_Root_G2.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "2048",
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.1.1.1"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096",
+      "type": "cryptographic-asset",
+      "name": "RSA-4096",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "app/combined-ca-certificates.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d38b892a160ffb071e9944513bd22520d5eb8e8f00af7486432b1811097b979c"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Certum_Trusted_Root_CA.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/ISRG_Root_X1.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Microsoft_RSA_Root_Certificate_Authority_2017.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/QuoVadis_Root_CA_3_G3.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "4096",
+          "classicalSecurityLevel": 152,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.1.1.1"
+      }
+    },
+    {
+      "bom-ref": "crypto:algorithm:oid:1.2.840.113549.1.1.5",
+      "type": "cryptographic-asset",
+      "name": "RSA-PKCS1-1.5-SHA-1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "app/BaltimoreCyberTrustRoot_combined.crt.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d307659fcc046b7285a3d3f212375cc91daf20c3ecf158d675cfc6a1ff8fba6b"
+          },
+          {
+            "location": "app/combined-ca-certificates.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d38b892a160ffb071e9944513bd22520d5eb8e8f00af7486432b1811097b979c"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PKCS1",
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.1.1.5"
+      }
+    },
+    {
+      "bom-ref": "crypto:certificate:sha256:125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f",
+      "type": "cryptographic-asset",
+      "name": "emSign Root CA - C1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "aecf00bac4cf32f843b2",
+          "subjectName": "CN=emSign Root CA - C1,OU=emSign PKI,O=eMudhra Inc,C=US",
+          "issuerName": "CN=emSign Root CA - C1,OU=emSign PKI,O=eMudhra Inc,C=US",
+          "notValidBefore": "2018-02-18T18:30:00+00:00",
+          "notValidAfter": "2043-02-18T18:30:00+00:00",
+          "certificateFormat": "X.509",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f"
+          },
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "basicConstraints",
+              "commonExtensionValue": "CA:TRUE"
+            },
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "keyCertSign, cRLSign"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.11"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto:key:public:spki-sha256:b7408b4d2be0238ba37004dd34e276c6019bd2f24c9db7d4980f5f6c359a4bcc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:certificate:sha256:16af57a9f676b0ab126095aa5ebadef22ab31119d644ac95cd4b93dbf3f26aeb",
+      "type": "cryptographic-asset",
+      "name": "Baltimore CyberTrust Root",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "app/BaltimoreCyberTrustRoot_combined.crt.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d307659fcc046b7285a3d3f212375cc91daf20c3ecf158d675cfc6a1ff8fba6b"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "20000b9",
+          "subjectName": "CN=Baltimore CyberTrust Root,OU=CyberTrust,O=Baltimore,C=IE",
+          "issuerName": "CN=Baltimore CyberTrust Root,OU=CyberTrust,O=Baltimore,C=IE",
+          "notValidBefore": "2000-05-12T18:46:00+00:00",
+          "notValidAfter": "2025-05-12T23:59:00+00:00",
+          "certificateFormat": "X.509",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "16af57a9f676b0ab126095aa5ebadef22ab31119d644ac95cd4b93dbf3f26aeb"
+          },
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "basicConstraints",
+              "commonExtensionValue": "CA:TRUE, pathlen:3"
+            },
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "keyCertSign, cRLSign"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.5"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto:key:public:spki-sha256:63d9af9b47b1064d49a10e7b7fd566dbc8caa399459bfc2829c571ad8c6ef34a"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+      "type": "cryptographic-asset",
+      "name": "Amazon Root CA 3",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Amazon_Root_CA_3.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "66c9fd5749736663f3b0b9ad9e89e7603f24a",
+          "subjectName": "CN=Amazon Root CA 3,O=Amazon,C=US",
+          "issuerName": "CN=Amazon Root CA 3,O=Amazon,C=US",
+          "notValidBefore": "2015-05-26T00:00:00+00:00",
+          "notValidAfter": "2040-05-26T00:00:00+00:00",
+          "certificateFormat": "X.509",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4"
+          },
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "basicConstraints",
+              "commonExtensionValue": "CA:TRUE"
+            },
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "digitalSignature, keyCertSign, cRLSign"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.10045.4.3.2"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto:key:public:spki-sha256:36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+      "type": "cryptographic-asset",
+      "name": "ISRG Root X2",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/ISRG_Root_X2.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "41d29dd172eaeea780c12c6ce92f8752",
+          "subjectName": "CN=ISRG Root X2,O=Internet Security Research Group,C=US",
+          "issuerName": "CN=ISRG Root X2,O=Internet Security Research Group,C=US",
+          "notValidBefore": "2020-09-04T00:00:00+00:00",
+          "notValidAfter": "2040-09-17T16:00:00+00:00",
+          "certificateFormat": "X.509",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470"
+          },
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "basicConstraints",
+              "commonExtensionValue": "CA:TRUE"
+            },
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "keyCertSign, cRLSign"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.10045.4.3.3"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto:key:public:spki-sha256:762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+      "type": "cryptographic-asset",
+      "name": "QuoVadis Root CA 3 G3",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/QuoVadis_Root_CA_3_G3.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "2ef59b0228a7db7affd5a3a9eebd03a0cf126a1d",
+          "subjectName": "CN=QuoVadis Root CA 3 G3,O=QuoVadis Limited,C=BM",
+          "issuerName": "CN=QuoVadis Root CA 3 G3,O=QuoVadis Limited,C=BM",
+          "notValidBefore": "2012-01-12T20:26:32+00:00",
+          "notValidAfter": "2042-01-12T20:26:32+00:00",
+          "certificateFormat": "X.509",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46"
+          },
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "basicConstraints",
+              "commonExtensionValue": "CA:TRUE"
+            },
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "keyCertSign, cRLSign"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.11"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto:key:public:spki-sha256:f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+      "type": "cryptographic-asset",
+      "name": "ISRG Root X1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/ISRG_Root_X1.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "8210cfb0d240e3594463e0bb63828b00",
+          "subjectName": "CN=ISRG Root X1,O=Internet Security Research Group,C=US",
+          "issuerName": "CN=ISRG Root X1,O=Internet Security Research Group,C=US",
+          "notValidBefore": "2015-06-04T11:04:38+00:00",
+          "notValidAfter": "2035-06-04T11:04:38+00:00",
+          "certificateFormat": "X.509",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6"
+          },
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "basicConstraints",
+              "commonExtensionValue": "CA:TRUE"
+            },
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "keyCertSign, cRLSign"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.11"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto:key:public:spki-sha256:0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+      "type": "cryptographic-asset",
+      "name": "e-Szigno TLS Root CA 2023",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/e-Szigno_TLS_Root_CA_2023.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "e86f187bd6396b984a49980a",
+          "subjectName": "CN=e-Szigno TLS Root CA 2023,O=Microsec Ltd.,L=Budapest,C=HU,2.5.4.97=VATHU-23584497",
+          "issuerName": "CN=e-Szigno TLS Root CA 2023,O=Microsec Ltd.,L=Budapest,C=HU,2.5.4.97=VATHU-23584497",
+          "notValidBefore": "2023-07-17T14:00:00+00:00",
+          "notValidAfter": "2038-07-17T14:00:00+00:00",
+          "certificateFormat": "X.509",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4"
+          },
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "basicConstraints",
+              "commonExtensionValue": "CA:TRUE"
+            },
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "keyCertSign, cRLSign"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.10045.4.3.4"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto:key:public:spki-sha256:47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+      "type": "cryptographic-asset",
+      "name": "Microsoft RSA Root Certificate Authority 2017",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "app/combined-ca-certificates.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d38b892a160ffb071e9944513bd22520d5eb8e8f00af7486432b1811097b979c"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Microsoft_RSA_Root_Certificate_Authority_2017.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "1ed397095fd8b4b347701eaabe7f45b3",
+          "subjectName": "CN=Microsoft RSA Root Certificate Authority 2017,O=Microsoft Corporation,C=US",
+          "issuerName": "CN=Microsoft RSA Root Certificate Authority 2017,O=Microsoft Corporation,C=US",
+          "notValidBefore": "2019-12-18T22:51:22+00:00",
+          "notValidAfter": "2042-07-18T23:00:23+00:00",
+          "certificateFormat": "X.509",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0"
+          },
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "basicConstraints",
+              "commonExtensionValue": "CA:TRUE"
+            },
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "digitalSignature, keyCertSign, cRLSign"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.12"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+      "type": "cryptographic-asset",
+      "name": "DigiCert Global Root G2",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "app/BaltimoreCyberTrustRoot_combined.crt.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d307659fcc046b7285a3d3f212375cc91daf20c3ecf158d675cfc6a1ff8fba6b"
+          },
+          {
+            "location": "app/combined-ca-certificates.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d38b892a160ffb071e9944513bd22520d5eb8e8f00af7486432b1811097b979c"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/DigiCert_Global_Root_G2.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "33af1e6a711a9a0bb2864b11d09fae5",
+          "subjectName": "CN=DigiCert Global Root G2,OU=www.digicert.com,O=DigiCert Inc,C=US",
+          "issuerName": "CN=DigiCert Global Root G2,OU=www.digicert.com,O=DigiCert Inc,C=US",
+          "notValidBefore": "2013-08-01T12:00:00+00:00",
+          "notValidAfter": "2038-01-15T12:00:00+00:00",
+          "certificateFormat": "X.509",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f"
+          },
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "basicConstraints",
+              "commonExtensionValue": "CA:TRUE"
+            },
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "digitalSignature, keyCertSign, cRLSign"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.11"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+      "type": "cryptographic-asset",
+      "name": "Certum Trusted Root CA",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Certum_Trusted_Root_CA.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "1ebf5950b8c980374c06f7eb554fb5ed",
+          "subjectName": "CN=Certum Trusted Root CA,OU=Certum Certification Authority,O=Asseco Data Systems S.A.,C=PL",
+          "issuerName": "CN=Certum Trusted Root CA,OU=Certum Certification Authority,O=Asseco Data Systems S.A.,C=PL",
+          "notValidBefore": "2018-03-16T12:10:13+00:00",
+          "notValidAfter": "2043-03-16T12:10:13+00:00",
+          "certificateFormat": "X.509",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd"
+          },
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "basicConstraints",
+              "commonExtensionValue": "CA:TRUE"
+            },
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "keyCertSign, cRLSign"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.13"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto:key:public:spki-sha256:681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:key:public:spki-sha256:0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3",
+      "type": "cryptographic-asset",
+      "name": "RSA-4096 public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/ISRG_Root_X1.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 4096,
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:key:public:spki-sha256:36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9",
+      "type": "cryptographic-asset",
+      "name": "EC-P-256 public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Amazon_Root_CA_3.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 256,
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-256"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:key:public:spki-sha256:47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423",
+      "type": "cryptographic-asset",
+      "name": "EC-P-521 public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/e-Szigno_TLS_Root_CA_2023.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 521,
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-521"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:key:public:spki-sha256:63d9af9b47b1064d49a10e7b7fd566dbc8caa399459bfc2829c571ad8c6ef34a",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048 public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "app/BaltimoreCyberTrustRoot_combined.crt.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d307659fcc046b7285a3d3f212375cc91daf20c3ecf158d675cfc6a1ff8fba6b"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 2048,
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "63d9af9b47b1064d49a10e7b7fd566dbc8caa399459bfc2829c571ad8c6ef34a"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D2048"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:key:public:spki-sha256:681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7",
+      "type": "cryptographic-asset",
+      "name": "RSA-4096 public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Certum_Trusted_Root_CA.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 4096,
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:key:public:spki-sha256:762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332",
+      "type": "cryptographic-asset",
+      "name": "EC-P-384 public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/ISRG_Root_X2.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 384,
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-384"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048 public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "app/BaltimoreCyberTrustRoot_combined.crt.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d307659fcc046b7285a3d3f212375cc91daf20c3ecf158d675cfc6a1ff8fba6b"
+          },
+          {
+            "location": "app/combined-ca-certificates.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d38b892a160ffb071e9944513bd22520d5eb8e8f00af7486432b1811097b979c"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/DigiCert_Global_Root_G2.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 2048,
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D2048"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5",
+      "type": "cryptographic-asset",
+      "name": "RSA-4096 public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "app/combined-ca-certificates.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:d38b892a160ffb071e9944513bd22520d5eb8e8f00af7486432b1811097b979c"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/Microsoft_RSA_Root_Certificate_Authority_2017.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 4096,
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:key:public:spki-sha256:b7408b4d2be0238ba37004dd34e276c6019bd2f24c9db7d4980f5f6c359a4bcc",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048 public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 2048,
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "b7408b4d2be0238ba37004dd34e276c6019bd2f24c9db7d4980f5f6c359a4bcc"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D2048"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto:key:public:spki-sha256:f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3",
+      "type": "cryptographic-asset",
+      "name": "RSA-4096 public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".venv/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+          },
+          {
+            "location": "etc/ssl/certs/ca-certificates.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+          },
+          {
+            "location": "usr/local/lib/python3.14/site-packages/pip/_vendor/certifi/cacert.pem",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+          },
+          {
+            "location": "usr/share/ca-certificates/mozilla/QuoVadis_Root_CA_3_G3.crt",
+            "additionalContext": "aquasecurity:trivy:LayerDiffID=sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 4096,
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "d5aeaa64-8900-493b-805b-7ebf2d834fd1",
+      "type": "library",
+      "name": "urllib3",
+      "version": "2.8.0",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "253a570671fee329e22c78477e5a98745c827b1b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/urllib3@2.8.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/urllib3-2.8.0.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:253a570671fee329e22c78477e5a98745c827b1b"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/alpine/ca-certificates-bundle@20261020-r0?arch=x86_64&distro=3.24.4",
+      "type": "library",
+      "supplier": {
+        "name": "Natanael Copa <ncopa@alpinelinux.org>"
+      },
+      "name": "ca-certificates-bundle",
+      "version": "20261020-r0",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "7c6e635f86aafb46cb3b015d8505b3a5f61156bd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        },
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:apk/alpine/ca-certificates-bundle@20261020-r0?arch=x86_64&distro=3.24.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "ca-certificates-bundle@20261020-r0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "alpine"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "apk-installed-db:sha1:7c6e635f86aafb46cb3b015d8505b3a5f61156bd"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "ca-certificates"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "20261020-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/alpine/ca-certificates@20261020-r0?arch=x86_64&distro=3.24.4",
+      "type": "library",
+      "supplier": {
+        "name": "Natanael Copa <ncopa@alpinelinux.org>"
+      },
+      "name": "ca-certificates",
+      "version": "20261020-r0",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "bb910099b0e7b8aaf6c91497986fdca3abb13d35"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        },
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:apk/alpine/ca-certificates@20261020-r0?arch=x86_64&distro=3.24.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:53ba999d750b82f462193af999f3fcaf4b3c3a6c13b4e92ca10154cfe28e899c"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:69f156d17328c6499d12383769c39c5de3ec2b8706bd81bb977f27cfe9aa0c30"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "ca-certificates@20261020-r0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "alpine"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "apk-installed-db:sha1:bb910099b0e7b8aaf6c91497986fdca3abb13d35"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "ca-certificates"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "20261020-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=3.24.4",
+      "type": "library",
+      "supplier": {
+        "name": "Natanael Copa <ncopa@alpinelinux.org>"
+      },
+      "name": "libcrypto3",
+      "version": "3.5.10-r0",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "d83228b73d414705c7bf3b97ff4b2611211b69dc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=3.24.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:b8c215e182a426652303d4bef2e4102faebe0d32d42b25c42135767c5695d15e"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "libcrypto3@3.5.10-r0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "alpine"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "apk-installed-db:sha1:d83228b73d414705c7bf3b97ff4b2611211b69dc"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "openssl"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "3.5.10-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=3.24.4",
+      "type": "library",
+      "supplier": {
+        "name": "Natanael Copa <ncopa@alpinelinux.org>"
+      },
+      "name": "libssl3",
+      "version": "3.5.10-r0",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "20514c8dbf0dc37e70f42e6ecfb376b699e5f7bd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=3.24.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:b8c215e182a426652303d4bef2e4102faebe0d32d42b25c42135767c5695d15e"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "libssl3@3.5.10-r0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "alpine"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "apk-installed-db:sha1:20514c8dbf0dc37e70f42e6ecfb376b699e5f7bd"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "openssl"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "3.5.10-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/alpine/musl@1.2.6-r3?arch=x86_64&distro=3.24.4",
+      "type": "library",
+      "supplier": {
+        "name": "Natanael Copa <ncopa@alpinelinux.org>"
+      },
+      "name": "musl",
+      "version": "1.2.6-r3",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "770e8304d958dced98d76997df9e8fa1db5ca32f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:apk/alpine/musl@1.2.6-r3?arch=x86_64&distro=3.24.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "musl@1.2.6-r3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "alpine"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "apk-installed-db:sha1:770e8304d958dced98d76997df9e8fa1db5ca32f"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "musl"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.2.6-r3"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/alpine/ssl_client@1.37.0-r32?arch=x86_64&distro=3.24.4",
+      "type": "library",
+      "supplier": {
+        "name": "Sören Tempel <soeren+alpine@soeren-tempel.net>"
+      },
+      "name": "ssl_client",
+      "version": "1.37.0-r32",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "16e763e3dbf295a5a7046c1e1610f4657744b016"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-2.0-only"
+          }
+        }
+      ],
+      "purl": "pkg:apk/alpine/ssl_client@1.37.0-r32?arch=x86_64&distro=3.24.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:c72ba44c56e13609dd10afdd4e9e59bfbf0efcebeb5829dcaad94e0c77899327"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:b8c215e182a426652303d4bef2e4102faebe0d32d42b25c42135767c5695d15e"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "ssl_client@1.37.0-r32"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "alpine"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "apk-installed-db:sha1:16e763e3dbf295a5a7046c1e1610f4657744b016"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "busybox"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.37.0-r32"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/argon2-cffi-bindings@26.2.0",
+      "type": "library",
+      "name": "argon2-cffi-bindings",
+      "version": "26.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "264676245aa39174d5e8319bd4c4930776c405c7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/argon2-cffi-bindings@26.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/argon2_cffi_bindings-26.2.0.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:264676245aa39174d5e8319bd4c4930776c405c7"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/argon2-cffi@25.1.0",
+      "type": "library",
+      "name": "argon2-cffi",
+      "version": "25.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "18860b0670686ff2d936879d98c7beff8656549b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/argon2-cffi@25.1.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/argon2_cffi-25.1.0.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:18860b0670686ff2d936879d98c7beff8656549b"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/certifi@2026.10.19",
+      "type": "library",
+      "name": "certifi",
+      "version": "2026.10.19",
+      "purl": "pkg:pypi/certifi@2026.10.19",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:ddab54470924185bca4fbf91b4991764cc716d44e363c60a4e3876db764f15d3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "certifi@2026.10.19"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/certifi@2026.10.23",
+      "type": "library",
+      "name": "certifi",
+      "version": "2026.10.23",
+      "purl": "pkg:pypi/certifi@2026.10.23",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "certifi@2026.10.23"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/certifi@2026.11.20",
+      "type": "library",
+      "name": "certifi",
+      "version": "2026.11.20",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "7a7324febd30b11ec1b268bca06ceca77f1f62f5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/certifi@2026.11.20",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/certifi-2026.11.20.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:7a7324febd30b11ec1b268bca06ceca77f1f62f5"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/cffi@2.1.1",
+      "type": "library",
+      "name": "cffi",
+      "version": "2.1.1",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "0c96c0b0c5b0dfb29dcf95cde96995f509f2c69a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT-0"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/cffi@2.1.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/cffi-2.1.1.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:0c96c0b0c5b0dfb29dcf95cde96995f509f2c69a"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/charset-normalizer@3.5.3",
+      "type": "library",
+      "name": "charset-normalizer",
+      "version": "3.5.3",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "fd2efdd5697202fb2c977dcf9b57708867a51f3a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/charset-normalizer@3.5.3",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/charset_normalizer-3.5.3.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:fd2efdd5697202fb2c977dcf9b57708867a51f3a"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/cryptography@51.0.1",
+      "type": "library",
+      "name": "cryptography",
+      "version": "51.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "d0956f4615aa269af7db502dff9fc4f911e7dd8a"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR BSD-3-Clause"
+        }
+      ],
+      "purl": "pkg:pypi/cryptography@51.0.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/cryptography-51.0.1.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:d0956f4615aa269af7db502dff9fc4f911e7dd8a"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/django-encrypted-model-fields@0.6.5",
+      "type": "library",
+      "name": "django-encrypted-model-fields",
+      "version": "0.6.5",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "793d4522ffeb7b4e876f1e3e04985621e5539506"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/django-encrypted-model-fields@0.6.5",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/django_encrypted_model_fields-0.6.5.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:793d4522ffeb7b4e876f1e3e04985621e5539506"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/django@6.1.4",
+      "type": "library",
+      "name": "Django",
+      "version": "6.1.4",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "d8d105bbe90af4e496a59c70f0e8f8066eb5cc99"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/django@6.1.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/django-6.1.4.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:d8d105bbe90af4e496a59c70f0e8f8066eb5cc99"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/idna@3.21",
+      "type": "library",
+      "name": "idna",
+      "version": "3.21",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "cd0965c1ff9b21a0ac133fbc0f92d604865cff3a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/idna@3.21",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/idna-3.21.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:cd0965c1ff9b21a0ac133fbc0f92d604865cff3a"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/oauthlib@4.0.1",
+      "type": "library",
+      "name": "oauthlib",
+      "version": "4.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "ff60a8a74c7d36d3486f469f27319eb1c712239c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/oauthlib@4.0.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/oauthlib-4.0.1.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:ff60a8a74c7d36d3486f469f27319eb1c712239c"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/pip@26.2.2",
+      "type": "library",
+      "name": "pip",
+      "version": "26.2.2",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "246afac898083066ca62c4c2de0de939b9a7f4c4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/pip@26.2.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "usr/local/lib/python3.14/site-packages/pip-26.2.2.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:ddab54470924185bca4fbf91b4991764cc716d44e363c60a4e3876db764f15d3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:246afac898083066ca62c4c2de0de939b9a7f4c4"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/pip@26.3",
+      "type": "library",
+      "name": "pip",
+      "version": "26.3",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "16785889a09f559ecf26bb439d769e379ecc4857"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/pip@26.3",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/pip-26.3.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:16785889a09f559ecf26bb439d769e379ecc4857"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/psycopg-binary@3.3.9",
+      "type": "library",
+      "name": "psycopg-binary",
+      "version": "3.3.9",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "484c9af8004a4c0abce8ec534c8ac0218182890a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-only"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/psycopg-binary@3.3.9",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/psycopg_binary-3.3.9.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:484c9af8004a4c0abce8ec534c8ac0218182890a"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/psycopg@3.3.9",
+      "type": "library",
+      "name": "psycopg",
+      "version": "3.3.9",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "c45bded2306cf428bd9224da1132affcae6b0d3c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-only"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/psycopg@3.3.9",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/psycopg-3.3.9.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:c45bded2306cf428bd9224da1132affcae6b0d3c"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/pycparser@3.12",
+      "type": "library",
+      "name": "pycparser",
+      "version": "3.12",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "b19944dccc697fc6ff030412b6696a1e46a1f6f9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/pycparser@3.12",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/pycparser-3.12.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:b19944dccc697fc6ff030412b6696a1e46a1f6f9"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/requests-oauthlib@2.0.0",
+      "type": "library",
+      "name": "requests-oauthlib",
+      "version": "2.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "596968098349bfb7fe411e47b6c1ef4f3c89669e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/requests-oauthlib@2.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/requests_oauthlib-2.0.0.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:596968098349bfb7fe411e47b6c1ef4f3c89669e"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/requests-toolbelt@1.0.0",
+      "type": "library",
+      "name": "requests-toolbelt",
+      "version": "1.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "171fbbc84e8b7216e237b702f3fda539ffb1e487"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/requests-toolbelt@1.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": ".venv/lib/python3.14/site-packages/requests_toolbelt-1.0.0.dist-info/METADATA"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:SourcedDigest",
+          "value": "file-content:sha1:171fbbc84e8b7216e237b702f3fda539ffb1e487"
+        }
+      ]
+    },
+    {
+      "bom-ref": "vendored-by-pip@26.3:pkg:pypi/requests@2.34.2",
+      "type": "library",
+      "name": "requests",
+      "version": "2.34.2",
+      "purl": "pkg:pypi/requests@2.34.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "requests@2.34.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        }
+      ]
+    },
+    {
+      "bom-ref": "vendored-by-pip@26.2.2:pkg:pypi/requests@2.34.2",
+      "type": "library",
+      "name": "requests",
+      "version": "2.34.2",
+      "purl": "pkg:pypi/requests@2.34.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:ddab54470924185bca4fbf91b4991764cc716d44e363c60a4e3876db764f15d3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "requests@2.34.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/truststore@0.10.4",
+      "type": "library",
+      "name": "truststore",
+      "version": "0.10.4",
+      "purl": "pkg:pypi/truststore@0.10.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:ddab54470924185bca4fbf91b4991764cc716d44e363c60a4e3876db764f15d3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "truststore@0.10.4"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/truststore@0.10.5",
+      "type": "library",
+      "name": "truststore",
+      "version": "0.10.5",
+      "purl": "pkg:pypi/truststore@0.10.5",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "truststore@0.10.5"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/urllib3@2.7.0",
+      "type": "library",
+      "name": "urllib3",
+      "version": "2.7.0",
+      "purl": "pkg:pypi/urllib3@2.7.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:777bfdd276b1339ba90876c7b9bb0f4c04cdd38049a494d1250afef3ae17c392"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:ddab54470924185bca4fbf91b4991764cc716d44e363c60a4e3876db764f15d3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "urllib3@2.7.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/urllib3@2.8.0",
+      "type": "library",
+      "name": "urllib3",
+      "version": "2.8.0",
+      "purl": "pkg:pypi/urllib3@2.8.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:LayerDiffID",
+          "value": "sha256:18deadfd61d06c0f6da7cafc095398081675ea88c357eec4c066ff52fc1bd507"
+        },
+        {
+          "name": "aquasecurity:trivy:LayerDigest",
+          "value": "sha256:4519ee41816a317c347c4159dc50a90ef2c2fe7409c5331b447b32829be4f743"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "urllib3@2.8.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "3c0c4087-40af-4e18-9138-4d3f0f9e7d42",
+      "dependsOn": [
+        "pkg:apk/alpine/ca-certificates@20261020-r0?arch=x86_64&distro=3.24.4",
+        "pkg:apk/alpine/ssl_client@1.37.0-r32?arch=x86_64&distro=3.24.4"
+      ]
+    },
+    {
+      "ref": "5c5a0a05-f9ec-4ff2-a6d1-284f23693d57",
+      "dependsOn": [
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "d5aeaa64-8900-493b-805b-7ebf2d834fd1",
+        "pkg:pypi/certifi@2026.11.20",
+        "pkg:pypi/charset-normalizer@3.5.3",
+        "pkg:pypi/idna@3.21"
+      ]
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-256"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-384"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-521"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.10045.4.3.2"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.10045.4.3.3"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.10045.4.3.4"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.11"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.12"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.13"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D2048"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096"
+    },
+    {
+      "ref": "crypto:algorithm:oid:1.2.840.113549.1.1.5"
+    },
+    {
+      "ref": "crypto:certificate:sha256:125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.11",
+        "crypto:key:public:spki-sha256:b7408b4d2be0238ba37004dd34e276c6019bd2f24c9db7d4980f5f6c359a4bcc"
+      ]
+    },
+    {
+      "ref": "crypto:certificate:sha256:16af57a9f676b0ab126095aa5ebadef22ab31119d644ac95cd4b93dbf3f26aeb",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.5",
+        "crypto:key:public:spki-sha256:63d9af9b47b1064d49a10e7b7fd566dbc8caa399459bfc2829c571ad8c6ef34a"
+      ]
+    },
+    {
+      "ref": "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.10045.4.3.2",
+        "crypto:key:public:spki-sha256:36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9"
+      ]
+    },
+    {
+      "ref": "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.10045.4.3.3",
+        "crypto:key:public:spki-sha256:762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332"
+      ]
+    },
+    {
+      "ref": "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.11",
+        "crypto:key:public:spki-sha256:f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3"
+      ]
+    },
+    {
+      "ref": "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.11",
+        "crypto:key:public:spki-sha256:0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3"
+      ]
+    },
+    {
+      "ref": "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.10045.4.3.4",
+        "crypto:key:public:spki-sha256:47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423"
+      ]
+    },
+    {
+      "ref": "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.12",
+        "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5"
+      ]
+    },
+    {
+      "ref": "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.11",
+        "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26"
+      ]
+    },
+    {
+      "ref": "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.13",
+        "crypto:key:public:spki-sha256:681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7"
+      ]
+    },
+    {
+      "ref": "crypto:key:public:spki-sha256:0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096"
+      ]
+    },
+    {
+      "ref": "crypto:key:public:spki-sha256:36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-256"
+      ]
+    },
+    {
+      "ref": "crypto:key:public:spki-sha256:47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-521"
+      ]
+    },
+    {
+      "ref": "crypto:key:public:spki-sha256:63d9af9b47b1064d49a10e7b7fd566dbc8caa399459bfc2829c571ad8c6ef34a",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D2048"
+      ]
+    },
+    {
+      "ref": "crypto:key:public:spki-sha256:681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096"
+      ]
+    },
+    {
+      "ref": "crypto:key:public:spki-sha256:762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-384"
+      ]
+    },
+    {
+      "ref": "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D2048"
+      ]
+    },
+    {
+      "ref": "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096"
+      ]
+    },
+    {
+      "ref": "crypto:key:public:spki-sha256:b7408b4d2be0238ba37004dd34e276c6019bd2f24c9db7d4980f5f6c359a4bcc",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D2048"
+      ]
+    },
+    {
+      "ref": "crypto:key:public:spki-sha256:f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3",
+      "dependsOn": [
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096"
+      ]
+    },
+    {
+      "ref": "d5aeaa64-8900-493b-805b-7ebf2d834fd1"
+    },
+    {
+      "ref": "pkg:apk/alpine/ca-certificates-bundle@20261020-r0?arch=x86_64&distro=3.24.4",
+      "provides": [
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "crypto:key:public:spki-sha256:0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3",
+        "crypto:key:public:spki-sha256:36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9",
+        "crypto:key:public:spki-sha256:47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423",
+        "crypto:key:public:spki-sha256:681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7",
+        "crypto:key:public:spki-sha256:762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332",
+        "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
+        "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5",
+        "crypto:key:public:spki-sha256:f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3"
+      ]
+    },
+    {
+      "ref": "pkg:apk/alpine/ca-certificates@20261020-r0?arch=x86_64&distro=3.24.4",
+      "dependsOn": [
+        "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=3.24.4",
+        "pkg:apk/alpine/musl@1.2.6-r3?arch=x86_64&distro=3.24.4"
+      ],
+      "provides": [
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "crypto:key:public:spki-sha256:0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3",
+        "crypto:key:public:spki-sha256:36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9",
+        "crypto:key:public:spki-sha256:47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423",
+        "crypto:key:public:spki-sha256:681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7",
+        "crypto:key:public:spki-sha256:762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332",
+        "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
+        "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5",
+        "crypto:key:public:spki-sha256:f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3"
+      ]
+    },
+    {
+      "ref": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=3.24.4",
+      "dependsOn": [
+        "pkg:apk/alpine/musl@1.2.6-r3?arch=x86_64&distro=3.24.4"
+      ],
+      "provides": [
+        "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-256",
+        "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-384",
+        "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-521",
+        "crypto:algorithm:oid:1.2.840.10045.4.3.2",
+        "crypto:algorithm:oid:1.2.840.10045.4.3.3",
+        "crypto:algorithm:oid:1.2.840.10045.4.3.4",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.11",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.12",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.13",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D2048",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.5"
+      ]
+    },
+    {
+      "ref": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=3.24.4",
+      "dependsOn": [
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "pkg:apk/alpine/ca-certificates-bundle@20261020-r0?arch=x86_64&distro=3.24.4",
+        "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=3.24.4",
+        "pkg:apk/alpine/musl@1.2.6-r3?arch=x86_64&distro=3.24.4"
+      ]
+    },
+    {
+      "ref": "pkg:apk/alpine/musl@1.2.6-r3?arch=x86_64&distro=3.24.4"
+    },
+    {
+      "ref": "pkg:apk/alpine/ssl_client@1.37.0-r32?arch=x86_64&distro=3.24.4",
+      "dependsOn": [
+        "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=3.24.4",
+        "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=3.24.4",
+        "pkg:apk/alpine/musl@1.2.6-r3?arch=x86_64&distro=3.24.4"
+      ]
+    },
+    {
+      "ref": "pkg:oci/secobserve-backend@sha256:9b8aef11457422c6523d8f6a5a97f0dab439aa5a7c074b6c2d333a4ca1ed5173?arch=amd64&repository_url=ghcr.io%2Fsecobserve%2Fsecobserve-backend",
+      "dependsOn": [
+        "3c0c4087-40af-4e18-9138-4d3f0f9e7d42",
+        "5c5a0a05-f9ec-4ff2-a6d1-284f23693d57",
+        "d5aeaa64-8900-493b-805b-7ebf2d834fd1",
+        "pkg:pypi/argon2-cffi-bindings@26.2.0",
+        "pkg:pypi/argon2-cffi@25.1.0",
+        "pkg:pypi/certifi@2026.10.19",
+        "pkg:pypi/certifi@2026.10.23",
+        "pkg:pypi/certifi@2026.11.20",
+        "pkg:pypi/cffi@2.1.1",
+        "pkg:pypi/charset-normalizer@3.5.3",
+        "pkg:pypi/cryptography@51.0.1",
+        "pkg:pypi/django-encrypted-model-fields@0.6.5",
+        "pkg:pypi/django@6.1.4",
+        "pkg:pypi/idna@3.21",
+        "pkg:pypi/oauthlib@4.0.1",
+        "pkg:pypi/pip@26.2.2",
+        "pkg:pypi/pip@26.3",
+        "pkg:pypi/psycopg-binary@3.3.9",
+        "pkg:pypi/psycopg@3.3.9",
+        "pkg:pypi/pycparser@3.12",
+        "pkg:pypi/requests-oauthlib@2.0.0",
+        "pkg:pypi/requests-toolbelt@1.0.0",
+        "pkg:pypi/truststore@0.10.4",
+        "pkg:pypi/truststore@0.10.5",
+        "pkg:pypi/urllib3@2.7.0",
+        "pkg:pypi/urllib3@2.8.0",
+        "vendored-by-pip@26.2.2:pkg:pypi/requests@2.34.2",
+        "vendored-by-pip@26.3:pkg:pypi/requests@2.34.2"
+      ],
+      "provides": [
+        "crypto:certificate:sha256:16af57a9f676b0ab126095aa5ebadef22ab31119d644ac95cd4b93dbf3f26aeb",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:key:public:spki-sha256:63d9af9b47b1064d49a10e7b7fd566dbc8caa399459bfc2829c571ad8c6ef34a",
+        "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
+        "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/argon2-cffi-bindings@26.2.0",
+      "dependsOn": [
+        "pkg:pypi/cffi@2.1.1"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/argon2-cffi@25.1.0",
+      "dependsOn": [
+        "pkg:pypi/argon2-cffi-bindings@26.2.0"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/certifi@2026.10.19",
+      "provides": [
+        "crypto:certificate:sha256:125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f",
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "crypto:key:public:spki-sha256:0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3",
+        "crypto:key:public:spki-sha256:36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9",
+        "crypto:key:public:spki-sha256:47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423",
+        "crypto:key:public:spki-sha256:681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7",
+        "crypto:key:public:spki-sha256:762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332",
+        "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
+        "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5",
+        "crypto:key:public:spki-sha256:b7408b4d2be0238ba37004dd34e276c6019bd2f24c9db7d4980f5f6c359a4bcc",
+        "crypto:key:public:spki-sha256:f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/certifi@2026.10.23",
+      "provides": [
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "crypto:key:public:spki-sha256:0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3",
+        "crypto:key:public:spki-sha256:36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9",
+        "crypto:key:public:spki-sha256:47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423",
+        "crypto:key:public:spki-sha256:681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7",
+        "crypto:key:public:spki-sha256:762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332",
+        "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
+        "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5",
+        "crypto:key:public:spki-sha256:f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/certifi@2026.11.20",
+      "provides": [
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "crypto:key:public:spki-sha256:0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3",
+        "crypto:key:public:spki-sha256:36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9",
+        "crypto:key:public:spki-sha256:47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423",
+        "crypto:key:public:spki-sha256:681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7",
+        "crypto:key:public:spki-sha256:762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332",
+        "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
+        "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/cffi@2.1.1",
+      "dependsOn": [
+        "pkg:pypi/pycparser@3.12"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/charset-normalizer@3.5.3"
+    },
+    {
+      "ref": "pkg:pypi/cryptography@51.0.1",
+      "dependsOn": [
+        "pkg:pypi/cffi@2.1.1"
+      ],
+      "provides": [
+        "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-256",
+        "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-384",
+        "crypto:algorithm:oid:1.2.840.10045.2.1:curve%3DP-521",
+        "crypto:algorithm:oid:1.2.840.10045.4.3.2",
+        "crypto:algorithm:oid:1.2.840.10045.4.3.3",
+        "crypto:algorithm:oid:1.2.840.10045.4.3.4",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.11",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.12",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.13",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D2048",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.1:key-size%3D4096",
+        "crypto:algorithm:oid:1.2.840.113549.1.1.5"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/django-encrypted-model-fields@0.6.5",
+      "dependsOn": [
+        "pkg:pypi/cryptography@51.0.1",
+        "pkg:pypi/django@6.1.4"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/django@6.1.4"
+    },
+    {
+      "ref": "pkg:pypi/idna@3.21"
+    },
+    {
+      "ref": "pkg:pypi/oauthlib@4.0.1"
+    },
+    {
+      "ref": "pkg:pypi/pip@26.2.2",
+      "dependsOn": [
+        "pkg:pypi/certifi@2026.10.19",
+        "pkg:pypi/truststore@0.10.4",
+        "pkg:pypi/urllib3@2.7.0",
+        "vendored-by-pip@26.2.2:pkg:pypi/requests@2.34.2"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/pip@26.3",
+      "dependsOn": [
+        "pkg:pypi/certifi@2026.10.23",
+        "pkg:pypi/truststore@0.10.5",
+        "pkg:pypi/urllib3@2.8.0",
+        "vendored-by-pip@26.3:pkg:pypi/requests@2.34.2"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/psycopg-binary@3.3.9"
+    },
+    {
+      "ref": "pkg:pypi/psycopg@3.3.9",
+      "dependsOn": [
+        "pkg:pypi/psycopg-binary@3.3.9"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/pycparser@3.12"
+    },
+    {
+      "ref": "pkg:pypi/requests-oauthlib@2.0.0",
+      "dependsOn": [
+        "5c5a0a05-f9ec-4ff2-a6d1-284f23693d57",
+        "pkg:pypi/oauthlib@4.0.1"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/requests-toolbelt@1.0.0",
+      "dependsOn": [
+        "5c5a0a05-f9ec-4ff2-a6d1-284f23693d57"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/truststore@0.10.4",
+      "dependsOn": [
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=3.24.4"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/truststore@0.10.5",
+      "dependsOn": [
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=3.24.4"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/urllib3@2.7.0"
+    },
+    {
+      "ref": "pkg:pypi/urllib3@2.8.0"
+    },
+    {
+      "ref": "vendored-by-pip@26.3:pkg:pypi/requests@2.34.2",
+      "dependsOn": [
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "pkg:pypi/certifi@2026.10.23",
+        "pkg:pypi/urllib3@2.8.0"
+      ]
+    },
+    {
+      "ref": "vendored-by-pip@26.2.2:pkg:pypi/requests@2.34.2",
+      "dependsOn": [
+        "crypto:certificate:sha256:125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f",
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "pkg:pypi/certifi@2026.10.19",
+        "pkg:pypi/urllib3@2.7.0"
+      ]
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "dependencies": [
+        "5c5a0a05-f9ec-4ff2-a6d1-284f23693d57",
+        "d5aeaa64-8900-493b-805b-7ebf2d834fd1",
+        "pkg:pypi/argon2-cffi-bindings@26.2.0",
+        "pkg:pypi/argon2-cffi@25.1.0",
+        "pkg:pypi/certifi@2026.10.19",
+        "pkg:pypi/certifi@2026.10.23",
+        "pkg:pypi/certifi@2026.11.20",
+        "pkg:pypi/cffi@2.1.1",
+        "pkg:pypi/charset-normalizer@3.5.3",
+        "pkg:pypi/cryptography@51.0.1",
+        "pkg:pypi/django-encrypted-model-fields@0.6.5",
+        "pkg:pypi/django@6.1.4",
+        "pkg:pypi/idna@3.21",
+        "pkg:pypi/oauthlib@4.0.1",
+        "pkg:pypi/pip@26.2.2",
+        "pkg:pypi/pip@26.3",
+        "pkg:pypi/psycopg-binary@3.3.9",
+        "pkg:pypi/psycopg@3.3.9",
+        "pkg:pypi/pycparser@3.12",
+        "pkg:pypi/requests-oauthlib@2.0.0",
+        "pkg:pypi/requests-toolbelt@1.0.0",
+        "pkg:pypi/truststore@0.10.4",
+        "pkg:pypi/truststore@0.10.5",
+        "pkg:pypi/urllib3@2.7.0",
+        "pkg:pypi/urllib3@2.8.0",
+        "vendored-by-pip@26.2.2:pkg:pypi/requests@2.34.2",
+        "vendored-by-pip@26.3:pkg:pypi/requests@2.34.2"
+      ]
+    }
+  ],
+  "vulnerabilities": [],
+  "annotations": [
+    {
+      "subjects": [
+        "crypto:certificate:sha256:125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f",
+        "crypto:certificate:sha256:16af57a9f676b0ab126095aa5ebadef22ab31119d644ac95cd4b93dbf3f26aeb",
+        "crypto:certificate:sha256:18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+        "crypto:certificate:sha256:69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
+        "crypto:certificate:sha256:88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
+        "crypto:certificate:sha256:96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+        "crypto:certificate:sha256:b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
+        "crypto:certificate:sha256:c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
+        "crypto:certificate:sha256:cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+        "crypto:certificate:sha256:fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
+        "crypto:key:public:spki-sha256:0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3",
+        "crypto:key:public:spki-sha256:36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9",
+        "crypto:key:public:spki-sha256:47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423",
+        "crypto:key:public:spki-sha256:63d9af9b47b1064d49a10e7b7fd566dbc8caa399459bfc2829c571ad8c6ef34a",
+        "crypto:key:public:spki-sha256:681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7",
+        "crypto:key:public:spki-sha256:762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332",
+        "crypto:key:public:spki-sha256:8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
+        "crypto:key:public:spki-sha256:b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5",
+        "crypto:key:public:spki-sha256:b7408b4d2be0238ba37004dd34e276c6019bd2f24c9db7d4980f5f6c359a4bcc",
+        "crypto:key:public:spki-sha256:f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "dependsOn (crypto-to-crypto): each certificate depends on its signature algorithm and its public key; each public key depends on its key algorithm. Mirrored 1:1 from cryptoProperties.relatedCryptographicAssets written by Trivy. Confidence: high (scanner data)."
+    },
+    {
+      "subjects": [
+        "pkg:pypi/certifi@2026.11.20"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "provides (file ownership): certifi 2026.11.20 installed in the application venv owns certifi/cacert.pem. Lists the 7 certificates and their public keys whose evidence.occurrences include this path. Confidence: high."
+    },
+    {
+      "subjects": [
+        "pkg:pypi/certifi@2026.10.23"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "provides (file ownership): certifi 2026.10.23 is the copy vendored by pip 26.3 (same image layer as the venv, no own dist-info) and owns pip/_vendor/certifi/cacert.pem in the venv. Lists the 8 certificates and their public keys whose evidence.occurrences include this path. Confidence: high."
+    },
+    {
+      "subjects": [
+        "pkg:pypi/certifi@2026.10.19"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "provides (file ownership): certifi 2026.10.19 is the copy vendored by the system pip 26.2.2 (same image layer as that pip) and owns pip/_vendor/certifi/cacert.pem under /usr/local. Lists the 9 certificates and their public keys whose evidence.occurrences include this path. Confidence: high."
+    },
+    {
+      "subjects": [
+        "pkg:apk/alpine/ca-certificates-bundle@20261020-r0?arch=x86_64&distro=3.24.4"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "provides (file ownership): Alpine package ca-certificates-bundle ships /etc/ssl/certs/ca-certificates.crt (OpenSSL's default CA file). Lists the 8 certificates and their public keys whose evidence.occurrences include this path. Confidence: high."
+    },
+    {
+      "subjects": [
+        "pkg:apk/alpine/ca-certificates@20261020-r0?arch=x86_64&distro=3.24.4"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "provides (file ownership): Alpine package ca-certificates ships the individual Mozilla root files in /usr/share/ca-certificates/mozilla/. Lists the 8 certificates and their public keys whose evidence.occurrences include this path. Confidence: high."
+    },
+    {
+      "subjects": [
+        "pkg:oci/secobserve-backend@sha256:9b8aef11457422c6523d8f6a5a97f0dab439aa5a7c074b6c2d333a4ca1ed5173?arch=amd64&repository_url=ghcr.io%2Fsecobserve%2Fsecobserve-backend"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "provides (file ownership): Files under /app are not owned by any package; the image (metadata.component) is recorded as their provider. Lists the 3 certificates and their public keys whose evidence.occurrences include this path. Confidence: high."
+    },
+    {
+      "subjects": [
+        "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=3.24.4"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "provides (implementation): OpenSSL 3.5 libcrypto implements RSA (PKCS#1 v1.5 with SHA-1/256/384/512), ECDSA with SHA-2 and the NIST curves P-256/384/521. Only the 12 algorithm assets present in this CBOM are listed; provides does not mean the algorithm is used. Confidence: high."
+    },
+    {
+      "subjects": [
+        "pkg:pypi/cryptography@51.0.1"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "provides (implementation): The cryptography wheel statically bundles its own OpenSSL and exposes the same RSA/ECDSA algorithms and curves. Only the 12 algorithm assets present in this CBOM are listed; provides does not mean the algorithm is used. Confidence: high."
+    },
+    {
+      "subjects": [
+        "5c5a0a05-f9ec-4ff2-a6d1-284f23693d57"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "dependsOn (uses): requests verifies TLS against certifi.where() by default (DEFAULT_CA_BUNDLE_PATH), i.e. the certificates in the venv's certifi/cacert.pem. Overridden if the application passes verify=... or sets REQUESTS_CA_BUNDLE. Confidence: medium (library default, application code not analysed)."
+    },
+    {
+      "subjects": [
+        "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=3.24.4"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "dependsOn (uses): OpenSSL on Alpine uses /etc/ssl/cert.pem -> certs/ca-certificates.crt as its default CA file (set_default_verify_paths). Consumers that rely on OpenSSL defaults (Python ssl module, libpq with sslrootcert=system, ssl_client, apk-tools) reach these certificates through libssl3. Confidence: medium (default path; per-connection configuration not analysed)."
+    },
+    {
+      "subjects": [
+        "pkg:pypi/pip@26.3"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "dependsOn: pip 26.3 depends on the 4 packages it vendors (identified as python packages without their own dist-info in the same image layer as this pip). Confidence: high."
+    },
+    {
+      "subjects": [
+        "pkg:pypi/truststore@0.10.5",
+        "vendored-by-pip@26.3:pkg:pypi/requests@2.34.2"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "dependsOn (uses): pip 26.3 verifies HTTPS with its vendored certifi bundle and, on Python 3.10+, additionally with the system trust store via its vendored truststore (pip docs, 'HTTPS Certificates'). truststore on Linux loads OpenSSL's default verify paths, i.e. /etc/ssl/certs/ca-certificates.crt. Confidence: medium (pip default; --cert or --use-deprecated=legacy-certs change this)."
+    },
+    {
+      "subjects": [
+        "pkg:pypi/pip@26.2.2"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "dependsOn: pip 26.2.2 depends on the 4 packages it vendors (identified as python packages without their own dist-info in the same image layer as this pip). Confidence: high."
+    },
+    {
+      "subjects": [
+        "pkg:pypi/truststore@0.10.4",
+        "vendored-by-pip@26.2.2:pkg:pypi/requests@2.34.2"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "dependsOn (uses): pip 26.2.2 verifies HTTPS with its vendored certifi bundle and, on Python 3.10+, additionally with the system trust store via its vendored truststore (pip docs, 'HTTPS Certificates'). truststore on Linux loads OpenSSL's default verify paths, i.e. /etc/ssl/certs/ca-certificates.crt. Confidence: medium (pip default; --cert or --use-deprecated=legacy-certs change this)."
+    },
+    {
+      "subjects": [
+        "5c5a0a05-f9ec-4ff2-a6d1-284f23693d57",
+        "pkg:pypi/argon2-cffi-bindings@26.2.0",
+        "pkg:pypi/argon2-cffi@25.1.0",
+        "pkg:pypi/cffi@2.1.1",
+        "pkg:pypi/cryptography@51.0.1",
+        "pkg:pypi/django-encrypted-model-fields@0.6.5",
+        "pkg:pypi/psycopg@3.3.9",
+        "pkg:pypi/requests-oauthlib@2.0.0",
+        "pkg:pypi/requests-toolbelt@1.0.0"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "cbom-dependency-enricher",
+          "version": "1.0.0",
+          "description": "Adds provides/dependsOn edges between packages and crypto assets to a Trivy CBOM, based on file evidence, image layers and documented library defaults."
+        }
+      },
+      "timestamp": "2026-12-14T15:42:37+00:00",
+      "text": "dependsOn (library-to-library): Trivy records no dependencies between installed Python packages. These edges are the packages' declared runtime requirements (Requires-Dist), added only on paths that lead to crypto (TLS trust stores, OpenSSL, cffi-based crypto bindings). psycopg -> psycopg-binary is the optional binary implementation that psycopg loads when installed. Confidence: high for presence, the rest of the Python graph remains incomplete."
+    }
+  ]
+}

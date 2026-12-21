@@ -49,10 +49,12 @@ import { httpClient } from "../commons/ra-data-django-rest-framework";
 
 export const REPORT_ENTITY_OBSERVATIONS = "observations";
 export const REPORT_ENTITY_LICENSE_COMPONENTS = "license_components";
+export const REPORT_ENTITY_CRYPTO_ASSETS = "crypto_assets";
 
 export const REPORT_ENTITY_CHOICES = [
     { id: REPORT_ENTITY_OBSERVATIONS, name: "Observations" },
     { id: REPORT_ENTITY_LICENSE_COMPONENTS, name: "License components" },
+    { id: REPORT_ENTITY_CRYPTO_ASSETS, name: "Crypto assets" },
 ];
 
 export const REPORT_FORMAT_CHOICES = [

@@ -17,7 +17,7 @@ from unittests.base_test_case import BaseTestCase
 class TestObservationsBulkActions(BaseTestCase):
     def setUp(self):
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     @patch("application.core.services.observations_bulk_actions._check_observations")
     @patch("application.core.services.observations_bulk_actions.save_assessment")

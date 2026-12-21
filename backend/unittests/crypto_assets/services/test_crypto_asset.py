@@ -102,7 +102,7 @@ class TestCryptoAssetsBulkDelete(DjangoTestCase):
     def setUpTestData(cls):
         # Loaded inside the class transaction, so the fixtures don't leak into other test classes
         with patch("application.core.signals.get_current_user", return_value=None):
-            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def setUp(self):
         self.product_1 = Product.objects.get(pk=1)

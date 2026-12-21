@@ -3,6 +3,7 @@ from importlib import import_module
 
 from django.apps import apps
 from django.core.management import call_command
+from django.db import connection
 
 from application.audit_trail.models import Product_Audit_Event
 from application.core.models import Observation_Log
@@ -18,7 +19,7 @@ APPROVAL_DATE_2 = datetime(2025, 3, 2, 10, 0, tzinfo=timezone.utc)
 class TestBackfillApprovals(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
         # Queryset updates, so that no audit events are created by the signals
         Observation_Log.objects.filter(pk=1).update(
             assessment_status="Approved", approval_date=APPROVAL_DATE_1, approval_user_id=1
@@ -31,6 +32,9 @@ class TestBackfillApprovals(BaseTestCase):
         # General rule
         Rule.objects.filter(pk=3).update(approval_status="Approved", approval_date=APPROVAL_DATE_1, approval_user_id=1)
         Product_Audit_Event.objects.all().delete()
+        # Plaintext '' as left by core 0088, the backfill runs before core 0108 encrypts it
+        with connection.cursor() as cursor:
+            cursor.execute("UPDATE core_product SET issue_tracker_api_key = ''")
 
     def test_backfill_approvals(self) -> None:
         backfill_approvals(apps, None)

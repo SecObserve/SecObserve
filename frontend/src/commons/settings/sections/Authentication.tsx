@@ -87,6 +87,16 @@ export const AuthenticationInputs = () => (
                 />
             </Grid>
         </Grid>
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
+                <BooleanInput
+                    source="feature_disable_user_login"
+                    label="Disable user login"
+                    helperText="Do not show user and password fields if OIDC login is enabled"
+                    sx={{ marginBottom: 2 }}
+                />
+            </Grid>
+        </Grid>
     </>
 );
 
@@ -142,6 +152,13 @@ export const AuthenticationFields = () => {
                 <Grid size={4}>
                     <Labeled label="OIDC API token max authentication age (minutes)">
                         <NumberField source="oidc_api_token_max_authentication_age" />
+                    </Labeled>
+                </Grid>
+            </Grid>
+            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                <Grid size={4}>
+                    <Labeled label="Disable user login">
+                        <BooleanField source="feature_disable_user_login" />
                     </Labeled>
                 </Grid>
             </Grid>

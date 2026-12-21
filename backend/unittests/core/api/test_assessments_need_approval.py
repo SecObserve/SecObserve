@@ -36,18 +36,17 @@ def _create_observation_log_needing_approval(product: Product) -> None:
 
 class TestProductObservationLogApprovalsCount(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command(
-            "loaddata",
-            [
-                "unittests/fixtures/initial_license_data.json",
-                "unittests/fixtures/unittests_fixtures.json",
-                "unittests/fixtures/unittests_license_fixtures.json",
-            ],
-        )
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command(
+                "loaddata",
+                [
+                    "unittests/fixtures/initial_license_data.json",
+                    "unittests/fixtures/unittests_fixtures.json",
+                    "unittests/fixtures/unittests_license_fixtures.json",
+                ],
+                verbosity=0,
+            )
 
     def test_observation_log_approvals_counted_without_any_flag(self):
         product = Product.objects.get(name="db_product_external")
@@ -66,18 +65,17 @@ class TestProductObservationLogApprovalsCount(BaseTestCase):
 
 class TestAssessmentsNeedApprovalValidation(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command(
-            "loaddata",
-            [
-                "unittests/fixtures/initial_license_data.json",
-                "unittests/fixtures/unittests_fixtures.json",
-                "unittests/fixtures/unittests_license_fixtures.json",
-            ],
-        )
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command(
+                "loaddata",
+                [
+                    "unittests/fixtures/initial_license_data.json",
+                    "unittests/fixtures/unittests_fixtures.json",
+                    "unittests/fixtures/unittests_license_fixtures.json",
+                ],
+                verbosity=0,
+            )
 
     def test_product_disable_flag_blocked_with_pending_approvals(self):
         product = Product.objects.get(name="db_product_external")

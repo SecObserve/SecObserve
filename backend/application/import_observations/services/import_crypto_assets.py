@@ -1,12 +1,17 @@
 from datetime import datetime
 from itertools import batched
 
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from application.commons.services.functions import clip_fields
-from application.crypto_assets.models import Crypto_Asset
+from application.crypto_assets.models import (
+    Crypto_Asset,
+    Crypto_Asset_Component_Relation,
+)
 from application.crypto_assets.services.crypto_asset import get_identity_hash
 from application.import_observations.models import Vulnerability_Check
+from application.licenses.models import License_Component
 
 BULK_BATCH_SIZE = 100
 UPDATE_BATCH_SIZE = 1000
@@ -71,7 +76,8 @@ def process_crypto_assets(
     # Assets that have not been found in the import are deleted, their relations are deleted by cascade
     Crypto_Asset.objects.filter(pk__in=[existing_asset.pk for existing_asset in existing_assets.values()]).delete()
 
-    _sync_relations(crypto_assets, vulnerability_check)
+    asset_ids = _sync_relations(crypto_assets, vulnerability_check)
+    _sync_component_relations(crypto_assets, asset_ids, vulnerability_check)
 
     # Like for license components, every asset found again counts as updated, even if nothing has changed
     numbers = (len(assets_new), len(assets_changed) + len(unchanged_asset_ids), len(existing_assets))
@@ -102,7 +108,7 @@ def _get_unique_assets(crypto_assets: list[Crypto_Asset]) -> dict[str, Crypto_As
     return unique_assets
 
 
-def _sync_relations(crypto_assets: list[Crypto_Asset], vulnerability_check: Vulnerability_Check) -> None:
+def _sync_relations(crypto_assets: list[Crypto_Asset], vulnerability_check: Vulnerability_Check) -> dict[str, int]:
     # Duplicates have the same identity_hash, so their relations are combined.
     # The ids are read from the database, because bulk_create doesn't set them for all databases
     asset_ids: dict[str, int] = dict(
@@ -122,22 +128,55 @@ def _sync_relations(crypto_assets: list[Crypto_Asset], vulnerability_check: Vuln
             if from_id and to_id and from_id != to_id:
                 wanted_relations.add((from_id, to_id))
 
-    Relation = Crypto_Asset.related_assets.through
-    existing_relations = {
-        (relation.from_crypto_asset_id, relation.to_crypto_asset_id): relation.pk
-        for relation in Relation.objects.filter(from_crypto_asset_id__in=asset_ids.values())
-    }
+    _sync_rows(
+        Crypto_Asset.related_assets.through.objects.filter(from_crypto_asset_id__in=asset_ids.values()),
+        ("from_crypto_asset_id", "to_crypto_asset_id"),
+        wanted_relations,
+    )
 
-    obsolete_relation_ids = [pk for pair, pk in existing_relations.items() if pair not in wanted_relations]
-    for batch in batched(obsolete_relation_ids, UPDATE_BATCH_SIZE):
-        Relation.objects.filter(pk__in=batch).delete()
+    return asset_ids
 
-    Relation.objects.bulk_create(
-        [
-            Relation(from_crypto_asset_id=from_id, to_crypto_asset_id=to_id)
-            for from_id, to_id in wanted_relations
-            if (from_id, to_id) not in existing_relations
-        ],
+
+def _sync_component_relations(
+    crypto_assets: list[Crypto_Asset], asset_ids: dict[str, int], vulnerability_check: Vulnerability_Check
+) -> None:
+    # process_license_components has run before on the parser's License_Component objects and has set their
+    # identity_hash, so they can be matched with the saved components of the same file
+    component_ids: dict[str, int] = dict(
+        License_Component.objects.filter(
+            product=vulnerability_check.product,
+            branch=vulnerability_check.branch,
+            origin_service=vulnerability_check.service,
+            upload_filename=vulnerability_check.filename,
+        ).values_list("identity_hash", "pk")
+    )
+
+    wanted_relations: set[tuple[int, int, str]] = set()
+    for crypto_asset in crypto_assets:
+        asset_id = asset_ids.get(crypto_asset.identity_hash)
+        for relation_type, license_component in crypto_asset.unsaved_component_relations:
+            component_id = component_ids.get(getattr(license_component, "identity_hash", ""))
+            if asset_id and component_id:
+                wanted_relations.add((asset_id, component_id, relation_type))
+
+    _sync_rows(
+        Crypto_Asset_Component_Relation.objects.filter(crypto_asset_id__in=asset_ids.values()),
+        ("crypto_asset_id", "license_component_id", "relation_type"),
+        wanted_relations,
+    )
+
+
+def _sync_rows(existing_rows: QuerySet, key_fields: tuple[str, ...], wanted_keys: set[tuple]) -> None:
+    # Deletes the existing rows whose key is not wanted anymore and creates the wanted ones that are missing
+    model = existing_rows.model
+    existing_keys = {tuple(key): pk for pk, *key in existing_rows.values_list("pk", *key_fields)}
+
+    obsolete_ids = [pk for key, pk in existing_keys.items() if key not in wanted_keys]
+    for batch in batched(obsolete_ids, UPDATE_BATCH_SIZE):
+        model.objects.filter(pk__in=batch).delete()
+
+    model.objects.bulk_create(
+        [model(**dict(zip(key_fields, key))) for key in wanted_keys if key not in existing_keys],
         BULK_BATCH_SIZE,
     )
 

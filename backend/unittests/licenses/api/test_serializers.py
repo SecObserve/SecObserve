@@ -31,6 +31,8 @@ class TestLicenseListSerializer(BaseTestCase):
 
 
 class TestLicenseGroupMemberSerializer(BaseTestCase):
+    fixtures = ["unittests/fixtures/initial_license_data.json"]
+
     def setUp(self) -> None:
         super().setUp()
 
@@ -77,6 +79,8 @@ class TestLicenseGroupMemberSerializer(BaseTestCase):
 
 
 class TestLicensePolicyMemberSerializer(BaseTestCase):
+    fixtures = ["unittests/fixtures/initial_license_data.json"]
+
     def setUp(self) -> None:
         super().setUp()
 
@@ -125,6 +129,8 @@ class TestLicensePolicyMemberSerializer(BaseTestCase):
 
 
 class TestLicensePolicyItemSerializer(BaseTestCase):
+    fixtures = ["unittests/fixtures/initial_license_data.json"]
+
     def test_one_must_be_set(self):
         license_policy_item_serializer = LicensePolicyItemSerializer()
         attrs = {}

@@ -5,6 +5,9 @@ export const CRYPTO_ASSET_TYPE_CHOICES = [
     { id: "related-crypto-material", name: "Related crypto material" },
 ];
 
+export const CRYPTO_COMPONENT_RELATION_PROVIDES = "provides";
+export const CRYPTO_COMPONENT_RELATION_USES = "uses";
+
 export const CRYPTO_MATERIAL_TYPE_CHOICES = [
     { id: "private-key", name: "Private key" },
     { id: "public-key", name: "Public key" },

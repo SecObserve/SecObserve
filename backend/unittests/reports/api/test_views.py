@@ -20,6 +20,7 @@ from application.core.models import (
     Product_Member,
     Service,
 )
+from application.crypto_assets.models import Crypto_Asset
 from application.import_observations.models import Parser
 from application.licenses.models import License_Component
 from application.licenses.types import License_Policy_Evaluation_Result
@@ -336,6 +337,32 @@ class TestReportViewSet(BaseTestCase):
 
         self.assertEqual(200, response.status_code)
         self.assertEqual([["Component", "Evaluation result"], ["forbidden", "Forbidden"]], self._csv_rows(response))
+
+    def test_run_crypto_assets(self):
+        for product, name, asset_type in [
+            (self.product_a, "a algorithm", "algorithm"),
+            (self.product_a, "a certificate", "certificate"),
+            (self.product_b, "b algorithm", "algorithm"),
+        ]:
+            Crypto_Asset.objects.create(identity_hash=f"{name:_<64}", product=product, name=name, asset_type=asset_type)
+        report = self._create_report(
+            self.user,
+            name="Algorithms",
+            entity="crypto_assets",
+            query="asset_type=algorithm&ordering=name",
+            columns=["name", "asset_type"],
+        )
+
+        response = APIClient().get(f"/api/reports/{report.pk}/run/")
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([["Name", "Asset type"], ["a algorithm", "algorithm"]], self._csv_rows(response))
+
+    def test_columns_crypto_assets(self):
+        response = APIClient().get("/api/reports/columns/?entity=crypto_assets")
+
+        self.assertEqual(200, response.status_code)
+        self.assertIn({"field": "nist_quantum_security_level", "header": "NIST quantum security level"}, response.data)
 
     def test_columns(self):
         response = APIClient().get("/api/reports/columns/?entity=license_components")

@@ -2,9 +2,6 @@ dev_addr: 127.0.0.1:9000
 
 site_name: SecObserve
 
-exclude_docs: |
-  /mkdocs_plugins/
-
 theme:
   name: material
   logo: assets/images/secobserve_white_icon.svg
@@ -40,16 +37,13 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
-        - name: include
-          class: highlight
-          format: !!python/name:include.include_file_format
-          validator: !!python/name:include.include_file_validate
   - pymdownx.highlight:
       anchor_linenums: true
       line_spans: __span
       pygments_lang_class: true
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  - pymdownx.snippets:
+      check_paths: true
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
@@ -93,6 +87,7 @@ nav:
   - Integrations:
     - Overview: integrations/overview.md
     - Supported scanners: integrations/supported_scanners.md
+    - SecObserve format: integrations/secobserve_format.md
     - API import: integrations/api_import.md
     - GitHub actions and GitLab CI templates: integrations/github_actions_and_templates.md
     - OpenID Connect: integrations/oidc_authentication.md

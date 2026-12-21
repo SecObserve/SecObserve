@@ -1,4 +1,4 @@
-FROM python:3.14-alpine@sha256:fc403c2c50f4565c87acd31ec1c134cd3bbd7819a35f3018307515d7ed1f6c86 AS python-base
+FROM python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193 AS python-base
 
 # Python build stage
 FROM python-base AS python-build-stage
@@ -72,10 +72,7 @@ COPY ./backend ${APP_HOME}
 # use prod settings
 COPY ./backend/config/settings/prod.py ${APP_HOME}/config/settings/dist.py
 
-# certificates for MS Azure managed MySQL database
-# single server
-COPY ./docker/backend/prod/database/BaltimoreCyberTrustRoot_combined.crt.pem ${APP_HOME}/BaltimoreCyberTrustRoot_combined.crt.pem
-# flexible server
+# certificates for MS Azure Database for MySQL flexible server
 COPY ./docker/backend/prod/database/combined-ca-certificates.pem ${APP_HOME}/combined-ca-certificates.pem
 
 # kics-scan ignore-block

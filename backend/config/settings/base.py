@@ -97,8 +97,6 @@ else:
 
     if env("DATABASE_ENGINE") == "django.db.backends.mysql":
         DATABASES["default"]["OPTIONS"] = {"charset": "utf8mb4"}
-        if env("MYSQL_AZURE", default="false") == "single":
-            DATABASES["default"]["OPTIONS"]["ssl"] = {"ca": "/app/BaltimoreCyberTrustRoot_combined.crt.pem"}
         if env("MYSQL_AZURE", default="false") == "flexible":
             DATABASES["default"]["OPTIONS"]["ssl"] = {"ca": "/app/combined-ca-certificates.pem"}
 
@@ -360,10 +358,6 @@ LOGGING = {
         #     "level": "DEBUG",
         #     "handlers": ["console"],
         # },
-        # "django_auth_adfs": {
-        #     "handlers": ["console"],
-        #     "level": "DEBUG",
-        # },
         "werkzeug": {
             "handlers": ["console"],
             "level": "CRITICAL",
@@ -450,6 +444,7 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "ApprovalStatusEnum": "application.core.types.Assessment_Status.ASSESSMENT_STATUS_CHOICES_APPROVAL",
         "AssessmentStatusEnum": "application.core.types.Assessment_Status.ASSESSMENT_STATUS_CHOICES",
+        "ComponentTypeEnum": "application.licenses.types.Component_Type.TYPE_CHOICES",
         "NotificationTypeEnum": "application.notifications.models.Notification.TYPE_CHOICES",
         "ParserTypeEnum": "application.import_observations.types.Parser_Type.TYPE_CHOICES",
         "PotentialDuplicateTypeEnum": "application.core.models.Potential_Duplicate.POTENTIAL_DUPLICATE_TYPES",

@@ -1,3 +1,4 @@
+from json import dumps
 from typing import Any, Optional
 
 from application.core.models import Branch, Observation, Product
@@ -47,17 +48,21 @@ class SecObserveParser(BaseParser, BaseFileParser):
                 origin_docker_image_name_tag=uploaded_observation.get("origin_docker_image_name_tag"),
                 origin_endpoint_url=uploaded_observation.get("origin_endpoint_url"),
                 origin_source_file=uploaded_observation.get("origin_source_file"),
-                origin_source_line_start=uploaded_observation.get("origin_source_line_start"),
-                origin_source_line_end=uploaded_observation.get("origin_source_line_end"),
+                origin_source_line_start=self.get_int_or_none(uploaded_observation.get("origin_source_line_start")),
+                origin_source_line_end=self.get_int_or_none(uploaded_observation.get("origin_source_line_end")),
                 cvss3_score=uploaded_observation.get("cvss3_score"),
                 cvss3_vector=uploaded_observation.get("cvss3_vector"),
                 cwe=uploaded_observation.get("cwe"),
                 scanner=uploaded_observation.get("scanner"),
             )
-            reference = uploaded_observation.get("reference")
-            if reference:
-                observation.unsaved_references = [reference]
+            references = uploaded_observation.get("references")
+            if not isinstance(references, list):
+                references = [references]
+            references = [uploaded_observation.get("reference"), *references]
+            unique_references = list(dict.fromkeys(ref for ref in references if isinstance(ref, str) and ref))
+            observation.unsaved_references = unique_references
+            observation.unsaved_evidences.append(["Observation", dumps(uploaded_observation)])
             observations.append(observation)
 
-        scanner = observations[0].scanner if observations else self.get_name()
+        scanner = (observations[0].scanner if observations else None) or self.get_name()
         return observations, scanner

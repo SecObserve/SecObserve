@@ -359,7 +359,7 @@ class LicenseComponentEvidenceViewSet(GenericViewSet, ListModelMixin, RetrieveMo
 class LicenseViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
     serializer_class = LicenseSerializer
     filterset_class = LicenseFilter
-    queryset = License.objects.all()
+    queryset = License.objects.all().order_by("spdx_id")
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["spdx_id", "name"]
 
@@ -383,7 +383,7 @@ class LicenseViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
 class LicenseNameViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
     serializer_class = LicenseNameSerializer
     filterset_class = LicenseFilter
-    queryset = License.objects.all()
+    queryset = License.objects.all().order_by("spdx_id")
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["spdx_id", "name"]
 
