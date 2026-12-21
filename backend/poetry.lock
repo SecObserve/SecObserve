@@ -3479,14 +3479,14 @@ doc = ["Sphinx", "sphinx-rtd-theme"]
 
 [[package]]
 name = "semver"
-version = "3.2.1"
+version = "3.2.2"
 description = "Python helper for Semantic Versioning (https://semver.org)"
 optional = false
-python-versions = ">=3.10"
+python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "semver-3.2.1-py3-none-any.whl", hash = "sha256:51f2a9e3d7104549ee62a6e8951a9bcec81d4b9b99b4525b268ce2d42f137278"},
-    {file = "semver-3.2.1.tar.gz", hash = "sha256:0758c6e930eaa92d1fa6522cdfaed9f1d7d960e969e690a9438bbcf87fbe8cde"},
+    {file = "semver-3.2.2-py3-none-any.whl", hash = "sha256:7ae23e812c4c274ddc842d5a4283b24d0da11418c2957ffb0c29220c4c36012c"},
+    {file = "semver-3.2.2.tar.gz", hash = "sha256:ac792a1e542488942e6f13c86a5357c32aa2563a7c5f40b05fd5ff6ef6049dc1"},
 ]
 
 [package.extras]
@@ -3998,4 +3998,4 @@ unittests = ["coverage", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "4b179b77903718fba63bd1b25f03835dd92babb2161d83586461c0990c6f1883"
+content-hash = "3f7c678a9d04c3c1f8969eef558f40d3c3a0b8f576c6a9e51ee678466e8b0353"
