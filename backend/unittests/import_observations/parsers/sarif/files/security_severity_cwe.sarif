@@ -84,6 +84,46 @@
                   "external/cwe/cwe-1234567"
                 ]
               }
+        },
+        {
+          "id": "R9",
+          "name": "High score",
+          "properties": {
+            "security-severity": 8.0
+          },
+          "defaultConfiguration": {
+            "level": "note"
+          }
+        },
+        {
+          "id": "R10",
+          "name": "Medium score",
+          "properties": {
+            "security-severity": 4.0
+          },
+          "defaultConfiguration": {
+            "level": "note"
+          }
+        },
+        {
+          "id": "R11",
+          "name": "Low score",
+          "properties": {
+            "security-severity": 3.9
+          },
+          "defaultConfiguration": {
+            "level": "error"
+          }
+        },
+        {
+          "id": "R12",
+          "name": "Unknown score",
+          "properties": {
+            "security-severity": 0.0
+          },
+          "defaultConfiguration": {
+            "level": "error"
+          }
             }
           ]
         }
@@ -241,6 +281,82 @@
                 },
                 "region": {
                   "startLine": 6
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R9",
+          "level": "note",
+          "message": {
+            "text": "High finding"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/high_score.py"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R10",
+          "level": "error",
+          "message": {
+            "text": "Medium finding"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/medium_score.py"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R11",
+          "level": "error",
+          "message": {
+            "text": "Low finding"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/low_score.py"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "R12",
+          "level": "error",
+          "message": {
+            "text": "Unknown finding"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/unknown_score.py"
+                },
+                "region": {
+                  "startLine": 4
                 }
               }
             }

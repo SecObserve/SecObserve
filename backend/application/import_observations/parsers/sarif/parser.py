@@ -6,6 +6,7 @@ from typing import Any, Optional, Tuple
 from packageurl import PackageURL
 
 from application.core.models import Branch, Observation, Product
+from application.core.services.observation import get_cvss_severity
 from application.core.types import Severity
 from application.import_observations.parsers.base_parser import (
     BaseFileParser,
@@ -19,7 +20,6 @@ SEVERITIES = {
     "note": Severity.SEVERITY_LOW,
     "none": Severity.SEVERITY_NONE,
 }
-CRITICAL_SECURITY_SEVERITY = 9.0  # lower bound of Critical in the CVSS v3 qualitative rating
 EXTERNAL_CWE_PATTERN = re.compile(r"external/cwe/cwe-(\d{1,6})", re.IGNORECASE)
 
 
@@ -217,8 +217,9 @@ class SARIFParser(BaseParser, BaseFileParser):
             if isinstance(sarif_rule.properties, dict):
                 security_severity = sarif_rule.properties.get("security-severity", "")
                 try:
-                    if CRITICAL_SECURITY_SEVERITY <= float(str(security_severity)) <= 10.0:
-                        return Severity.SEVERITY_CRITICAL
+                    security_severity = float(str(security_severity))
+                    if 0 < security_severity <= 10:
+                        return get_cvss_severity(security_severity)
                 except ValueError:
                     pass
 
