@@ -1,4 +1,4 @@
-import { Paper } from "@mui/material";
+import { Box, MenuItem, Paper, Select, SelectChangeEvent, Typography } from "@mui/material";
 import {
     CategoryScale,
     Chart as ChartJS,
@@ -32,15 +32,12 @@ interface MetricsSeveritiesTimelineProps {
     on_dashboard?: boolean;
 }
 
-const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
-    const [datasets, setDatasets] = useState<any[]>([]);
-    const [loading, setLoading] = useState(false);
-    const notify = useNotify();
+const TIME_RANGES = [7, 30, 90, 365];
 
-    const days = [];
-    for (let i = getSettingsMetricsTimespanInDays() - 1; i >= 0; i--) {
-        days.push(format_date(Date.now() - i * 24 * 60 * 60 * 1000));
-    }
+const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
+    const [chart_data, setChartData] = useState<{ labels: string[]; datasets: any[] }>({ labels: [], datasets: [] });
+    const [time_range, setTimeRange] = useState(getSettingsMetricsTimespanInDays());
+    const notify = useNotify();
 
     function get_metrics(date: Date, metrics_data: any) {
         const date_string = date.toISOString().split("T")[0];
@@ -59,22 +56,13 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
         }
     }
 
-    const chart_data = {
-        labels: days,
-        datasets: datasets,
-    };
-
     useEffect(() => {
-        get_data();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-    function get_data() {
-        setLoading(true);
+        let ignore = false;
 
         let url =
             window.__RUNTIME_CONFIG__.API_BASE_URL +
             "/metrics/product_metrics_timeline/?age=Past%20" +
-            getSettingsMetricsTimespanInDays() +
+            time_range +
             "%20days";
         if (props.product_id) {
             url += "&product_id=" + props.product_id;
@@ -84,16 +72,23 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
             method: "GET",
         })
             .then((result) => {
+                if (ignore) {
+                    return;
+                }
+
                 const critical_observations = [];
                 const high_observations = [];
                 const medium_observations = [];
                 const low_observations = [];
                 const none_observations = [];
                 const unknown_observations = [];
+                const days = [];
 
                 let metrics;
-                for (let i = getSettingsMetricsTimespanInDays() - 1; i >= 0; i--) {
-                    metrics = get_metrics(new Date(Date.now() - i * 24 * 60 * 60 * 1000), result.json);
+                for (let i = time_range - 1; i >= 0; i--) {
+                    const date = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+                    days.push(format_date(date));
+                    metrics = get_metrics(date, result.json);
                     critical_observations.push(metrics.active_critical);
                     high_observations.push(metrics.active_high);
                     medium_observations.push(metrics.active_medium);
@@ -152,9 +147,13 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                         cubicInterpolationMode: "monotone",
                     },
                 ];
-                setDatasets(data_sets);
+                setChartData({ labels: days, datasets: data_sets });
             })
             .catch((error) => {
+                if (ignore) {
+                    return;
+                }
+                setChartData({ labels: [], datasets: [] });
                 if (error !== undefined) {
                     notify(error.message, {
                         type: "warning",
@@ -165,8 +164,10 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                     });
                 }
             });
-        setLoading(false);
-    }
+        return () => {
+            ignore = true;
+        };
+    }, [props.product_id, time_range]); // eslint-disable-line react-hooks/exhaustive-deps
 
     ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Filler, Legend);
 
@@ -174,16 +175,40 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
         <Paper
             elevation={getElevation(props.on_dashboard)}
             sx={{
-                alignItems: "top",
+                aspectRatio: "1",
                 display: "flex",
-                justifyContent: "flex-center",
+                flexDirection: "column",
                 width: "33%",
             }}
         >
-            {!loading && (
+            <Box
+                sx={{
+                    alignItems: "center",
+                    display: "flex",
+                    gap: 1,
+                    justifyContent: "space-between",
+                    padding: 1,
+                }}
+            >
+                <Typography sx={{ color: getFontColor(), fontSize: "12px", fontWeight: "bold" }}>
+                    Severities of active observations
+                </Typography>
+                <Select
+                    onChange={(event: SelectChangeEvent<string>) => setTimeRange(Number(event.target.value))}
+                    SelectDisplayProps={{ "aria-label": "Time range" }}
+                    size="small"
+                    sx={{ fontSize: "12px", "& .MuiSelect-select": { paddingY: 0.5 } }}
+                    value={String(time_range)}
+                >
+                    {TIME_RANGES.map((days) => (
+                        <MenuItem key={days} value={String(days)}>
+                            Last {days} days
+                        </MenuItem>
+                    ))}
+                </Select>
+            </Box>
+            <Box sx={{ flex: 1, minHeight: 0, position: "relative" }}>
                 <Line
-                    width="50vw"
-                    height="50vw"
                     data={chart_data}
                     options={{
                         scales: {
@@ -209,16 +234,9 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                             },
                         },
                         borderColor: getBackgroundColor(),
+                        maintainAspectRatio: false,
                         responsive: true,
                         plugins: {
-                            title: {
-                                display: true,
-                                text:
-                                    "Severities of active observations (last " +
-                                    getSettingsMetricsTimespanInDays() +
-                                    " days)",
-                                color: getFontColor(),
-                            },
                             legend: {
                                 display: true,
                                 position: "bottom",
@@ -229,7 +247,7 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                         },
                     }}
                 />
-            )}
+            </Box>
         </Paper>
     );
 };
