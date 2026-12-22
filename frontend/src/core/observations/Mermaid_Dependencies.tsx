@@ -3,7 +3,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { Dialog, DialogContent, DialogTitle, Divider, IconButton, Paper, Stack } from "@mui/material";
 import mermaid from "mermaid";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, MouseEvent, useEffect, useRef, useState } from "react";
 import { Labeled, WrapperField, useTheme } from "react-admin";
 
 import { getResolvedSettingTheme } from "../../access_control/users/functions";
@@ -17,20 +17,22 @@ mermaid.initialize({
 });
 
 function resizeDependencyGraph(scale: number) {
-    const img = document.getElementById("dependency-graph-svg-in-dialog") as HTMLImageElement;
-    img.setAttribute("width", `${img.width * scale}`);
-    img.setAttribute("height", `${img.height * scale}`);
+    const svg = document.querySelector<SVGSVGElement>("#dependency-graph-in-dialog svg")!;
+    const { width, height } = svg.getBoundingClientRect();
+    svg.setAttribute("width", `${width * scale}`);
+    svg.setAttribute("height", `${height * scale}`);
 }
 
+// Inline instead of an <img>, so the SVG can use the page's web fonts
 const GraphSVG = () => {
-    const svg = document.querySelector(".mermaid svg");
+    const svg = document.querySelector<SVGSVGElement>(".mermaid svg");
     if (svg == null) {
         return <Fragment />;
     }
-    const svgData = new XMLSerializer().serializeToString(svg);
-    const blob = new Blob([svgData], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(blob);
-    return <img src={url} alt="Component dependency graph not available" id="dependency-graph-svg-in-dialog" />;
+    const graph = svg.cloneNode(true) as SVGSVGElement;
+    // Mermaid limits the SVG to its natural width, but it shall fill the dialog
+    graph.style.maxWidth = "none";
+    return <div id="dependency-graph-in-dialog" ref={(element) => element?.replaceChildren(graph)} />;
 };
 
 const createMermaidGraph = (dependencies_str: string) => {
@@ -96,7 +98,11 @@ const MermaidDependencies = ({ dependencies }: ComponentShowProps) => {
     const [open, setOpen] = useState(false);
     const [theme] = useTheme();
     const mermaidRef = useRef<HTMLAnchorElement>(null);
-    const handleOpen = () => {
+    const handleOpen = (event: MouseEvent<HTMLAnchorElement>) => {
+        // the href is only there to make the graph focusable, "#" must not navigate to the root route
+        event.preventDefault();
+        // After a mouse click, the dialog must not give the focus back to the graph, Chrome would show a focus ring
+        if (event.detail > 0) event.currentTarget.blur();
         setOpen(true);
     };
     const handleClose = (event: object, reason: string) => {
@@ -120,7 +126,7 @@ const MermaidDependencies = ({ dependencies }: ComponentShowProps) => {
                     <Labeled sx={{ width: "100%", marginTop: 2 }}>
                         <WrapperField label="Component dependency graph">
                             <a
-                                href="javasrcipt:void(0);"
+                                href="#"
                                 id="mermaid-dependencies"
                                 ref={mermaidRef}
                                 className="mermaid"
