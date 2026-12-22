@@ -56,7 +56,7 @@ const createMermaidGraph = (dependencies_str: string) => {
         '      dropShadow: ""\n' +
         "      useGradient: false\n" +
         "      fontFamily: Roboto\n" +
-        "      fontSize: 0.875rem\n" +
+        "      fontSize: 14px\n" +
         "---\n" +
         "flowchart LR\n";
 
