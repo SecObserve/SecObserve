@@ -3,7 +3,6 @@ import {
     BooleanField,
     ChipField,
     Datagrid,
-    FunctionField,
     ListBase,
     ListView,
     NumberField,
@@ -20,9 +19,10 @@ import {
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import ListExportMenu from "../../commons/custom_fields/ListExportMenu";
 import { SeverityField } from "../../commons/custom_fields/SeverityField";
-import { has_attribute, humanReadableDate } from "../../commons/functions";
+import { TimestampField } from "../../commons/custom_fields/TimestampField";
+import { has_attribute } from "../../commons/functions";
 import ListHeader from "../../commons/layout/ListHeader";
-import { OBSERVATION_STATUS_ACTIVE, Observation, Product } from "../types";
+import { OBSERVATION_STATUS_ACTIVE, Product } from "../types";
 import ObservationBulkAssessment from "./ObservationBulkAssessment";
 import ObservationExpand from "./ObservationExpand";
 import { ObservationFilterBar } from "./ObservationFilterBar";
@@ -113,21 +113,12 @@ export const ObservationDatagrid = ({
                         />
                     )}
                     {isColumnVisible("scanner_name") && <TextField source="scanner_name" label="Scanner" />}
+                    {isColumnVisible("created") && <TimestampField source="created" label="Created" sortBy="id" />}
                     {isColumnVisible("last_observation_log") && (
-                        <FunctionField<Observation>
-                            label="Age"
-                            sortBy="last_observation_log"
-                            render={(record) => (record ? humanReadableDate(record.last_observation_log) : "")}
-                        />
+                        <TimestampField source="last_observation_log" label="Last change" />
                     )}
                     {isColumnVisible("last_assessment") && has_attribute("last_assessment", data, sort) && (
-                        <FunctionField<Observation>
-                            label="Assessed"
-                            sortBy="last_assessment"
-                            render={(record) =>
-                                record?.last_assessment ? humanReadableDate(record.last_assessment) : ""
-                            }
-                        />
+                        <TimestampField source="last_assessment" label="Assessed" />
                     )}
                     {isColumnVisible("has_potential_duplicates") && (!product || product.has_potential_duplicates) && (
                         <BooleanField source="has_potential_duplicates" label="Dupl." textAlign="center" />
