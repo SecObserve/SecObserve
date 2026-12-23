@@ -45,7 +45,7 @@ Large trees can be moved by dragging them with the mouse and zoomed with the but
 | **Left**           | Hide the dependencies, or go to the parent if they are already hidden                                    |
 | **Enter**          | Open the details of the component                                                                        |
 
-The dependencies of components with a very large number of dependency paths were not stored completely before release 1.72.0. These SBOMs have to be uploaded again to get a complete tree. If several hundred components depend directly on the same component, some of these dependencies might still be missing. The page shows a warning in both cases.
+The dependencies of components with a very large number of dependency paths were not stored completely before release 1.72.0. These SBOMs have to be uploaded again to get a complete tree. If several hundred components depend directly on the same component, some of these dependencies might still be missing. The page shows a warning if it detects missing dependencies, but for SBOMs uploaded before release 1.72.0 they can't always be detected.
 
 ## Import algorithm
 

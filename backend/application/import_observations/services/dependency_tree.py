@@ -20,6 +20,8 @@ def get_dependency_tree(vulnerability_check: Vulnerability_Check) -> dict[str, A
         )
         .order_by("pk")
         .values_list("pk", "component_name_version", "component_purl_type", "component_dependencies")
+        # The dependencies can be large, don't load all of them into memory at once
+        .iterator(chunk_size=2000)
     ):
         component_ids.setdefault(name, component_id)
         dependencies.setdefault(name, set())
@@ -51,6 +53,8 @@ def get_dependency_tree(vulnerability_check: Vulnerability_Check) -> dict[str, A
 def _has_all_direct_dependencies(name: str, clipped_dependencies: str) -> bool:
     # Since release 1.72.0 the direct dependencies are at the beginning. None of them has been cut off,
     # if they are a single block, which is followed by at least one complete line with another dependency.
+    # shortcut: older imports are sorted alphabetically and can look the same by chance, then the warning is missing,
+    # store a marker during the import if this has to be exact
     lines = clipped_dependencies.split("\n")[:-1]
     return [is_direct for is_direct, _ in groupby(lines, lambda line: line.endswith(f" --> {name}"))] == [True, False]
 
