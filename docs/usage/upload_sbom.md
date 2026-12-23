@@ -26,7 +26,7 @@ When uploading a CycloneDX file here, no vulnerabilities will be imported, just 
 
 ## Dependency tree
 
-The tab **Licenses / Components** of the Product view has a button **Dependency tree** above the list of components. It opens a dialog with the dependency tree of the SBOM that was imported last. If there are several uploaded SBOMs, another one can be selected there. If a Branch / Version is set in the filter of the list, only the SBOMs of that Branch / Version are available.
+The tab **Licenses / Components** of the Product view has a button **Dependency tree** above the list of components. It opens a page with the dependency tree of the SBOM that was imported last. If a Branch / Version is set in the filter of the list, it is the last SBOM of that Branch / Version. If the product has several uploaded SBOMs, another one can be selected on the page. Every SBOM has its own URL, which can be bookmarked or shared.
 
 All components of the selected SBOM are shown as a tree from left to right, where the dependencies of a component can be expanded and collapsed with the button at the right end of its box.
 
@@ -34,9 +34,18 @@ All components of the selected SBOM are shown as a tree from left to right, wher
 * The components are sorted alphabetically. Components that are not related to another component in the SBOM are shown at the end of the first level.
 * Components that depend on themselves via other components are marked as `circular` and cannot be expanded further.
 * The ecosystem of a component, e.g. `pypi` or `npm`, is shown after its name, if it is known.
-* The name of a component is a link to its details, which are opened in a new browser tab.
+* The name of a component is a link to its details, going back in the browser returns to the tree as it was before.
 
-The dependencies of components with a very large number of dependency paths were not stored completely before release 1.72.0. The dialog shows a warning for these SBOMs, they have to be uploaded again to get a complete tree.
+Large trees can be moved by dragging them with the mouse and zoomed with the buttons **+** and **-**. The tree can be used with the keyboard as well:
+
+| Key                | Action                                                                                                   |
+|--------------------|----------------------------------------------------------------------------------------------------------|
+| **Down** / **Up**  | Go to the next / previous component on the same level, after the last / first one to that of the parent  |
+| **Right**          | Show the dependencies, or go to the first dependency if they are already shown                           |
+| **Left**           | Hide the dependencies, or go to the parent if they are already hidden                                    |
+| **Enter**          | Open the details of the component                                                                        |
+
+The dependencies of components with a very large number of dependency paths were not stored completely before release 1.72.0. The page shows a warning for these SBOMs, they have to be uploaded again to get a complete tree.
 
 ## Import algorithm
 

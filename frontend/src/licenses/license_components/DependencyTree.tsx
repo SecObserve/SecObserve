@@ -1,32 +1,17 @@
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import CloseIcon from "@mui/icons-material/Close";
-import {
-    Alert,
-    Box,
-    Button,
-    CircularProgress,
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    Divider,
-    IconButton,
-    Link,
-    Stack,
-    Tooltip,
-    Typography,
-} from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Link, Paper, Stack, Tooltip, Typography, useTheme } from "@mui/material";
 import { useEffect, useState } from "react";
-import { Form, Identifier, ReferenceInput, SortPayload, useGetList, useNotify } from "react-admin";
+import { Form, Labeled, RecordContextProvider, ReferenceInput, SortPayload, useGetList } from "react-admin";
+import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 
-import { getResolvedSettingTheme } from "../../access_control/users/functions";
-import SmallButton from "../../commons/custom_fields/SmallButton";
+import { ProductReferenceField } from "../../commons/custom_fields/ProductReferenceField";
 import { AutocompleteInputWide, getGraphColors } from "../../commons/layout/themes";
 import { httpClient } from "../../commons/ra-data-django-rest-framework";
-import { useBranchFilter } from "../../core/products/BranchFilterContext";
 import { get_purl_type_name } from "../../core/types";
 import { VulnerabilityCheck } from "../../import_observations/types";
+import DependencyTreeViewport, { TreeState } from "./DependencyTreeViewport";
 
 type Tree = {
     incomplete: boolean;
@@ -34,8 +19,21 @@ type Tree = {
     components: Record<string, { id: number | null; purl_types: string[]; dependencies: string[] }>;
 };
 
+// shortcut: only kept in memory to return to the same tree, use the store if it shall survive a reload of the browser
+const treeStates = new Map<string, TreeState>();
+
+const getTreeState = (vulnerability_check_id: string) => {
+    let state = treeStates.get(vulnerability_check_id);
+    if (!state) {
+        state = { open: new Map(), zoom: 1 };
+        treeStates.set(vulnerability_check_id, state);
+    }
+    return state;
+};
+
 type TreeNodeProps = {
     tree: Tree;
+    state: TreeState;
     name: string;
     ancestors: string[];
     initiallyOpen?: boolean;
@@ -44,21 +42,31 @@ type TreeNodeProps = {
 const BOX_HEIGHT = 32;
 const LINE_WIDTH = 24;
 
-const TreeNode = ({ tree, name, ancestors, initiallyOpen = false }: TreeNodeProps) => {
-    const [open, setOpen] = useState(initiallyOpen);
-    const colors = getGraphColors(getResolvedSettingTheme());
+const TreeNode = ({ tree, state, name, ancestors, initiallyOpen = false }: TreeNodeProps) => {
+    const path = [...ancestors, name].join("\n");
+    const [open, setOpen] = useState(state.open.get(path) ?? initiallyOpen);
+    const colors = getGraphColors(useTheme().palette.mode);
 
     const { id, purl_types, dependencies } = tree.components[name]; // eslint-disable-line security/detect-object-injection
     const circular = ancestors.includes(name);
     const expandable = dependencies.length > 0 && !circular;
     const dependenciesText = `${dependencies.length} ${dependencies.length === 1 ? "dependency" : "dependencies"}`;
 
+    const handleToggle = () => {
+        state.open.set(path, !open);
+        setOpen(!open);
+    };
+
     return (
         // Aligned at the top, so that the box doesn't move when its dependencies are opened
-        <Box component="li" sx={{ display: "flex", alignItems: "flex-start", paddingBottom: 1 }}>
+        <Box component="li" data-path={path} sx={{ display: "flex", alignItems: "flex-start", paddingBottom: 1 }}>
             <Stack
                 direction="row"
                 spacing={1}
+                role="group"
+                aria-label={name}
+                // Focused with the arrow keys, see DependencyTreeViewport
+                tabIndex={-1}
                 sx={{
                     alignItems: "center",
                     flexShrink: 0,
@@ -70,6 +78,7 @@ const TreeNode = ({ tree, name, ancestors, initiallyOpen = false }: TreeNodeProp
                     backgroundColor: colors.box,
                     color: colors.text,
                     whiteSpace: "nowrap",
+                    "&:focus-visible": { outline: `2px solid ${colors.line}`, outlineOffset: 2 },
                 }}
             >
                 {id === null ? (
@@ -79,9 +88,9 @@ const TreeNode = ({ tree, name, ancestors, initiallyOpen = false }: TreeNodeProp
                         variant="body2"
                         color="inherit"
                         underline="hover"
-                        href={`#/license_components/${id}/show`}
-                        target="_blank"
-                        rel="noreferrer"
+                        component={RouterLink}
+                        to={`/license_components/${id}/show`}
+                        draggable={false}
                     >
                         {name}
                     </Link>
@@ -105,7 +114,7 @@ const TreeNode = ({ tree, name, ancestors, initiallyOpen = false }: TreeNodeProp
                             size="small"
                             aria-expanded={open}
                             aria-label={`${name}, ${dependenciesText}`}
-                            onClick={() => setOpen(!open)}
+                            onClick={handleToggle}
                             endIcon={open ? <ChevronLeftIcon /> : <ChevronRightIcon />}
                             sx={{
                                 alignSelf: "stretch",
@@ -126,19 +135,22 @@ const TreeNode = ({ tree, name, ancestors, initiallyOpen = false }: TreeNodeProp
                 )}
             </Stack>
             {/* Only rendered when open, because shared dependencies are repeated below every parent */}
-            {expandable && open && <TreeNodes tree={tree} names={dependencies} ancestors={[...ancestors, name]} />}
+            {expandable && open && (
+                <TreeNodes tree={tree} state={state} names={dependencies} ancestors={[...ancestors, name]} />
+            )}
         </Box>
     );
 };
 
 type TreeNodesProps = {
     tree: Tree;
+    state: TreeState;
     names: string[];
     ancestors: string[];
 };
 
-const TreeNodes = ({ tree, names, ancestors }: TreeNodesProps) => {
-    const line = `1px solid ${getGraphColors(getResolvedSettingTheme()).line}`;
+const TreeNodes = ({ tree, state, names, ancestors }: TreeNodesProps) => {
+    const line = `1px solid ${getGraphColors(useTheme().palette.mode).line}`;
     const horizontalLine = {
         content: '""',
         position: "absolute",
@@ -183,6 +195,7 @@ const TreeNodes = ({ tree, names, ancestors }: TreeNodesProps) => {
                 <TreeNode
                     key={name}
                     tree={tree}
+                    state={state}
                     name={name}
                     ancestors={ancestors}
                     initiallyOpen={ancestors.length === 0 && isOnlyRootWithDependencies(tree, name)}
@@ -197,61 +210,55 @@ const isOnlyRootWithDependencies = (tree: Tree, name: string) =>
     name === tree.roots[0] && !tree.components[tree.roots[1]]?.dependencies.length;
 
 type SBOMDependencyTreeProps = {
-    vulnerability_check_id: Identifier;
-    onError: () => void;
+    vulnerability_check_id: string;
 };
 
-const SBOMDependencyTree = ({ vulnerability_check_id, onError }: SBOMDependencyTreeProps) => {
+const SBOMDependencyTree = ({ vulnerability_check_id }: SBOMDependencyTreeProps) => {
     const [tree, setTree] = useState<Tree>();
-    const notify = useNotify();
+    const [error, setError] = useState<string>();
 
     useEffect(() => {
-        // Another SBOM might have been selected or the dialog closed, before the response arrives
+        // Another SBOM might have been selected or the page left, before the response arrives
         let active = true;
         httpClient(
             window.__RUNTIME_CONFIG__.API_BASE_URL + `/vulnerability_checks/${vulnerability_check_id}/dependency_tree/`
         )
             .then((result) => active && setTree(result.json))
-            .catch((error) => {
-                if (active) {
-                    onError();
-                    notify(error?.message ?? "Error while loading the dependency tree", { type: "warning" });
-                }
-            });
+            .catch((error) => active && setError(error?.message ?? "Error while loading the dependency tree"));
         return () => {
             active = false;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [vulnerability_check_id]);
 
+    if (error) {
+        return <Alert severity="error">{error}</Alert>;
+    }
     if (!tree) {
-        return <CircularProgress />;
+        return <CircularProgress sx={{ margin: 2 }} />;
     }
 
+    const state = getTreeState(vulnerability_check_id);
     return (
         <>
             {tree.incomplete && (
-                <Alert severity="warning" sx={{ marginBottom: 2 }}>
+                <Alert severity="warning">
                     Some dependencies are missing, because the SBOM was imported with an older version of SecObserve.
                     Upload the SBOM again to get the complete tree.
                 </Alert>
             )}
-            <TreeNodes tree={tree} names={tree.roots} ancestors={[]} />
+            <DependencyTreeViewport state={state}>
+                <TreeNodes tree={tree} state={state} names={tree.roots} ancestors={[]} />
+            </DependencyTreeViewport>
         </>
     );
 };
 
-type DependencyTreeProps = {
-    product: any;
-};
-
-const DependencyTree = ({ product }: DependencyTreeProps) => {
-    const [open, setOpen] = useState(false);
-    const [vulnerabilityCheckId, setVulnerabilityCheckId] = useState<Identifier>();
-    const { licensesBranch } = useBranchFilter();
+const DependencyTree = () => {
+    const { id, vulnerability_check_id } = useParams() as { id: string; vulnerability_check_id: string };
+    const navigate = useNavigate();
 
     // Every vulnerability check with license components is an uploaded SBOM
-    const filter = { product: product.id, branch: licensesBranch, for_license_components: true };
+    const filter = { product: id, for_license_components: true };
     const sort: SortPayload = { field: "last_import", order: "DESC" };
     const { data, total } = useGetList<VulnerabilityCheck>("vulnerability_checks", {
         pagination: { page: 1, perPage: 1 },
@@ -259,61 +266,48 @@ const DependencyTree = ({ product }: DependencyTreeProps) => {
         sort,
     });
 
-    const handleOpen = () => {
-        setVulnerabilityCheckId(data?.[0]?.id);
-        setOpen(true);
-    };
-    const handleClose = () => setOpen(false);
-
     return (
         <>
-            <SmallButton title="Dependency tree" icon={<AccountTreeIcon />} onClick={handleOpen} disabled={!total} />
-            <Dialog open={open} onClose={handleClose} fullScreen aria-labelledby="dependency-tree-title">
-                <DialogTitle component="div">
-                    <Stack
-                        direction="row"
-                        spacing={4}
-                        sx={{ alignItems: "center", justifyContent: "space-between", marginBottom: 2 }}
-                    >
-                        <Stack direction="row" spacing={4} sx={{ alignItems: "center" }}>
-                            <span id="dependency-tree-title">Dependency tree</span>
-                            {/* No dropdown without a choice */}
-                            {data && total === 1 ? (
-                                <Typography>{sbomName(data[0])}</Typography>
-                            ) : (
-                                <Form record={{}} defaultValues={{ vulnerability_check: vulnerabilityCheckId }}>
-                                    <ReferenceInput
-                                        source="vulnerability_check"
-                                        reference="vulnerability_checks"
-                                        filter={filter}
-                                        sort={sort}
-                                    >
-                                        <AutocompleteInputWide
-                                            label="SBOM"
-                                            optionText={sbomName}
-                                            onChange={setVulnerabilityCheckId}
-                                            helperText={false}
-                                        />
-                                    </ReferenceInput>
-                                </Form>
-                            )}
-                        </Stack>
-                        <IconButton aria-label="Close" onClick={handleClose}>
-                            <CloseIcon />
-                        </IconButton>
-                    </Stack>
-                    <Divider />
-                </DialogTitle>
-                <DialogContent>
-                    {vulnerabilityCheckId && (
-                        <SBOMDependencyTree
-                            key={vulnerabilityCheckId}
-                            vulnerability_check_id={vulnerabilityCheckId}
-                            onError={handleClose}
-                        />
+            <Paper sx={{ padding: 2, marginTop: 2 }}>
+                <Stack direction="row" spacing={4} sx={{ alignItems: "center" }}>
+                    <Typography variant="h6" component="h2" sx={{ alignItems: "center", display: "flex" }}>
+                        <AccountTreeIcon />
+                        &nbsp;&nbsp;Dependency tree
+                    </Typography>
+                    <RecordContextProvider value={{ id, product: Number(id) }}>
+                        <Labeled label="Product">
+                            <ProductReferenceField link={() => `/products/${id}/show/licenses`} />
+                        </Labeled>
+                    </RecordContextProvider>
+                    {/* No dropdown without a choice */}
+                    {data && total === 1 && <Typography>{sbomName(data[0])}</Typography>}
+                    {total !== undefined && total > 1 && (
+                        // The key shows the right SBOM after navigating back
+                        <Form
+                            key={vulnerability_check_id}
+                            record={{}}
+                            defaultValues={{ vulnerability_check: Number(vulnerability_check_id) }}
+                        >
+                            <ReferenceInput
+                                source="vulnerability_check"
+                                reference="vulnerability_checks"
+                                filter={filter}
+                                sort={sort}
+                            >
+                                <AutocompleteInputWide
+                                    label="SBOM"
+                                    optionText={sbomName}
+                                    onChange={(value) => value && navigate(`/products/${id}/dependency_tree/${value}`)}
+                                    helperText={false}
+                                />
+                            </ReferenceInput>
+                        </Form>
                     )}
-                </DialogContent>
-            </Dialog>
+                </Stack>
+            </Paper>
+            <Paper sx={{ marginTop: 2 }}>
+                <SBOMDependencyTree key={vulnerability_check_id} vulnerability_check_id={vulnerability_check_id} />
+            </Paper>
         </>
     );
 };
