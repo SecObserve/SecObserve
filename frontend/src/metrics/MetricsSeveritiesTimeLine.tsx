@@ -36,11 +36,12 @@ const TIME_RANGES = [7, 30, 90, 365];
 
 const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
     const [chart_data, setChartData] = useState<{ labels: string[]; datasets: any[] }>({ labels: [], datasets: [] });
-    const [time_range, setTimeRange] = useState(getSettingsMetricsTimespanInDays());
+    const [selected_range, setSelectedRange] = useState<number>();
+    // Read with every rendering, because the user is loaded after the first one when signed in with OIDC
+    const time_range = selected_range ?? getSettingsMetricsTimespanInDays();
     const notify = useNotify();
 
-    function get_metrics(date: Date, metrics_data: any) {
-        const date_string = date.toISOString().split("T")[0];
+    function get_metrics(date_string: string, metrics_data: any) {
         const metrics = metrics_data[date_string]; // eslint-disable-line security/detect-object-injection
         if (metrics) {
             return metrics;
@@ -86,9 +87,10 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
 
                 let metrics;
                 for (let i = time_range - 1; i >= 0; i--) {
-                    const date = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
-                    days.push(format_date(date));
-                    metrics = get_metrics(date, result.json);
+                    const date_string = new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+                    // The label is made from the UTC date of the lookup, the local date can be another day
+                    days.push(format_date(new Date(date_string + "T00:00:00")));
+                    metrics = get_metrics(date_string, result.json);
                     critical_observations.push(metrics.active_critical);
                     high_observations.push(metrics.active_high);
                     medium_observations.push(metrics.active_medium);
@@ -194,7 +196,7 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                     Severities of active observations
                 </Typography>
                 <Select
-                    onChange={(event: SelectChangeEvent<string>) => setTimeRange(Number(event.target.value))}
+                    onChange={(event: SelectChangeEvent<string>) => setSelectedRange(Number(event.target.value))}
                     SelectDisplayProps={{ "aria-label": "Time range" }}
                     size="small"
                     sx={{ fontSize: "12px", "& .MuiSelect-select": { paddingY: 0.5 } }}
