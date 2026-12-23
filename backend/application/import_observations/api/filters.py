@@ -10,6 +10,7 @@ from django_filters import (
     OrderingFilter,
 )
 
+from application.commons.api.extended_ordering_filter import ExtendedOrderingFilter
 from application.import_observations.models import (
     Api_Configuration,
     Parser,
@@ -63,11 +64,11 @@ class VulnerabilityCheckFilter(FilterSet):
 
         return queryset
 
-    ordering = OrderingFilter(
+    ordering = ExtendedOrderingFilter(
         # tuple-mapping retains order
         fields=(
             ("product", "product"),
-            ("branch", "branch_name"),
+            (("branch__name", "service__name", "filename"), "branch_name"),
             ("service", "service_name"),
             ("scanner", "scanner_name"),
             ("filename", "filename"),

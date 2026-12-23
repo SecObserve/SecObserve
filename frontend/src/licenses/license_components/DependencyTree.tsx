@@ -259,7 +259,7 @@ const DependencyTree = () => {
 
     // Every vulnerability check with license components is an uploaded SBOM
     const filter = { product: id, for_license_components: true };
-    const sort: SortPayload = { field: "last_import", order: "DESC" };
+    const sort: SortPayload = { field: "branch_name", order: "ASC" };
     const { data, total } = useGetList<VulnerabilityCheck>("vulnerability_checks", {
         pagination: { page: 1, perPage: 1 },
         filter,

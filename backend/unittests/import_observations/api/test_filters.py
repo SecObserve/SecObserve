@@ -73,3 +73,20 @@ class TestVulnerabilityCheckFilter(BaseTestCase):
             [self.checks[(None, self.service)], self.checks[(self.branch, self.service)]],
             self._get_ids(search=f"sbom {self.service.name}"),
         )
+
+    def test_ordering_branch_name(self):
+        Vulnerability_Check.objects.all().delete()
+        services = {name: Service.objects.create(product=self.product, name=name) for name in ("y", "x")}
+        branches = {name: Branch.objects.create(product=self.product, name=name) for name in ("b", "a")}
+        ids = {
+            (branch, service, filename): Vulnerability_Check.objects.create(
+                product=self.product, branch=branches[branch], service=services[service], filename=filename
+            ).pk
+            for branch in branches
+            for service in services
+            for filename in ("2.json", "1.json")
+        }
+        expected = [ids[key] for key in sorted(ids)]
+
+        self.assertEqual(expected, self._get_ids(ordering="branch_name"))
+        self.assertEqual(expected[::-1], self._get_ids(ordering="-branch_name"))
