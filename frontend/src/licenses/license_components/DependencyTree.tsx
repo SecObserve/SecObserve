@@ -266,6 +266,9 @@ const DependencyTree = () => {
         sort,
     });
 
+    // An old URL can belong to an SBOM that has no components anymore, then the only one in the list is another one
+    const isOnlySBOM = total === 1 && data?.[0].id === Number(vulnerability_check_id);
+
     return (
         <>
             <Paper sx={{ padding: 2, marginTop: 2 }}>
@@ -280,8 +283,8 @@ const DependencyTree = () => {
                         </Labeled>
                     </RecordContextProvider>
                     {/* No dropdown without a choice */}
-                    {data && total === 1 && <Typography>{sbomName(data[0])}</Typography>}
-                    {total !== undefined && total > 1 && (
+                    {isOnlySBOM && <Typography>{sbomName(data[0])}</Typography>}
+                    {Boolean(total) && !isOnlySBOM && (
                         // The key shows the right SBOM after navigating back
                         <Form
                             key={vulnerability_check_id}
