@@ -26,7 +26,7 @@ When uploading a CycloneDX file here, no vulnerabilities will be imported, just 
 
 ## Dependency tree
 
-The tab **Licenses / Components** of the Product view has a button **Dependency tree** above the list of components. It opens a page with the dependency tree of the SBOM that was imported last. If a Branch / Version is set in the filter of the list, it is the last SBOM of that Branch / Version. If the product has several uploaded SBOMs, another one can be selected on the page. Every SBOM has its own URL, which can be bookmarked or shared.
+When the tab **Licenses / Components** of the Product view is open, there is a button **Dependency tree** next to **Export**. It opens a page with the dependency tree of the SBOM that was imported last. If a Branch / Version is set in the filter of the list, it is the last SBOM of that Branch / Version. If the product has several uploaded SBOMs, another one can be selected on the page. Every SBOM has its own URL, which can be bookmarked or shared.
 
 All components of the selected SBOM are shown as a tree from left to right, where the dependencies of a component can be expanded and collapsed with the button at the right end of its box.
 

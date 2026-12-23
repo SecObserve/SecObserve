@@ -59,6 +59,7 @@ import ApiConfigurationEmbeddedList from "../../import_observations/api_configur
 import ImportMenu from "../../import_observations/import/ImportMenu";
 import VulnerabilityCheckEmbeddedList from "../../import_observations/vulnerability_checks/VulnerabilityCheckEmbeddedList";
 import license_components from "../../licenses/license_components";
+import DependencyTreeButton from "../../licenses/license_components/DependencyTreeButton";
 import ProductShowLicenseComponents from "../../licenses/license_components/ProductShowLicenseComponents";
 import MetricsHeader from "../../metrics/MetricsHeader";
 import MetricsSeveritiesCurrent from "../../metrics/MetricsSeveritiesCurrent";
@@ -68,6 +69,7 @@ import notifications from "../../notifications/notifications";
 import ProductNotificationSettings from "../../notifications/product_notifications/ProductNotificationSettings";
 import WebhookCreate from "../../notifications/webhooks/WebhookCreate";
 import WebhookEmbeddedList from "../../notifications/webhooks/WebhookEmbeddedList";
+import { REPORT_ENTITY_LICENSE_COMPONENTS } from "../../reports/functions";
 import general_rules from "../../rules/general_rules";
 import ProductRuleApply from "../../rules/product_rules/ProductRuleApply";
 import ProductRuleCreate from "../../rules/product_rules/ProductRuleCreate";
@@ -90,7 +92,7 @@ import ServiceEmbeddedList from "../services/ServiceEmbeddedList";
 import { Product } from "../types";
 import { BranchFilterProvider } from "./BranchFilterContext";
 import ExportMenu from "./ExportMenu";
-import { FilterValuesProvider } from "./FilterValuesContext";
+import { FilterValuesProvider, useFilterValues } from "./FilterValuesContext";
 import ProductHeader from "./ProductHeader";
 import ProductReviews from "./ProductReviews";
 import ProductShowProduct from "./ProductShowProduct";
@@ -113,6 +115,7 @@ type ShowActionsProps = {
 
 const ShowActions = (props: ShowActionsProps) => {
     const product = useRecordContext<Product>();
+    const { entity } = useFilterValues();
     return (
         <TopToolbar>
             <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center" }}>
@@ -127,6 +130,7 @@ const ShowActions = (props: ShowActionsProps) => {
                     <ImportMenu product={product} />
                 )}
                 <ExportMenu product={product} is_product_group={false} />
+                {entity === REPORT_ENTITY_LICENSE_COMPONENTS && <DependencyTreeButton product={product} />}
                 {product?.permissions?.includes(PERMISSION_PRODUCT_EDIT) && <EditButton />}
             </Stack>
         </TopToolbar>

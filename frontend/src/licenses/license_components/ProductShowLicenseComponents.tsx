@@ -7,7 +7,6 @@ import LicenseComponentEmbeddedList from "../../licenses/license_components/Lice
 import LicenseComponentOverview from "../../licenses/license_components/LicenseComponentOverview";
 import LicensePolicyApply from "../../licenses/license_policies/LicensePolicyApply";
 import { getElevation } from "../../metrics/functions";
-import DependencyTreeButton from "./DependencyTreeButton";
 
 type ProductShowLicenseComponentsProps = {
     product: any;
@@ -32,10 +31,8 @@ const ProductShowLicenseComponents = ({ product }: ProductShowLicenseComponentsP
                 elevation={getElevation(false)}
                 sx={{
                     alignItems: "center",
-                    display: "grid",
-                    // Equal outer columns keep the button in the middle, regardless of the length of the policy name
-                    gridTemplateColumns: "1fr auto 1fr",
-                    gap: 2,
+                    display: "flex",
+                    justifyContent: "space-between",
                     padding: 2,
                     marginBottom: 2,
                 }}
@@ -50,8 +47,7 @@ const ProductShowLicenseComponents = ({ product }: ProductShowLicenseComponentsP
                     <ToggleButton value="detail">Detail</ToggleButton>
                     <ToggleButton value="overview">Overview</ToggleButton>
                 </ToggleButtonGroup>
-                <DependencyTreeButton product={product} />
-                <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "flex-end" }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                     <Typography variant="body2" color="textSecondary">
                         {isInheritedPolicy ? "License policy (product group):" : "License policy:"}
                     </Typography>
