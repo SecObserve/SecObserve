@@ -36,7 +36,7 @@ All components of the selected SBOM are shown as a tree from left to right, wher
 * The ecosystem of a component, e.g. `pypi` or `npm`, is shown after its name, if it is known.
 * The name of a component is a link to its details, going back in the browser returns to the tree as it was before.
 
-Large trees can be moved by dragging them with the mouse and zoomed with the buttons **+** and **-**. The tree can be used with the keyboard as well:
+Large trees can be moved by dragging them with the mouse and zoomed with the buttons **+** and **-**, the button between them returns to the standard zoom. The tree can be used with the keyboard as well:
 
 | Key                | Action                                                                                                   |
 |--------------------|----------------------------------------------------------------------------------------------------------|

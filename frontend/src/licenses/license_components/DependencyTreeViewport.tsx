@@ -1,5 +1,6 @@
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
+import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import { Box, Divider, IconButton, Paper } from "@mui/material";
 import {
     FocusEvent,
@@ -113,8 +114,8 @@ const DependencyTreeViewport = ({ state, children }: DependencyTreeViewportProps
         }
     }, [zoom]);
 
-    const changeZoom = (factor: number) => {
-        state.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+    const changeZoom = (newZoom: number) => {
+        state.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, newZoom));
         setZoom(state.zoom);
     };
 
@@ -152,11 +153,15 @@ const DependencyTreeViewport = ({ state, children }: DependencyTreeViewportProps
     return (
         <Box sx={{ position: "relative" }}>
             <Paper sx={{ position: "absolute", right: 24, top: 8, zIndex: 1 }}>
-                <IconButton aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={() => changeZoom(1.1)}>
+                <IconButton aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={() => changeZoom(zoom * 1.1)}>
                     <AddIcon />
                 </IconButton>
                 <Divider />
-                <IconButton aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => changeZoom(1 / 1.1)}>
+                <IconButton aria-label="Reset zoom" disabled={zoom === 1} onClick={() => changeZoom(1)}>
+                    <RestartAltIcon />
+                </IconButton>
+                <Divider />
+                <IconButton aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => changeZoom(zoom / 1.1)}>
                     <RemoveIcon />
                 </IconButton>
             </Paper>
