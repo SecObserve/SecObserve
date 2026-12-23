@@ -52,11 +52,11 @@ class TestDependencyTree(BaseTestCase):
                 "incomplete": False,
                 "roots": ["root", "isolated"],
                 "components": {
-                    "isolated": {"id": isolated, "dependencies": []},
-                    "root": {"id": root, "dependencies": ["lib_a", "lib_b"]},
-                    "lib_a": {"id": lib_a, "dependencies": ["shared"]},
-                    "lib_b": {"id": lib_b, "dependencies": ["shared"]},
-                    "shared": {"id": shared, "dependencies": []},
+                    "isolated": {"id": isolated, "purl_types": [], "dependencies": []},
+                    "root": {"id": root, "purl_types": [], "dependencies": ["lib_a", "lib_b"]},
+                    "lib_a": {"id": lib_a, "purl_types": [], "dependencies": ["shared"]},
+                    "lib_b": {"id": lib_b, "purl_types": [], "dependencies": ["shared"]},
+                    "shared": {"id": shared, "purl_types": [], "dependencies": []},
                 },
             },
             get_dependency_tree(self.vulnerability_check),
@@ -104,8 +104,8 @@ class TestDependencyTree(BaseTestCase):
                 "incomplete": False,
                 "roots": ["crypto"],
                 "components": {
-                    "lib": {"id": lib, "dependencies": []},
-                    "crypto": {"id": None, "dependencies": ["lib"]},
+                    "lib": {"id": lib, "purl_types": [], "dependencies": []},
+                    "crypto": {"id": None, "purl_types": [], "dependencies": ["lib"]},
                 },
             },
             get_dependency_tree(self.vulnerability_check),
@@ -119,6 +119,21 @@ class TestDependencyTree(BaseTestCase):
 
         self.assertTrue(tree["incomplete"])
         self.assertEqual(["shared"], tree["components"]["lib_a"]["dependencies"])
+
+    def test_purl_types(self):
+        self._create_component("no_type")
+        self._create_component("one_type", component_purl_type="npm")
+        self._create_component("several_types", component_purl_type="pypi")
+        self._create_component("several_types", component_purl_type="npm")
+        self._create_component("several_types")
+
+        self.assertEqual(
+            {"no_type": [], "one_type": ["npm"], "several_types": ["npm", "pypi"]},
+            {
+                name: component["purl_types"]
+                for name, component in get_dependency_tree(self.vulnerability_check)["components"].items()
+            },
+        )
 
     def test_other_imports_not_included(self):
         self._create_component("lib")
@@ -137,7 +152,11 @@ class TestDependencyTree(BaseTestCase):
         response = APIClient().get(url)
         self.assertEqual(200, response.status_code)
         self.assertEqual(
-            {"incomplete": False, "roots": ["lib"], "components": {"lib": {"id": lib, "dependencies": []}}},
+            {
+                "incomplete": False,
+                "roots": ["lib"],
+                "components": {"lib": {"id": lib, "purl_types": [], "dependencies": []}},
+            },
             response.json(),
         )
 

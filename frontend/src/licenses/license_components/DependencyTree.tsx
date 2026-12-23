@@ -25,12 +25,13 @@ import SmallButton from "../../commons/custom_fields/SmallButton";
 import { AutocompleteInputWide, getGraphColors } from "../../commons/layout/themes";
 import { httpClient } from "../../commons/ra-data-django-rest-framework";
 import { useBranchFilter } from "../../core/products/BranchFilterContext";
+import { get_purl_type_name } from "../../core/types";
 import { VulnerabilityCheck } from "../../import_observations/types";
 
 type Tree = {
     incomplete: boolean;
     roots: string[];
-    components: Record<string, { id: number | null; dependencies: string[] }>;
+    components: Record<string, { id: number | null; purl_types: string[]; dependencies: string[] }>;
 };
 
 type TreeNodeProps = {
@@ -47,7 +48,7 @@ const TreeNode = ({ tree, name, ancestors, initiallyOpen = false }: TreeNodeProp
     const [open, setOpen] = useState(initiallyOpen);
     const colors = getGraphColors(getResolvedSettingTheme());
 
-    const { id, dependencies } = tree.components[name]; // eslint-disable-line security/detect-object-injection
+    const { id, purl_types, dependencies } = tree.components[name]; // eslint-disable-line security/detect-object-injection
     const circular = ancestors.includes(name);
     const expandable = dependencies.length > 0 && !circular;
     const dependenciesText = `${dependencies.length} ${dependencies.length === 1 ? "dependency" : "dependencies"}`;
@@ -84,6 +85,13 @@ const TreeNode = ({ tree, name, ancestors, initiallyOpen = false }: TreeNodeProp
                     >
                         {name}
                     </Link>
+                )}
+                {purl_types.length > 0 && (
+                    <Tooltip title={purl_types.map(get_purl_type_name).join(", ")}>
+                        <Typography variant="caption" sx={{ color: colors.mutedText }}>
+                            {purl_types.join(", ")}
+                        </Typography>
+                    </Tooltip>
                 )}
                 {circular && (
                     <Typography variant="body2" sx={{ fontStyle: "italic" }}>

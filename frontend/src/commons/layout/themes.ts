@@ -42,9 +42,24 @@ export function getLinkColor(setting_theme: string) {
 
 export function getGraphColors(setting_theme: string) {
     if (setting_theme == "dark") {
-        return { box: "#0086B4", text: "white", line: "white", button: "#004A63", buttonHover: "#005977" };
+        return {
+            box: "#0086B4",
+            text: "white",
+            // A muted color would have too little contrast to the box
+            mutedText: "white",
+            line: "white",
+            button: "#004A63",
+            buttonHover: "#005977",
+        };
     } else {
-        return { box: "#C9F1FF", text: "black", line: "black", button: "#7CCBE6", buttonHover: "#64BAD8" };
+        return {
+            box: "#C9F1FF",
+            text: "black",
+            mutedText: "#4A4A4A",
+            line: "black",
+            button: "#7CCBE6",
+            buttonHover: "#64BAD8",
+        };
     }
 }
 

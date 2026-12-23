@@ -33,6 +33,7 @@ All components of the selected SBOM are shown as a tree from left to right, wher
 * A component is shown below every component that depends on it. The number on the button is the number of its direct dependencies.
 * The components are sorted alphabetically. Components that are not related to another component in the SBOM are shown at the end of the first level.
 * Components that depend on themselves via other components are marked as `circular` and cannot be expanded further.
+* The ecosystem of a component, e.g. `pypi` or `npm`, is shown after its name, if it is known.
 * The name of a component is a link to its details, which are opened in a new browser tab.
 
 The dependencies of components with a very large number of dependency paths were not stored completely before release 1.72.0. The dialog shows a warning for these SBOMs, they have to be uploaded again to get a complete tree.

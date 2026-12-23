@@ -6,10 +6,11 @@ from application.licenses.models import License_Component
 
 def get_dependency_tree(vulnerability_check: Vulnerability_Check) -> dict[str, Any]:
     component_ids: dict[str, int] = {}
+    purl_types: dict[str, set[str]] = {}
     dependencies: dict[str, set[str]] = {}
     incomplete = False
 
-    for component_id, name, component_dependencies in (
+    for component_id, name, purl_type, component_dependencies in (
         License_Component.objects.filter(
             product=vulnerability_check.product,
             branch=vulnerability_check.branch,
@@ -17,10 +18,13 @@ def get_dependency_tree(vulnerability_check: Vulnerability_Check) -> dict[str, A
             upload_filename=vulnerability_check.filename,
         )
         .order_by("pk")
-        .values_list("pk", "component_name_version", "component_dependencies")
+        .values_list("pk", "component_name_version", "component_purl_type", "component_dependencies")
     ):
         component_ids.setdefault(name, component_id)
         dependencies.setdefault(name, set())
+        # Components with the same name and version can have different ecosystems
+        if purl_type:
+            purl_types.setdefault(name, set()).add(purl_type)
         # Before release 1.72.0, clipping could cut off direct dependencies. Since then they are at the beginning.
         if component_dependencies.endswith(" ...") and not component_dependencies.partition("\n")[0].endswith(
             f" --> {name}"
@@ -36,7 +40,11 @@ def get_dependency_tree(vulnerability_check: Vulnerability_Check) -> dict[str, A
         "incomplete": incomplete,
         "roots": _get_roots(dependencies),
         "components": {
-            name: {"id": component_ids.get(name), "dependencies": sorted(children, key=_sort_key)}
+            name: {
+                "id": component_ids.get(name),
+                "purl_types": sorted(purl_types.get(name, [])),
+                "dependencies": sorted(children, key=_sort_key),
+            }
             for name, children in dependencies.items()
         },
     }

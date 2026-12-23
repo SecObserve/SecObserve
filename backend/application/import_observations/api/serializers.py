@@ -219,6 +219,7 @@ class VulnerabilityCheckSerializer(ModelSerializer):
 
 class DependencyTreeComponentSerializer(Serializer):
     id = IntegerField(allow_null=True)
+    purl_types = ListField(child=CharField())
     dependencies = ListField(child=CharField())
 
 
