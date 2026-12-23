@@ -1,3 +1,4 @@
+from itertools import groupby
 from typing import Any
 
 from application.import_observations.models import Vulnerability_Check
@@ -25,10 +26,7 @@ def get_dependency_tree(vulnerability_check: Vulnerability_Check) -> dict[str, A
         # Components with the same name and version can have different ecosystems
         if purl_type:
             purl_types.setdefault(name, set()).add(purl_type)
-        # Before release 1.72.0, clipping could cut off direct dependencies. Since then they are at the beginning.
-        if component_dependencies.endswith(" ...") and not component_dependencies.partition("\n")[0].endswith(
-            f" --> {name}"
-        ):
+        if component_dependencies.endswith(" ...") and not _has_all_direct_dependencies(name, component_dependencies):
             incomplete = True
         # The text contains all paths to the component, but only its direct parents are needed here
         for line in component_dependencies.split("\n"):
@@ -48,6 +46,13 @@ def get_dependency_tree(vulnerability_check: Vulnerability_Check) -> dict[str, A
             for name, children in dependencies.items()
         },
     }
+
+
+def _has_all_direct_dependencies(name: str, clipped_dependencies: str) -> bool:
+    # Since release 1.72.0 the direct dependencies are at the beginning. None of them has been cut off,
+    # if they are a single block, which is followed by at least one complete line with another dependency.
+    lines = clipped_dependencies.split("\n")[:-1]
+    return [is_direct for is_direct, _ in groupby(lines, lambda line: line.endswith(f" --> {name}"))] == [True, False]
 
 
 def _sort_key(name: str) -> tuple[str, str]:

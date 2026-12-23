@@ -1,7 +1,7 @@
 from typing import Any
 
-from django.db.models import Exists, OuterRef, Q, QuerySet
-from django.db.models.lookups import IsNull
+from django.db.models import Exists, IntegerField, OuterRef, QuerySet
+from django.db.models.functions import Coalesce
 from django_filters import (
     BooleanFilter,
     CharFilter,
@@ -53,10 +53,13 @@ class VulnerabilityCheckFilter(FilterSet):
         # field_name is used as a positional argument
         if value:
             # The last_import_licenses_* numbers can't be used, they are empty after an import with suppressed licenses
-            license_components = License_Component.objects.filter(
-                Q(branch=OuterRef("branch")) | Q(branch__isnull=True) & Q(IsNull(OuterRef("branch"), True)),
-                Q(origin_service=OuterRef("service"))
-                | Q(origin_service__isnull=True) & Q(IsNull(OuterRef("service"), True)),
+            # Null is replaced by 0, because databases join by equality much faster than with an additional null check
+            license_components = License_Component.objects.alias(
+                branch_or_0=Coalesce("branch_id", 0, output_field=IntegerField()),
+                service_or_0=Coalesce("origin_service_id", 0, output_field=IntegerField()),
+            ).filter(
+                branch_or_0=Coalesce(OuterRef("branch_id"), 0, output_field=IntegerField()),
+                service_or_0=Coalesce(OuterRef("service_id"), 0, output_field=IntegerField()),
                 product=OuterRef("product"),
                 upload_filename=OuterRef("filename"),
             )

@@ -242,8 +242,8 @@ const SBOMDependencyTree = ({ vulnerability_check_id }: SBOMDependencyTreeProps)
         <>
             {tree.incomplete && (
                 <Alert severity="warning">
-                    Some dependencies are missing, because the SBOM was imported with an older version of SecObserve.
-                    Upload the SBOM again to get the complete tree.
+                    Some dependencies are missing. If the SBOM was imported before release 1.72.0, upload it again to
+                    get the complete tree. Otherwise a component has too many direct dependents to store all of them.
                 </Alert>
             )}
             <DependencyTreeViewport state={state}>

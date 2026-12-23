@@ -120,6 +120,16 @@ class TestDependencyTree(BaseTestCase):
         self.assertTrue(tree["incomplete"])
         self.assertEqual(["shared"], tree["components"]["lib_a"]["dependencies"])
 
+    def test_incomplete_with_direct_dependency_at_the_beginning(self):
+        for case, dependencies in {
+            "too many direct dependencies": "lib_a --> shared\nlib_b --> shared\nlib_c --> sha ...",
+            "imported before release 1.72.0": "lib_a --> shared\nroot --> lib_a\nroot --> shared\nx --> sha ...",
+        }.items():
+            with self.subTest(case):
+                self._create_component("shared", dependencies)
+                self.assertTrue(get_dependency_tree(self.vulnerability_check)["incomplete"])
+                License_Component.objects.all().delete()
+
     def test_purl_types(self):
         self._create_component("no_type")
         self._create_component("one_type", component_purl_type="npm")
