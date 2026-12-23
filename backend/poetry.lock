@@ -1501,20 +1501,20 @@ all = ["coverage (>=7.10.0)", "hypothesis (>=6.141.1)", "mypy (>=1.11.2)", "pyte
 
 [[package]]
 name = "import-linter"
-version = "2.17"
+version = "2.18"
 description = "Lint your Python architecture"
 optional = true
 python-versions = ">=3.11"
 groups = ["main"]
 markers = "extra == \"code-quality\""
 files = [
-    {file = "import_linter-2.17-py3-none-any.whl", hash = "sha256:0e23a0b646bd422c0aaafdf6bfbb129563a055c1968edb3109c8811a32d98802"},
-    {file = "import_linter-2.17.tar.gz", hash = "sha256:74a4640c96b71965624d296508c3274655d3e4c2593c27b8330dd0570ebd6886"},
+    {file = "import_linter-2.18-py3-none-any.whl", hash = "sha256:34977e6775593cbf33d687a89bb14416c2b64d17616fb133f960e33ea1883bac"},
+    {file = "import_linter-2.18.tar.gz", hash = "sha256:679dc9c428511edbca2bd6911534b3a855f55800a4ec5997bcd22e12e1e16399"},
 ]
 
 [package.dependencies]
 click = ">=8.2.0"
-grimp = ">=3.20"
+grimp = ">=3.21"
 rich = ">=14.2.0"
 
 [package.extras]
@@ -3998,4 +3998,4 @@ unittests = ["coverage", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "2f98d8fe6927a7a8ca7f9f825181daa9968f0d012af2bc302e2a1c85dc314cb3"
+content-hash = "e75e4f69a0f59f4972025206796570a5e44798806a04f5bf99852d2141a78758"
