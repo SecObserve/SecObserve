@@ -24,6 +24,19 @@ A file needs to be selected. The parser to interpret the content of the file wil
 
 When uploading a CycloneDX file here, no vulnerabilities will be imported, just components with their licenses. To import vulnerabilities from a CycloneDX file, [Import observations](../usage/import_observations.md) has to be used.
 
+## Dependency tree
+
+The tab **Licenses / Components** of the Product view has a button **Dependency tree** above the list of components. It opens a dialog with the dependency tree of the SBOM that was imported last. If there are several uploaded SBOMs, another one can be selected there. If a Branch / Version is set in the filter of the list, only the SBOMs of that Branch / Version are available.
+
+All components of the selected SBOM are shown as a tree from left to right, where the dependencies of a component can be expanded and collapsed with the button at the right end of its box.
+
+* A component is shown below every component that depends on it. The number on the button is the number of its direct dependencies.
+* The components are sorted alphabetically. Components that are not related to another component in the SBOM are shown at the end of the first level.
+* Components that depend on themselves via other components are marked as `circular` and cannot be expanded further.
+* The name of a component is a link to its details, which are opened in a new browser tab.
+
+The dependencies of components with a very large number of dependency paths were not stored completely before release 1.72.0. The dialog shows a warning for these SBOMs, they have to be uploaded again to get a complete tree.
+
 ## Import algorithm
 
 The import algorithm to decide, if a component with its license already exists it is new is similar as for [importing observations](../usage/import_observations.md#import-algorithm).

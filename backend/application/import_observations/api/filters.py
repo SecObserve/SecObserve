@@ -1,4 +1,14 @@
-from django_filters import CharFilter, ChoiceFilter, FilterSet, OrderingFilter
+from typing import Any
+
+from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.db.models.lookups import IsNull
+from django_filters import (
+    BooleanFilter,
+    CharFilter,
+    ChoiceFilter,
+    FilterSet,
+    OrderingFilter,
+)
 
 from application.import_observations.models import (
     Api_Configuration,
@@ -6,6 +16,7 @@ from application.import_observations.models import (
     Vulnerability_Check,
 )
 from application.import_observations.types import Parser_Source, Parser_Type
+from application.licenses.models import License_Component
 
 
 class ApiConfigurationFilter(FilterSet):
@@ -27,6 +38,30 @@ class VulnerabilityCheckFilter(FilterSet):
     scanner = CharFilter(field_name="scanner", lookup_expr="icontains")
     filename = CharFilter(field_name="filename", lookup_expr="icontains")
     api_configuration_name = CharFilter(field_name="api_configuration_name", lookup_expr="icontains")
+    for_license_components = BooleanFilter(
+        field_name="for_license_components",
+        method="get_for_license_components",
+    )
+
+    def get_for_license_components(
+        self,
+        queryset: QuerySet,
+        name: Any,  # pylint: disable=unused-argument
+        value: Any,
+    ) -> QuerySet:
+        # field_name is used as a positional argument
+        if value:
+            # The last_import_licenses_* numbers can't be used, they are empty after an import with suppressed licenses
+            license_components = License_Component.objects.filter(
+                Q(branch=OuterRef("branch")) | Q(branch__isnull=True) & Q(IsNull(OuterRef("branch"), True)),
+                Q(origin_service=OuterRef("service"))
+                | Q(origin_service__isnull=True) & Q(IsNull(OuterRef("service"), True)),
+                product=OuterRef("product"),
+                upload_filename=OuterRef("filename"),
+            )
+            return queryset.filter(Exists(license_components))
+
+        return queryset
 
     ordering = OrderingFilter(
         # tuple-mapping retains order

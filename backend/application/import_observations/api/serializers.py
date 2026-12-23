@@ -2,8 +2,10 @@ from django.core.validators import MinValueValidator
 from rest_framework.serializers import (
     BooleanField,
     CharField,
+    DictField,
     FileField,
     IntegerField,
+    ListField,
     ModelSerializer,
     Serializer,
     SerializerMethodField,
@@ -213,6 +215,17 @@ class VulnerabilityCheckSerializer(ModelSerializer):
     class Meta:
         model = Vulnerability_Check
         fields = "__all__"
+
+
+class DependencyTreeComponentSerializer(Serializer):
+    id = IntegerField(allow_null=True)
+    dependencies = ListField(child=CharField())
+
+
+class DependencyTreeSerializer(Serializer):
+    incomplete = BooleanField()
+    roots = ListField(child=CharField())
+    components = DictField(child=DependencyTreeComponentSerializer())
 
 
 class ParserSerializer(ModelSerializer):

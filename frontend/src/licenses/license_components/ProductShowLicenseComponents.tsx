@@ -7,6 +7,7 @@ import LicenseComponentEmbeddedList from "../../licenses/license_components/Lice
 import LicenseComponentOverview from "../../licenses/license_components/LicenseComponentOverview";
 import LicensePolicyApply from "../../licenses/license_policies/LicensePolicyApply";
 import { getElevation } from "../../metrics/functions";
+import DependencyTree from "./DependencyTree";
 
 type ProductShowLicenseComponentsProps = {
     product: any;
@@ -83,6 +84,7 @@ const ProductShowLicenseComponents = ({ product }: ProductShowLicenseComponentsP
                             </ReferenceField>
                         </Labeled>
                     )}
+                <DependencyTree product={product} />
                 {product?.permissions?.includes(PERMISSION_PRODUCT_EDIT) && <LicensePolicyApply product={product} />}
                 {product && !product?.permissions?.includes(PERMISSION_PRODUCT_EDIT) && (
                     <Typography variant="body1" sx={{ width: "15em" }} />
