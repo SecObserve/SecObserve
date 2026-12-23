@@ -4,6 +4,7 @@ from django.db.models import QuerySet
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import SearchFilter
 from rest_framework.mixins import ListModelMixin, RetrieveModelMixin
@@ -37,6 +38,7 @@ from application.import_observations.api.serializers import (
     ApiImportObservationsByIdRequestSerializer,
     ApiImportObservationsByNameRequestSerializer,
     APIImportObservationsResponseSerializer,
+    DependencyTreeSerializer,
     FileImportObservationsResponseSerializer,
     FileImportSBOMResponseSerializer,
     FileUploadObservationsByIdRequestSerializer,
@@ -62,6 +64,9 @@ from application.import_observations.queries.vulnerability_check import (
 from application.import_observations.scanners.osv_scanner import OSVScanner
 from application.import_observations.scanners.vulnerablecode_scanner import (
     VulnerableCodeScanner,
+)
+from application.import_observations.services.dependency_tree import (
+    get_dependency_tree,
 )
 from application.import_observations.services.import_observations import (
     ApiImportParameters,
@@ -409,10 +414,16 @@ class VulnerabilityCheckViewSet(GenericViewSet, ListModelMixin, RetrieveModelMix
     filterset_class = VulnerabilityCheckFilter
     permission_classes = (IsAuthenticated, UserHasVulnerabilityCheckPermission)
     queryset = Vulnerability_Check.objects.none()
-    filter_backends = [DjangoFilterBackend]
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    search_fields = ["filename", "branch__name", "service__name"]
 
     def get_queryset(self) -> QuerySet[Vulnerability_Check]:
         return get_vulnerability_checks().select_related("branch").select_related("service")
+
+    @extend_schema(responses={status.HTTP_200_OK: DependencyTreeSerializer})
+    @action(detail=True, methods=["get"])
+    def dependency_tree(self, request: Request, pk: int) -> Response:  # pylint: disable=unused-argument
+        return Response(DependencyTreeSerializer(get_dependency_tree(self.get_object())).data)
 
 
 class ParserViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):

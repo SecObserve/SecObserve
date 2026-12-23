@@ -2524,6 +2524,28 @@ class TestProcessLicenseComponentsServices(BaseTestCase):
         self.assertEqual(self._component_names(service_1), ["a"])
         self.assertEqual(self._component_names(None), ["b"])
 
+    def test_clipped_dependencies_contain_direct_dependencies(self):
+        vulnerability_check = Vulnerability_Check.objects.create(
+            product=self.product, branch=self.branch, filename="large.json"
+        )
+        paths = [f"a_{i:05}:1.0 --> a_{i + 1:05}:1.0" for i in range(2000)]
+
+        def import_component():
+            component = License_Component(
+                component_name="z",
+                component_version="1.0",
+                component_dependencies="\n".join(paths + ["z_parent:1.0 --> z:1.0"]),
+            )
+            return process_license_components([component], "scanner", vulnerability_check)
+
+        self.assertEqual(import_component(), (1, 0, 0))
+
+        license_component = License_Component.objects.get(product=self.product, upload_filename="large.json")
+        self.assertEqual(len(license_component.component_dependencies), 32768)
+        self.assertTrue(license_component.component_dependencies.startswith("z_parent:1.0 --> z:1.0\na_00000:1.0"))
+
+        self.assertEqual(import_component(), (0, 1, 0))
+
     def test_license_policy_excludes_components_of_import(self):
         self.product.license_policy = License_Policy.objects.get(name="Standard")
         self.product.save()

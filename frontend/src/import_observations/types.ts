@@ -16,6 +16,7 @@ export interface VulnerabilityCheck extends RaRecord {
     product: Identifier;
     branch: Identifier;
     branch_name: string;
+    service_name: string;
     scanner: string;
     scanner_name: string;
     filename: string;

@@ -8,6 +8,7 @@ import { Labeled, WrapperField, useTheme } from "react-admin";
 
 import { getResolvedSettingTheme } from "../../access_control/users/functions";
 import LabeledTextField from "../../commons/custom_fields/LabeledTextField";
+import { getGraphColors } from "../../commons/layout/themes";
 
 mermaid.initialize({
     securityLevel: "strict",
@@ -43,18 +44,16 @@ const createMermaidGraph = (dependencies_str: string) => {
     if (dependencies.length > 500) {
         return "Error: Graph is too large, it has more than 500 dependencies";
     }
-    const line_color = getResolvedSettingTheme() == "dark" ? "white" : "black";
-    const primary_color = getResolvedSettingTheme() == "dark" ? "#0086B4" : "#C9F1FF";
-    const primary_text_color = getResolvedSettingTheme() == "dark" ? "white" : "black";
+    const colors = getGraphColors(getResolvedSettingTheme());
     let mermaid_content =
         "---\n" +
         "  config:\n" +
         "    theme: base\n" +
         "    themeVariables:\n" +
-        '      primaryColor: "'.concat(primary_color).concat('"\n') +
-        '      primaryBorderColor: "'.concat(primary_color).concat('"\n') +
-        "      primaryTextColor: ".concat(primary_text_color).concat("\n") +
-        "      lineColor: ".concat(line_color).concat("\n") +
+        '      primaryColor: "'.concat(colors.box).concat('"\n') +
+        '      primaryBorderColor: "'.concat(colors.box).concat('"\n') +
+        "      primaryTextColor: ".concat(colors.text).concat("\n") +
+        "      lineColor: ".concat(colors.line).concat("\n") +
         '      dropShadow: ""\n' +
         "      useGradient: false\n" +
         "      fontFamily: Roboto\n" +
