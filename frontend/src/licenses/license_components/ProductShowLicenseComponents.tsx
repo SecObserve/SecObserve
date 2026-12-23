@@ -1,6 +1,6 @@
-import { Paper, Typography } from "@mui/material";
+import { Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { useState } from "react";
-import { Labeled, RadioButtonGroupInput, ReferenceField, SimpleForm, TextField } from "react-admin";
+import { ReferenceField, TextField } from "react-admin";
 
 import { PERMISSION_PRODUCT_EDIT } from "../../access_control/types";
 import LicenseComponentEmbeddedList from "../../licenses/license_components/LicenseComponentEmbeddedList";
@@ -13,84 +13,59 @@ type ProductShowLicenseComponentsProps = {
 };
 
 const ProductShowLicenseComponents = ({ product }: ProductShowLicenseComponentsProps) => {
-    const [licenseViewState, setLicenseViewState] = useState("detail");
+    const [licenseView, setLicenseView] = useState(localStorage.getItem("license_view") ?? "detail");
 
-    const licenseView = (): string => {
-        let license_view_storage = localStorage.getItem("license_view");
-        if (license_view_storage === null) {
-            license_view_storage = "detail";
+    const handleLicenseViewChange = (value: string | null) => {
+        // The value is null when the selected button is clicked again
+        if (value) {
+            localStorage.setItem("license_view", value);
+            setLicenseView(value);
         }
-        if (license_view_storage !== licenseViewState) {
-            setLicenseViewState(license_view_storage);
-        }
-        return license_view_storage;
     };
 
-    const setLicenseView = (value: string) => {
-        localStorage.setItem("license_view", value);
-        setLicenseViewState(value);
-    };
+    const isInheritedPolicy = !product.license_policy && Boolean(product.product_group_license_policy);
 
     return (
-        <SimpleForm toolbar={false} sx={{ padding: 0 }}>
+        <>
             <Paper
                 elevation={getElevation(false)}
                 sx={{
-                    padding: 2,
                     alignItems: "center",
                     display: "flex",
                     justifyContent: "space-between",
-                    width: "100%",
+                    padding: 2,
                     marginBottom: 2,
                 }}
             >
-                <RadioButtonGroupInput
-                    source="category"
-                    label="List view"
-                    choices={[
-                        { id: "detail", name: "Detail" },
-                        { id: "overview", name: "Overview" },
-                    ]}
-                    defaultValue={licenseView()}
-                    onChange={(e) => setLicenseView(e.target.value)}
-                    helperText={false}
-                    sx={{ width: "fit-content", margin: 0 }}
-                />
-                {product?.license_policy && (
-                    <Labeled label="License policy (product)">
-                        <ReferenceField
-                            source="license_policy"
-                            reference="license_policies"
-                            link="show"
-                            sx={{ "& a": { textDecoration: "none" } }}
-                        >
-                            <TextField source="name" />
-                        </ReferenceField>
-                    </Labeled>
-                )}
-                {product &&
-                    !product.license_policy &&
-                    product.product_group &&
-                    product.product_group_license_policy && (
-                        <Labeled label="License policy (product group)">
-                            <ReferenceField
-                                source="product_group_license_policy"
-                                reference="license_policies"
-                                link="show"
-                                sx={{ "& a": { textDecoration: "none" } }}
-                            >
-                                <TextField source="name" />
-                            </ReferenceField>
-                        </Labeled>
-                    )}
-                {product?.permissions?.includes(PERMISSION_PRODUCT_EDIT) && <LicensePolicyApply product={product} />}
-                {product && !product?.permissions?.includes(PERMISSION_PRODUCT_EDIT) && (
-                    <Typography variant="body1" sx={{ width: "15em" }} />
-                )}
+                <ToggleButtonGroup
+                    value={licenseView}
+                    exclusive
+                    size="small"
+                    aria-label="List view"
+                    onChange={(_, value) => handleLicenseViewChange(value)}
+                >
+                    <ToggleButton value="detail">Detail</ToggleButton>
+                    <ToggleButton value="overview">Overview</ToggleButton>
+                </ToggleButtonGroup>
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                    <Typography variant="body2" color="textSecondary">
+                        {isInheritedPolicy ? "License policy (product group):" : "License policy:"}
+                    </Typography>
+                    <ReferenceField
+                        source={isInheritedPolicy ? "product_group_license_policy" : "license_policy"}
+                        reference="license_policies"
+                        link="show"
+                        empty="None"
+                        sx={{ "& a": { textDecoration: "none" } }}
+                    >
+                        <TextField source="name" />
+                    </ReferenceField>
+                    {product.permissions?.includes(PERMISSION_PRODUCT_EDIT) && <LicensePolicyApply product={product} />}
+                </Stack>
             </Paper>
-            {licenseView() === "detail" && <LicenseComponentEmbeddedList product={product} />}
-            {licenseView() === "overview" && <LicenseComponentOverview product={product} />}
-        </SimpleForm>
+            {licenseView === "detail" && <LicenseComponentEmbeddedList product={product} />}
+            {licenseView === "overview" && <LicenseComponentOverview product={product} />}
+        </>
     );
 };
 

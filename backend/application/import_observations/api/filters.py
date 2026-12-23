@@ -1,11 +1,23 @@
-from django_filters import CharFilter, ChoiceFilter, FilterSet, OrderingFilter
+from typing import Any
 
+from django.db.models import Exists, IntegerField, OuterRef, QuerySet
+from django.db.models.functions import Coalesce
+from django_filters import (
+    BooleanFilter,
+    CharFilter,
+    ChoiceFilter,
+    FilterSet,
+    OrderingFilter,
+)
+
+from application.commons.api.extended_ordering_filter import ExtendedOrderingFilter
 from application.import_observations.models import (
     Api_Configuration,
     Parser,
     Vulnerability_Check,
 )
 from application.import_observations.types import Parser_Source, Parser_Type
+from application.licenses.models import License_Component
 
 
 class ApiConfigurationFilter(FilterSet):
@@ -27,12 +39,39 @@ class VulnerabilityCheckFilter(FilterSet):
     scanner = CharFilter(field_name="scanner", lookup_expr="icontains")
     filename = CharFilter(field_name="filename", lookup_expr="icontains")
     api_configuration_name = CharFilter(field_name="api_configuration_name", lookup_expr="icontains")
+    for_license_components = BooleanFilter(
+        field_name="for_license_components",
+        method="get_for_license_components",
+    )
 
-    ordering = OrderingFilter(
+    def get_for_license_components(
+        self,
+        queryset: QuerySet,
+        name: Any,  # pylint: disable=unused-argument
+        value: Any,
+    ) -> QuerySet:
+        # field_name is used as a positional argument
+        if value:
+            # The last_import_licenses_* numbers can't be used, they are empty after an import with suppressed licenses
+            # Null is replaced by 0, because databases join by equality much faster than with an additional null check
+            license_components = License_Component.objects.alias(
+                branch_or_0=Coalesce("branch_id", 0, output_field=IntegerField()),
+                service_or_0=Coalesce("origin_service_id", 0, output_field=IntegerField()),
+            ).filter(
+                branch_or_0=Coalesce(OuterRef("branch_id"), 0, output_field=IntegerField()),
+                service_or_0=Coalesce(OuterRef("service_id"), 0, output_field=IntegerField()),
+                product=OuterRef("product"),
+                upload_filename=OuterRef("filename"),
+            )
+            return queryset.filter(Exists(license_components))
+
+        return queryset
+
+    ordering = ExtendedOrderingFilter(
         # tuple-mapping retains order
         fields=(
             ("product", "product"),
-            ("branch", "branch_name"),
+            (("branch__name", "service__name", "filename"), "branch_name"),
             ("service", "service_name"),
             ("scanner", "scanner_name"),
             ("filename", "filename"),
