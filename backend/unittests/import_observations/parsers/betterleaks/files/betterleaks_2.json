@@ -79,7 +79,15 @@
                         }
                     ]
                 }
-            ]
+            ],
+            "analysis": {
+                "status": "valid",
+                "severity": "high",
+                "capabilities": [
+                    "read",
+                    "write"
+                ]
+            }
         }
     ],
     "scan": {
@@ -104,19 +112,19 @@
             "other": 0
         },
         "severity_counts": {
-            "high": 0,
+            "high": 1,
             "medium": 0,
             "unknown": 0,
-            "none": 2
+            "none": 1
         },
         "status_counts": {
-            "valid": 0,
+            "valid": 1,
             "invalid": 0,
             "revoked": 0,
             "needs_validation": 0,
             "unknown": 0,
             "error": 0,
-            "none": 2
+            "none": 1
         }
     }
 }

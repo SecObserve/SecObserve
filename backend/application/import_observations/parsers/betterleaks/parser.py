@@ -55,6 +55,8 @@ class BetterleaksParser(BaseParser, BaseFileParser):
             end_line = entry.get("EndLine")
             match = entry.get("Match")
             confidence = entry.get("Confidence")
+            validation_status = entry.get("ValidationStatus")
+            severity = entry.get("Severity")
             file = entry.get("File")
 
             url = entry.get("Attributes", {}).get("url")
@@ -68,6 +70,12 @@ class BetterleaksParser(BaseParser, BaseFileParser):
             if confidence:
                 description += f"\n\n**Confidence:** {confidence}"
 
+            if validation_status:
+                description += f"\n\n**Validation status:** {validation_status}"
+
+            if severity:
+                description += f"\n\n**Severity:** {severity}"
+
             if commit:
                 description += f"\n\n**Commit hash:** {commit}"
                 if date:
@@ -79,7 +87,7 @@ class BetterleaksParser(BaseParser, BaseFileParser):
 
             observation = Observation(
                 title=rule_id,
-                parser_severity=Severity.SEVERITY_MEDIUM,
+                parser_severity=Severity.SEVERITY_HIGH if severity == "high" else Severity.SEVERITY_MEDIUM,
                 description=description,
                 origin_source_file=file,
                 origin_source_line_start=self.get_int_or_none(start_line),
@@ -103,10 +111,13 @@ class BetterleaksParser(BaseParser, BaseFileParser):
         """Converts a finding of Betterleaks 2.x to the field names of Betterleaks 1.x"""
         match = finding.get("match", {})
         location = finding.get("location", {})
+        analysis = finding.get("analysis", {})
         return {
             "RuleID": finding.get("rule_id"),
             "Description": finding.get("description"),
             "Confidence": finding.get("confidence"),
+            "ValidationStatus": analysis.get("status"),
+            "Severity": analysis.get("severity"),
             "StartLine": location.get("start_line"),
             "EndLine": location.get("end_line"),
             "Match": match.get("full"),

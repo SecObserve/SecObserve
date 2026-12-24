@@ -116,6 +116,10 @@ class TestBetterleaksParser(ParserTestCase):
 
 **Confidence:** medium
 
+**Validation status:** valid
+
+**Severity:** high
+
 **Commit hash:** 66122e6cbd0b7a7afaac29429da62bc63ee846ea
 
 **Commit date:** 2023-04-11T17:55:00Z
@@ -123,6 +127,7 @@ class TestBetterleaksParser(ParserTestCase):
 **Commit message:** chore: code quality with pylint (#105)..."""
             self.assertEqual(description, observation.description)
             self.assertEqual("backend/bin/run_pylint.sh", observation.origin_source_file)
+            self.assertEqual(Severity.SEVERITY_HIGH, observation.parser_severity)
             self.assertEqual(6, observation.origin_source_line_start)
             self.assertEqual(
                 "https://github.com/SecObserve/SecObserve/blob/66122e6cbd0b7a7afaac29429da62bc63ee846ea/backend/bin/run_pylint.sh#L6",
@@ -134,6 +139,24 @@ class TestBetterleaksParser(ParserTestCase):
             self.assertIn('"full": "_USER=REDACTED", "value": "REDACTED"', evidence)
             for secret in ("secret-1", "example-capture-2", "example-component-3"):
                 self.assertNotIn(secret, evidence)
+
+    def test_betterleaks_2_unknown_severity(self):
+        finding = {
+            "rule_id": "github-pat",
+            "description": "GitHub token",
+            "confidence": "",
+            "match": {"full": "REDACTED", "value": "REDACTED"},
+            "location": {},
+            "analysis": {"status": "invalid", "severity": "unknown"},
+        }
+
+        observations, _ = BetterleaksParser().get_observations({"findings": [finding]}, Product(name="product"), None)
+
+        self.assertEqual(Severity.SEVERITY_MEDIUM, observations[0].parser_severity)
+        self.assertEqual(
+            "GitHub token\n\n**Match:** `REDACTED`\n\n**Validation status:** invalid\n\n**Severity:** unknown",
+            observations[0].description,
+        )
 
     def test_betterleaks_2_no_findings(self):
         parser = BetterleaksParser()
