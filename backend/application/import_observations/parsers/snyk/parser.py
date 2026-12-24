@@ -102,6 +102,9 @@ class SnykParser(BaseParser, BaseFileParser):
                 for vulnerability in project.get("vulnerabilities") or []:
                     if not isinstance(vulnerability.get("name"), str):
                         raise ValidationError("Snyk results with grouped issues (--group-issues) are not supported")
+                    if vulnerability.get("type") == "license":
+                        # Licenses are handled by the license management of SecObserve
+                        continue
                     origin = Origin(
                         self._get_component_name(vulnerability["name"], vulnerability),
                         vulnerability.get("version") or "",
@@ -158,7 +161,7 @@ class SnykParser(BaseParser, BaseFileParser):
             recommendation=self._get_recommendation(origin, vulnerability, issues),
             parser_severity=self._get_severity(vulnerability),
             scanner_observation_id=vulnerability["id"],
-            vulnerability_id="" if self._is_license_issue(vulnerability) else title,
+            vulnerability_id=title,
             vulnerability_id_aliases=self._get_aliases(title, issues),
             origin_component_name=origin.component_name,
             origin_component_version=origin.component_version,
@@ -181,17 +184,11 @@ class SnykParser(BaseParser, BaseFileParser):
 
         return observation
 
-    def _is_license_issue(self, vulnerability: dict) -> bool:
-        return vulnerability.get("type") == "license"
-
     def _is_linux_package(self, vulnerability: dict) -> bool:
         # The package manager of Linux packages is the distribution with its release, e.g. "debian:12"
         return ":" in (vulnerability.get("packageManager") or "")
 
     def _get_title(self, vulnerability: dict) -> str:
-        if self._is_license_issue(vulnerability):
-            return vulnerability["title"]
-
         cves = self._get_identifiers(vulnerability, "CVE")
         return cves[0] if len(cves) == 1 else vulnerability["id"]
 
@@ -201,11 +198,10 @@ class SnykParser(BaseParser, BaseFileParser):
     def _get_aliases(self, title: str, issues: list[Issue]) -> str:
         aliases: set[str] = set()
         for issue in issues:
-            if not self._is_license_issue(issue.vulnerability):
-                aliases.add(issue.vulnerability["id"])
-                aliases.update(issue.vulnerability.get("alternativeIds") or [])
-                aliases.update(self._get_identifiers(issue.vulnerability, "CVE"))
-                aliases.update(self._get_identifiers(issue.vulnerability, "GHSA"))
+            aliases.add(issue.vulnerability["id"])
+            aliases.update(issue.vulnerability.get("alternativeIds") or [])
+            aliases.update(self._get_identifiers(issue.vulnerability, "CVE"))
+            aliases.update(self._get_identifiers(issue.vulnerability, "GHSA"))
         return ", ".join(sorted(aliases - {title}))
 
     def _get_severity(self, vulnerability: dict) -> str:
@@ -231,10 +227,6 @@ class SnykParser(BaseParser, BaseFileParser):
             f"**Exploit maturity:** {exploit}" if exploit and exploit != "Not Defined" else "",
             vulnerability.get("description") or "",
         ]
-        for instruction in vulnerability.get("legalInstructionsArray") or []:
-            description_parts.append(
-                f"**Legal instructions for {instruction.get('licenseName')}:** {instruction.get('legalContent')}"
-            )
         return "\n\n".join(part for part in description_parts if part)
 
     def _get_recommendation(self, origin: Origin, vulnerability: dict, issues: list[Issue]) -> str:
@@ -358,7 +350,6 @@ class SnykParser(BaseParser, BaseFileParser):
     def _get_references(self, vulnerabilities: list[dict]) -> list[str]:
         references = []
         for vulnerability in vulnerabilities:
-            if not self._is_license_issue(vulnerability):
-                references.append(f"{SNYK_VULNERABILITY_URL}{vulnerability['id']}")
+            references.append(f"{SNYK_VULNERABILITY_URL}{vulnerability['id']}")
             references += [reference.get("url") for reference in vulnerability.get("references") or []]
         return list(dict.fromkeys(reference for reference in references if reference))

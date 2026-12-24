@@ -80,13 +80,12 @@ v2 --> @yao-pkg/pkg:6.5.0"""
     def test_multiple_projects(self):
         observations = self._import_file("open_source_multiple_projects.json")
 
+        # The license issues in both projects are skipped
         self.assertEqual(
             [
                 ("CVE-2021-45105", "org.apache.logging.log4j:log4j-core", "pom.xml"),
                 ("SNYK-JAVA-ORGSPRINGFRAMEWORK-31644", "org.springframework:spring-web", "pom.xml"),
-                ("GPL-3.0 license", "org.jboss.logging:jboss-logging", "pom.xml"),
                 ("SNYK-GOLANG-GOPKGINYAMLV2-12330650", "gopkg.in/yaml.v2", "service/go.mod"),
-                ("MPL-2.0 license", "github.com/hashicorp/go-cleanhttp", "service/go.mod"),
             ],
             [
                 (observation.title, observation.origin_component_name, observation.origin_source_file)
@@ -103,36 +102,20 @@ v2 --> @yao-pkg/pkg:6.5.0"""
         self.assertEqual("", observations[1].recommendation)
 
         # The severity has been changed from medium to critical by a policy
-        observation = observations[3]
+        observation = observations[2]
         self.assertEqual(Severity.SEVERITY_CRITICAL, observation.parser_severity)
         self.assertEqual("", observation.recommendation)
         self.assertEqual("pkg:golang/gopkg.in/yaml.v2@v2.4.0", observation.origin_component_purl)
 
-    def test_license_issue(self):
-        observation = self._import_file("open_source_multiple_projects.json")[2]
-
-        self.assertEqual("GPL-3.0 license", observation.title)
-        self.assertEqual("GPL-3.0 license", observation.description)
-        self.assertEqual("", observation.vulnerability_id)
-        self.assertEqual("", observation.vulnerability_id_aliases)
-        self.assertEqual("snyk:lic:maven:org.jboss.logging:jboss-logging:GPL-3.0", observation.scanner_observation_id)
-        self.assertEqual(Severity.SEVERITY_HIGH, observation.parser_severity)
-        self.assertEqual("", observation.recommendation)
-        self.assertEqual("", observation.cvss3_vector)
-        self.assertEqual("", observation.cvss4_vector)
-        self.assertIsNone(observation.cwe)
-        self.assertEqual([], observation.unsaved_references)
-
-    def test_license_issue_with_legal_instructions(self):
+    def test_only_license_issues(self):
         data = self._load_file("open_source_multiple_projects.json")
-        data[0]["vulnerabilities"][2]["legalInstructionsArray"] = [
-            {"licenseName": "GPL-3.0", "legalContent": "Consult your legal team before distribution."}
-        ]
+        for project in data:
+            project["vulnerabilities"] = [
+                vulnerability for vulnerability in project["vulnerabilities"] if vulnerability.get("type") == "license"
+            ]
 
-        self.assertEqual(
-            "GPL-3.0 license\n\n**Legal instructions for GPL-3.0:** Consult your legal team before distribution.",
-            self._get_observations(data)[2].description,
-        )
+        self.assertEqual(2, sum(len(project["vulnerabilities"]) for project in data))
+        self.assertEqual([], self._get_observations(data))
 
     def test_container(self):
         observations = self._import_file("container.json")
@@ -311,7 +294,7 @@ cli-grouping:1.0 --> busybox:1.31.1-r21""",
             with self.subTest(version):
                 data = self._load_file("open_source_multiple_projects.json")
                 data[1]["vulnerabilities"][0]["version"] = version
-                self.assertEqual(expected, self._get_observations(data)[3].origin_component_purl)
+                self.assertEqual(expected, self._get_observations(data)[2].origin_component_purl)
 
     def test_dependencies_scoped_project_without_version(self):
         data = self._load_file("open_source_single_project.json")
