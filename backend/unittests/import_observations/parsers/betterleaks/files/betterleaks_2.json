@@ -1,0 +1,122 @@
+{
+    "schema_version": "1",
+    "findings": [
+        {
+            "rule_id": "generic-api-key",
+            "rule_hash": "fa4aef7e304109ea1b15c87945aa8314731ab2a3f63ff2ec966bc66ad7b153ea",
+            "description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+            "confidence": "low",
+            "match": {
+                "full": "SECRET_KEY=REDACTED",
+                "value": "REDACTED",
+                "entropy": 5.15,
+                "fingerprint": "e6cdc8b8edac1d1cb54a9f958354f4e57b25f0a2699421f4001e944737ae615b"
+            },
+            "attributes": {
+                "resource": "fs.content"
+            },
+            "location": {
+                "path": "./backend/bin/run_pylint.sh",
+                "start_line": 18,
+                "end_line": 18,
+                "start_column": 15,
+                "end_column": 89
+            }
+        },
+        {
+            "rule_id": "generic-password",
+            "rule_hash": "ff0bd633dac07abf09ebbbe08faad87bbcbbf056c1723252f111d6266556c3c2",
+            "description": "Detected a potential hardcoded password literal, which may expose account credentials.",
+            "confidence": "medium",
+            "match": {
+                "full": "PASSWORD='example\"secret-1'",
+                "value": "example\"secret-1",
+                "entropy": 3.45,
+                "fingerprint": "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918",
+                "captures": {
+                    "password": "example\"secret-1",
+                    "token": "example-capture-2"
+                }
+            },
+            "attributes": {
+                "git.author_email": "stefan.fleckenstein@example.org",
+                "git.author_name": "Stefan Fleckenstein",
+                "git.date": "2023-04-11T17:55:00Z",
+                "git.message": "chore: code quality with pylint (#105)...",
+                "git.platform": "github",
+                "git.remote_url": "https://github.com/SecObserve/SecObserve",
+                "git.sha": "66122e6cbd0b7a7afaac29429da62bc63ee846ea",
+                "resource": "git.patch_content",
+                "url": "https://github.com/SecObserve/SecObserve/blob/66122e6cbd0b7a7afaac29429da62bc63ee846ea/backend/bin/run_pylint.sh#L6"
+            },
+            "location": {
+                "path": "backend/bin/run_pylint.sh",
+                "start_line": 6,
+                "end_line": 6,
+                "start_column": 14,
+                "end_column": 39
+            },
+            "component_sets": [
+                {
+                    "components": [
+                        {
+                            "rule_hash": "c18edaca0e6bddfe7093b14b47ea36cdf666605e945212e48a62e3aeeb87a558",
+                            "rule_id": "generic-username",
+                            "optional": true,
+                            "match": {
+                                "full": "_USER=example-component-3",
+                                "value": "example-component-3",
+                                "entropy": 3.58,
+                                "fingerprint": "258d8dc916db8cea2cafb6c3cd0cb0246efe061421dbd83ec3a350428cabda4f"
+                            },
+                            "location": {
+                                "path": "backend/bin/run_pylint.sh",
+                                "start_line": 5,
+                                "end_line": 5,
+                                "start_column": 13,
+                                "end_column": 37
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scan": {
+        "state": "complete",
+        "source": {
+            "type": "filesystem",
+            "targets": [
+                "."
+            ]
+        },
+        "started": "2026-12-24T15:09:21.03278623Z",
+        "finished": "2026-12-24T15:09:21.747384121Z",
+        "betterleaks_version": "2.0.3",
+        "config_hash": "ffcfc54b042bbad8dd2e9022697c6432825590d72229a76c4c337235cd3c7b9e",
+        "bytes_scanned": 294954530,
+        "num_findings": 2,
+        "confidence_counts": {
+            "high": 0,
+            "medium": 1,
+            "low": 1,
+            "none": 0,
+            "other": 0
+        },
+        "severity_counts": {
+            "high": 0,
+            "medium": 0,
+            "unknown": 0,
+            "none": 2
+        },
+        "status_counts": {
+            "valid": 0,
+            "invalid": 0,
+            "revoked": 0,
+            "needs_validation": 0,
+            "unknown": 0,
+            "error": 0,
+            "none": 2
+        }
+    }
+}
