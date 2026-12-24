@@ -14,7 +14,7 @@ import {
     OBSERVATION_SEVERITY_NONE,
     OBSERVATION_SEVERITY_UNKNOWN,
 } from "../core/types";
-import { getBackgroundColor, getElevation, getFontColor, getGridColor } from "./functions";
+import { generatePolarLegendLabels, getBackgroundColor, getElevation, getFontColor, getGridColor } from "./functions";
 
 interface MetricsSeveritiesCurrentProps {
     product_id: Identifier | undefined;
@@ -139,6 +139,7 @@ const MetricsSeveritiesCurrent = (props: MetricsSeveritiesCurrentProps) => {
                                 position: "bottom",
                                 labels: {
                                     color: getFontColor(),
+                                    generateLabels: generatePolarLegendLabels,
                                 },
                             },
                         },
