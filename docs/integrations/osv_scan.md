@@ -113,9 +113,11 @@ Delta scanning needs automatic OSV scanning to be enabled as well, and it pauses
 
 Some cases are left to the nightly scan, which covers all products anyway:
 
-* A run with more than 5,000 changed records, e.g. when OSV rewrites a whole ecosystem, or with more than 100 affected products.
+* Ecosystems beyond the limit of 5,000 changed records per run, e.g. when OSV rewrites a whole ecosystem. The ecosystems with the fewest changes are processed first.
 * Changes older than a day.
 * A record that cannot be read, e.g. because it has been removed or isn't valid.
+
+A run starts no further scans after 45 minutes, the remaining products are scanned by the next runs or the nightly scan.
 
 After a transient error, e.g. when OSV or the database is temporarily not available, the run is skipped. The next run reads the same changes again, or, if the error happened while scanning, scans the products that were not scanned yet. When these errors have lasted for 6 hours, one exception notification is sent for the whole outage, because a blocked access to `storage.googleapis.com` or `api.osv.dev` would stop delta scanning altogether.
 
