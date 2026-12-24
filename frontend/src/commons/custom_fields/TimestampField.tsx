@@ -1,7 +1,7 @@
 import { Tooltip, Typography } from "@mui/material";
 import { useFieldValue } from "react-admin";
 
-import { format_date, format_time, humanReadableDate } from "../functions";
+import { format_date_time, humanReadableDate } from "../functions";
 
 interface TimestampFieldProps {
     source: string;
@@ -18,7 +18,7 @@ export const TimestampField = ({ source }: TimestampFieldProps) => {
     }
 
     return (
-        <Tooltip describeChild title={`${format_date(value)}, ${format_time(value)}`}>
+        <Tooltip describeChild title={format_date_time(value)}>
             <Typography component="time" dateTime={value} sx={{ whiteSpace: "nowrap" }} variant="body2">
                 {humanReadableDate(value)}
             </Typography>
