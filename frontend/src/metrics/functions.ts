@@ -1,3 +1,5 @@
+import { Chart as ChartJS, LegendItem } from "chart.js";
+
 import { getResolvedSettingTheme } from "../access_control/users/functions";
 
 export function getGridColor() {
@@ -34,4 +36,12 @@ export function getElevation(on_dashboard?: boolean) {
     } else {
         return 1;
     }
+}
+
+export function generatePolarLegendLabels(chart: ChartJS): LegendItem[] {
+    const data = chart.data.datasets[0].data;
+    return ChartJS.overrides.polarArea.plugins.legend.labels.generateLabels(chart).map((item) => {
+        const value = data[item.index!];
+        return typeof value === "number" ? { ...item, text: `${item.text}: ${value.toLocaleString()}` } : item;
+    });
 }
