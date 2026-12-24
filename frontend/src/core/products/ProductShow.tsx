@@ -205,7 +205,6 @@ const ProductShow = () => {
                                         direction="row"
                                         spacing={2}
                                         sx={{
-                                            alignItems: "center",
                                             marginTop: 1,
                                             marginBottom: 1,
                                         }}

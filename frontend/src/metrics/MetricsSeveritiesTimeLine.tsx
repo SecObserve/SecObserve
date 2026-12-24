@@ -184,6 +184,9 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                 aspectRatio: "1",
                 display: "flex",
                 flexDirection: "column",
+                minWidth: 0,
+                // The canvas has a fixed width, without this the card would not shrink with the window
+                contain: "inline-size",
                 width: "33%",
             }}
         >

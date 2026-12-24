@@ -100,6 +100,8 @@ const MetricsSeveritiesCurrent = (props: MetricsSeveritiesCurrentProps) => {
                 alignItems: "center",
                 display: "flex",
                 justifyContent: "flex-center",
+                // The canvas has a fixed width, without this the card would not shrink with the window
+                contain: "inline-size",
                 width: "33%",
             }}
         >
@@ -127,6 +129,7 @@ const MetricsSeveritiesCurrent = (props: MetricsSeveritiesCurrentProps) => {
                                 display: false,
                             },
                         },
+                        aspectRatio: 0.9,
                         responsive: true,
                         plugins: {
                             title: {
