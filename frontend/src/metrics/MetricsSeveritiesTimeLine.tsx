@@ -14,9 +14,15 @@ import { useEffect, useState } from "react";
 import { Identifier, useNotify } from "react-admin";
 import { Line } from "react-chartjs-2";
 
-import { getSettingsMetricsTimespanInDays } from "../access_control/users/functions";
+import { getSettingsMetricsTimespanInDays, saveSettingsMetricsTimespan } from "../access_control/users/functions";
 import { format_date, get_severity_color } from "../commons/functions";
 import { httpClient } from "../commons/ra-data-django-rest-framework";
+import {
+    METRICS_TIMESPAN_7_DAYS,
+    METRICS_TIMESPAN_30_DAYS,
+    METRICS_TIMESPAN_90_DAYS,
+    METRICS_TIMESPAN_365_DAYS,
+} from "../commons/types";
 import {
     OBSERVATION_SEVERITY_CRITICAL,
     OBSERVATION_SEVERITY_HIGH,
@@ -32,7 +38,12 @@ interface MetricsSeveritiesTimelineProps {
     on_dashboard?: boolean;
 }
 
-const TIME_RANGES = [7, 30, 90, 365];
+const TIME_RANGES = [
+    { days: 7, setting: METRICS_TIMESPAN_7_DAYS },
+    { days: 30, setting: METRICS_TIMESPAN_30_DAYS },
+    { days: 90, setting: METRICS_TIMESPAN_90_DAYS },
+    { days: 365, setting: METRICS_TIMESPAN_365_DAYS },
+];
 
 const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
     const [chart_data, setChartData] = useState<{ labels: string[]; datasets: any[] }>({ labels: [], datasets: [] });
@@ -196,15 +207,20 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                     Severities of active observations
                 </Typography>
                 <Select
-                    onChange={(event: SelectChangeEvent<string>) => setSelectedRange(Number(event.target.value))}
+                    onChange={(event: SelectChangeEvent<string>) => {
+                        const timeRange = TIME_RANGES.find((range) => String(range.days) === event.target.value);
+                        if (!timeRange) return;
+                        setSelectedRange(timeRange.days);
+                        saveSettingsMetricsTimespan(timeRange.setting);
+                    }}
                     SelectDisplayProps={{ "aria-label": "Time range" }}
                     size="small"
                     sx={{ fontSize: "12px", "& .MuiSelect-select": { paddingY: 0.5 } }}
                     value={String(time_range)}
                 >
-                    {TIME_RANGES.map((days) => (
-                        <MenuItem key={days} value={String(days)}>
-                            Last {days} days
+                    {TIME_RANGES.map((range) => (
+                        <MenuItem key={range.days} value={String(range.days)}>
+                            Last {range.days} days
                         </MenuItem>
                     ))}
                 </Select>
