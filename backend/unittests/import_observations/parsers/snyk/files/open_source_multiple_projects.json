@@ -1,0 +1,544 @@
+[
+  {
+    "vulnerabilities": [
+      {
+        "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H/E:P",
+        "alternativeIds": [],
+        "creationTime": "2021-12-17T18:23:58.542986Z",
+        "cvssDetails": [
+          {
+            "assigner": "NVD",
+            "cvssV3BaseScore": 5.9,
+            "cvssV3Vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+            "modificationTime": "2024-03-11T07:56:51.867277Z",
+            "severity": "medium"
+          },
+          {
+            "assigner": "Red Hat",
+            "cvssV3BaseScore": 5.9,
+            "cvssV3Vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+            "modificationTime": "2024-03-11T07:58:24.170095Z",
+            "severity": "medium"
+          }
+        ],
+        "cvssScore": 7.5,
+        "cvssSources": [
+          {
+            "assigner": "Snyk",
+            "baseScore": 7.5,
+            "cvssVersion": "3.1",
+            "modificationTime": "2024-03-06T13:46:51.533564Z",
+            "severity": "high",
+            "type": "primary",
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H/E:P"
+          },
+          {
+            "assigner": "NVD",
+            "baseScore": 5.9,
+            "cvssVersion": "3.1",
+            "modificationTime": "2024-03-11T07:56:51.867277Z",
+            "severity": "medium",
+            "type": "secondary",
+            "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
+          },
+          {
+            "assigner": "Red Hat",
+            "baseScore": 5.9,
+            "cvssVersion": "3.1",
+            "modificationTime": "2024-03-11T07:58:24.170095Z",
+            "severity": "medium",
+            "type": "secondary",
+            "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
+          }
+        ],
+        "description": "## Overview\n[org.apache.logging.log4j:log4j-core](http://logging.apache.org/log4j/1.2/) is a logging library for Java.\n\nAffected versions of this package are vulnerable to Denial of Service (DoS). Does not protect against uncontrolled recursion from self-referential lookups. \n\nWhen the logging configuration uses a non-default Pattern Layout with a Context Lookup (for example, `$${ctx:loginId}`), attackers with control over Thread Context Map (MDC) input data can craft malicious input data that contains a recursive lookup, resulting in a `StackOverflowError` that will terminate the process.\n\n### PoC\n\nIn `log4j.properties`:\n```java\nappender.console.type = Console\nappender.console.name = console\nappender.console.layout.type = PatternLayout\nappender.console.layout.pattern = !${ctx:test}! %m%n\nrootLogger.level = ALL\nrootLogger.appenderRef.file.ref = console\n```\n\nIn `Main.java`:\n```java\nThreadContext.put(\"test\", \"${::-${ctx:test}}\");\nlogger.error(\"boom\"); // Will not be logged\n```",
+        "disclosureTime": "2021-12-17T18:20:21.000000Z",
+        "epssDetails": {
+          "modelVersion": "v2025.03.14",
+          "percentile": "0.98528",
+          "probability": "0.67558"
+        },
+        "exploit": "Proof of Concept",
+        "exploitDetails": {
+          "maturityLevels": [
+            {
+              "format": "CVSSv3",
+              "level": "Proof of Concept",
+              "type": "secondary"
+            },
+            {
+              "format": "CVSSv4",
+              "level": "Proof of Concept",
+              "type": "primary"
+            }
+          ],
+          "sources": [
+            "PoC in GitHub",
+            "Snyk"
+          ]
+        },
+        "fixedIn": [
+          "2.3.1",
+          "2.12.3",
+          "2.17.0"
+        ],
+        "from": [
+          "mvn-log4j-fixture:mvn-log4j-fixture@1.0-SNAPSHOT",
+          "org.apache.logging.log4j:log4j-core@2.14.1"
+        ],
+        "id": "SNYK-JAVA-ORGAPACHELOGGINGLOG4J-2321524",
+        "identifiers": {
+          "CVE": [
+            "CVE-2021-45105"
+          ],
+          "CWE": [
+            "CWE-400"
+          ]
+        },
+        "insights": {
+          "triageAdvice": "This vulnerability is only applicable on systems using a non-default Pattern Layout with a Context Lookup"
+        },
+        "isDisputed": false,
+        "isPatchable": false,
+        "isUpgradable": true,
+        "language": "java",
+        "malicious": false,
+        "mavenModuleName": {
+          "artifactId": "log4j-core",
+          "groupId": "org.apache.logging.log4j"
+        },
+        "modificationTime": "2025-08-13T05:20:05.717545Z",
+        "moduleName": "org.apache.logging.log4j:log4j-core",
+        "name": "org.apache.logging.log4j:log4j-core",
+        "packageManager": "maven",
+        "packageName": "org.apache.logging.log4j:log4j-core",
+        "proprietary": false,
+        "publicationTime": "2021-12-18T07:05:00.000000Z",
+        "references": [
+          {
+            "title": "Apache Security",
+            "url": "https://logging.apache.org/log4j/2.x/security.html"
+          },
+          {
+            "title": "JIRA Issue",
+            "url": "https://issues.apache.org/jira/browse/LOG4J2-3230"
+          }
+        ],
+        "riskScore": 328,
+        "semver": {
+          "vulnerable": [
+            "[2.0-beta9,2.3.1)",
+            "[2.4,2.12.3)",
+            "[2.13.0,2.17.0)"
+          ]
+        },
+        "severity": "high",
+        "severityBasedOn": "CVSS",
+        "severityWithCritical": "high",
+        "socialTrendAlert": false,
+        "title": "Denial of Service (DoS)",
+        "upgradePath": [
+          false,
+          "org.apache.logging.log4j:log4j-core@2.17.0"
+        ],
+        "version": "2.14.1"
+      },
+      {
+        "CVSSv3": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+        "alternativeIds": [],
+        "creationTime": "2018-03-05T13:22:59.343000Z",
+        "cvssScore": 5.3,
+        "description": "## Overview\n[`org.springframework:spring-web`](https://springframework.org) provides security services for the Spring IO Platform.\n\nAffected versions of the package are vulnerable to Authentication Bypass.",
+        "disclosureTime": "2016-01-02T22:00:00Z",
+        "id": "SNYK-JAVA-ORGSPRINGFRAMEWORK-31644",
+        "identifiers": {
+          "CVE": [],
+          "CWE": [
+            "CWE-592"
+          ]
+        },
+        "language": "java",
+        "mavenModuleName": {
+          "artifactId": "spring-web",
+          "groupId": "org.springframework"
+        },
+        "modificationTime": "2018-09-03T13:22:56.194572Z",
+        "moduleName": "org.springframework:spring-web",
+        "packageManager": "maven",
+        "packageName": "org.springframework:spring-web",
+        "publicationTime": "2018-03-06T11:16:29.445000Z",
+        "references": [
+          {
+            "title": "GitHub Issue",
+            "url": "https://github.com/spring-projects/spring-security/issues/3392"
+          }
+        ],
+        "semver": {
+          "vulnerable": [
+            "[0,]"
+          ]
+        },
+        "severity": "medium",
+        "title": "Authentication Bypass",
+        "from": [
+          "io.github.snyk:todolist-mvc@1.0-SNAPSHOT",
+          "io.github.snyk:todolist-web-struts@1.0-SNAPSHOT",
+          "org.springframework:spring-web@3.2.6.RELEASE"
+        ],
+        "upgradePath": [],
+        "version": "3.2.6.RELEASE",
+        "name": "org.springframework:spring-web",
+        "isUpgradable": false,
+        "isPatchable": false
+      },
+      {
+        "license": "GPL-3.0",
+        "semver": {
+          "vulnerable": [
+            "[3.0.1.GA,3.1.2.GA)"
+          ]
+        },
+        "id": "snyk:lic:maven:org.jboss.logging:jboss-logging:GPL-3.0",
+        "type": "license",
+        "packageManager": "maven",
+        "language": "java",
+        "packageName": "org.jboss.logging:jboss-logging",
+        "title": "GPL-3.0 license",
+        "description": "GPL-3.0 license",
+        "publicationTime": "2018-09-19T02:07:24.951Z",
+        "creationTime": "2018-09-19T02:07:24.951Z",
+        "licenseTemplateUrl": "https://raw.githubusercontent.com/spdx/license-list/master/GPL-3.0.txt",
+        "severity": "high",
+        "from": [
+          "io.github.snyk:todolist-mvc@1.0-SNAPSHOT",
+          "io.github.snyk:todolist-web-common@1.0-SNAPSHOT",
+          "org.hibernate:hibernate-validator@4.3.1.Final",
+          "org.jboss.logging:jboss-logging@3.1.0.CR2"
+        ],
+        "upgradePath": [
+          false,
+          false,
+          "org.hibernate:hibernate-validator@5.1.0.Final",
+          "org.jboss.logging:jboss-logging@3.1.3.GA"
+        ],
+        "version": "3.1.0.CR2",
+        "name": "org.jboss.logging:jboss-logging",
+        "isUpgradable": false,
+        "isPatchable": false
+      }
+    ],
+    "ok": false,
+    "dependencyCount": 30,
+    "org": "test-org",
+    "policy": "",
+    "isPrivate": true,
+    "licensesPolicy": {
+      "severities": {},
+      "orgLicenseRules": {}
+    },
+    "packageManager": "maven",
+    "ignoreSettings": {
+      "adminOnly": false,
+      "reasonRequired": false,
+      "disregardFilesystemIgnores": false,
+      "autoApproveIgnores": false
+    },
+    "summary": "3 vulnerable dependency paths",
+    "filesystemPolicy": false,
+    "filtered": {
+      "ignore": [],
+      "patch": []
+    },
+    "uniqueCount": 3,
+    "projectName": "example-maven",
+    "displayTargetFile": "pom.xml",
+    "hasUnknownVersions": false,
+    "path": "/builds/example",
+    "foundProjectCount": 2
+  },
+  {
+    "vulnerabilities": [
+      {
+        "id": "SNYK-GOLANG-GOPKGINYAMLV2-12330650",
+        "title": "Information Exposure",
+        "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+        "semver": {
+          "vulnerable": [
+            ">=0.0.0"
+          ]
+        },
+        "exploit": "Not Defined",
+        "fixedIn": [],
+        "insights": {
+          "triageAdvice": null
+        },
+        "language": "golang",
+        "severity": "critical",
+        "cvssScore": 6.9,
+        "malicious": false,
+        "isDisputed": false,
+        "moduleName": "gopkg.in/yaml.v2",
+        "references": [
+          {
+            "url": "https://github.com/go-yaml/yaml/issues/1002",
+            "title": "GitHub Issue"
+          }
+        ],
+        "cvssDetails": [],
+        "cvssSources": [
+          {
+            "type": "primary",
+            "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+            "assigner": "Snyk",
+            "severity": "medium",
+            "baseScore": 6.9,
+            "cvssVersion": "4.0",
+            "modificationTime": "2024-09-09T08:50:20.922924Z"
+          },
+          {
+            "type": "secondary",
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+            "assigner": "Snyk",
+            "severity": "medium",
+            "baseScore": 5.3,
+            "cvssVersion": "3.1",
+            "modificationTime": "2024-09-09T08:50:20.922924Z"
+          }
+        ],
+        "description": "## Overview\n[gopkg.in/yaml.v2](https://github.com/go-yaml/yaml) is a YAML support package for the Go language.\n\nAffected versions of this package are vulnerable to Information Exposure test\n## Remediation\nThere is no fixed version for `gopkg.in/yaml.v2`.",
+        "epssDetails": null,
+        "identifiers": {
+          "CVE": [],
+          "CWE": [
+            "CWE-200"
+          ]
+        },
+        "packageName": "gopkg.in/yaml.v2",
+        "proprietary": false,
+        "creationTime": "2024-09-09T08:50:20.126716Z",
+        "alternativeIds": [],
+        "disclosureTime": "2023-11-15T15:55:47.648000Z",
+        "exploitDetails": {
+          "sources": [],
+          "maturityLevels": [
+            {
+              "type": "secondary",
+              "level": "Not Defined",
+              "format": "CVSSv3"
+            },
+            {
+              "type": "primary",
+              "level": "Not Defined",
+              "format": "CVSSv4"
+            }
+          ]
+        },
+        "packageManager": "golang",
+        "publicationTime": "2024-09-09T08:50:20.460223Z",
+        "severityBasedOn": "CVSS",
+        "modificationTime": "2024-09-09T08:50:20.922924Z",
+        "socialTrendAlert": false,
+        "originalSeverity": "medium",
+        "matchedPolicyRules": [],
+        "severityWithCritical": "critical",
+        "from": [
+          "example.com/app@0.0.0",
+          "example.com/rest/featureflag@5.16.1",
+          "github.com/snyk/vervet/v8@8.19.0",
+          "github.com/ghodss/yaml@1.0.0",
+          "gopkg.in/yaml.v2@2.4.0"
+        ],
+        "upgradePath": [],
+        "isUpgradable": false,
+        "isPatchable": false,
+        "name": "gopkg.in/yaml.v2",
+        "version": "2.4.0"
+      },
+      {
+        "id": "SNYK-GOLANG-GOPKGINYAMLV2-12330650",
+        "title": "Information Exposure",
+        "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+        "semver": {
+          "vulnerable": [
+            ">=0.0.0"
+          ]
+        },
+        "exploit": "Not Defined",
+        "fixedIn": [],
+        "insights": {
+          "triageAdvice": null
+        },
+        "language": "golang",
+        "severity": "critical",
+        "cvssScore": 6.9,
+        "malicious": false,
+        "isDisputed": false,
+        "moduleName": "gopkg.in/yaml.v2",
+        "references": [
+          {
+            "url": "https://github.com/go-yaml/yaml/issues/1002",
+            "title": "GitHub Issue"
+          }
+        ],
+        "cvssDetails": [],
+        "cvssSources": [
+          {
+            "type": "primary",
+            "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+            "assigner": "Snyk",
+            "severity": "medium",
+            "baseScore": 6.9,
+            "cvssVersion": "4.0",
+            "modificationTime": "2024-09-09T08:50:20.922924Z"
+          },
+          {
+            "type": "secondary",
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+            "assigner": "Snyk",
+            "severity": "medium",
+            "baseScore": 5.3,
+            "cvssVersion": "3.1",
+            "modificationTime": "2024-09-09T08:50:20.922924Z"
+          }
+        ],
+        "description": "## Overview\n[gopkg.in/yaml.v2](https://github.com/go-yaml/yaml) is a YAML support package for the Go language.\n\nAffected versions of this package are vulnerable to Information Exposure test\n## Remediation\nThere is no fixed version for `gopkg.in/yaml.v2`.",
+        "epssDetails": null,
+        "identifiers": {
+          "CVE": [],
+          "CWE": [
+            "CWE-200"
+          ]
+        },
+        "packageName": "gopkg.in/yaml.v2",
+        "proprietary": false,
+        "creationTime": "2024-09-09T08:50:20.126716Z",
+        "alternativeIds": [],
+        "disclosureTime": "2023-11-15T15:55:47.648000Z",
+        "exploitDetails": {
+          "sources": [],
+          "maturityLevels": [
+            {
+              "type": "secondary",
+              "level": "Not Defined",
+              "format": "CVSSv3"
+            },
+            {
+              "type": "primary",
+              "level": "Not Defined",
+              "format": "CVSSv4"
+            }
+          ]
+        },
+        "packageManager": "golang",
+        "publicationTime": "2024-09-09T08:50:20.460223Z",
+        "severityBasedOn": "CVSS",
+        "modificationTime": "2024-09-09T08:50:20.922924Z",
+        "socialTrendAlert": false,
+        "originalSeverity": "medium",
+        "matchedPolicyRules": [],
+        "severityWithCritical": "critical",
+        "from": [
+          "example.com/app@0.0.0",
+          "example.com/rest/openapi@5.16.1",
+          "github.com/snyk/vervet/v8@8.19.0",
+          "github.com/ghodss/yaml@1.0.0",
+          "gopkg.in/yaml.v2@2.4.0"
+        ],
+        "upgradePath": [],
+        "isUpgradable": false,
+        "isPatchable": false,
+        "name": "gopkg.in/yaml.v2",
+        "version": "2.4.0"
+      },
+      {
+        "id": "snyk:lic:golang:github.com:hashicorp:go-cleanhttp:MPL-2.0",
+        "type": "license",
+        "title": "MPL-2.0 license",
+        "semver": {
+          "vulnerable": [
+            ">=v0"
+          ]
+        },
+        "license": "MPL-2.0",
+        "language": "golang",
+        "description": "MPL-2.0 license",
+        "packageName": "github.com/hashicorp/go-cleanhttp",
+        "creationTime": "2025-03-10T18:22:02.490Z",
+        "packageManager": "golang",
+        "publicationTime": "2025-03-10T18:22:02.490Z",
+        "severity": "medium",
+        "severityWithCritical": "medium",
+        "from": [
+          "example.com/app@0.0.0",
+          "example.com/library/vulndata@2.2.2",
+          "github.com/hashicorp/go-retryablehttp@0.7.8",
+          "github.com/hashicorp/go-cleanhttp@0.5.2"
+        ],
+        "upgradePath": [],
+        "isUpgradable": false,
+        "isPatchable": false,
+        "name": "github.com/hashicorp/go-cleanhttp",
+        "version": "0.5.2"
+      }
+    ],
+    "ok": false,
+    "dependencyCount": 40,
+    "org": "test-org",
+    "policy": "",
+    "isPrivate": true,
+    "licensesPolicy": {
+      "severities": {},
+      "orgLicenseRules": {}
+    },
+    "packageManager": "gomodules",
+    "ignoreSettings": {
+      "adminOnly": false,
+      "reasonRequired": false,
+      "disregardFilesystemIgnores": false,
+      "autoApproveIgnores": false
+    },
+    "summary": "3 vulnerable dependency paths",
+    "filesystemPolicy": false,
+    "filtered": {
+      "ignore": [],
+      "patch": []
+    },
+    "uniqueCount": 2,
+    "projectName": "example.com/app",
+    "displayTargetFile": "service/go.mod",
+    "hasUnknownVersions": false,
+    "path": "/builds/example",
+    "foundProjectCount": 2
+  },
+  {
+    "vulnerabilities": [],
+    "ok": true,
+    "dependencyCount": 3,
+    "org": "test-org",
+    "policy": "",
+    "isPrivate": true,
+    "licensesPolicy": {
+      "severities": {},
+      "orgLicenseRules": {}
+    },
+    "packageManager": "npm",
+    "ignoreSettings": {
+      "adminOnly": false,
+      "reasonRequired": false,
+      "disregardFilesystemIgnores": false,
+      "autoApproveIgnores": false
+    },
+    "summary": "No known vulnerabilities",
+    "filesystemPolicy": false,
+    "filtered": {
+      "ignore": [],
+      "patch": []
+    },
+    "uniqueCount": 0,
+    "projectName": "example-clean",
+    "displayTargetFile": "frontend/package-lock.json",
+    "hasUnknownVersions": false,
+    "path": "/builds/example",
+    "foundProjectCount": 2
+  }
+]
