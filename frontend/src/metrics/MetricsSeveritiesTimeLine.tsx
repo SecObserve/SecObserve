@@ -17,12 +17,7 @@ import { Line } from "react-chartjs-2";
 import { getSettingsMetricsTimespanInDays, saveSettingsMetricsTimespan } from "../access_control/users/functions";
 import { format_date, get_severity_color } from "../commons/functions";
 import { httpClient } from "../commons/ra-data-django-rest-framework";
-import {
-    METRICS_TIMESPAN_7_DAYS,
-    METRICS_TIMESPAN_30_DAYS,
-    METRICS_TIMESPAN_90_DAYS,
-    METRICS_TIMESPAN_365_DAYS,
-} from "../commons/types";
+import { TIME_RANGES } from "../commons/types";
 import {
     OBSERVATION_SEVERITY_CRITICAL,
     OBSERVATION_SEVERITY_HIGH,
@@ -37,13 +32,6 @@ interface MetricsSeveritiesTimelineProps {
     product_id: Identifier | undefined;
     on_dashboard?: boolean;
 }
-
-const TIME_RANGES = [
-    { days: 7, setting: METRICS_TIMESPAN_7_DAYS },
-    { days: 30, setting: METRICS_TIMESPAN_30_DAYS },
-    { days: 90, setting: METRICS_TIMESPAN_90_DAYS },
-    { days: 365, setting: METRICS_TIMESPAN_365_DAYS },
-];
 
 const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
     const [chart_data, setChartData] = useState<{ labels: string[]; datasets: any[] }>({ labels: [], datasets: [] });
@@ -96,10 +84,15 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                 const unknown_observations = [];
                 const days = [];
 
+                // The newest day of the server can differ from the UTC date, because it uses its own time zone
+                const last_day = Object.keys(result.json).pop() ?? new Date().toISOString().split("T")[0];
+
                 let metrics;
                 for (let i = time_range - 1; i >= 0; i--) {
-                    const date_string = new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-                    // The label is made from the UTC date of the lookup, the local date can be another day
+                    const date_string = new Date(Date.parse(last_day) - i * 24 * 60 * 60 * 1000)
+                        .toISOString()
+                        .split("T")[0];
+                    // Parsed as local time, otherwise the label could show the day before
                     days.push(format_date(new Date(date_string + "T00:00:00")));
                     metrics = get_metrics(date_string, result.json);
                     critical_observations.push(metrics.active_critical);

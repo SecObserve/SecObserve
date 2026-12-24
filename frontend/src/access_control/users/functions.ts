@@ -2,12 +2,7 @@ import { useSyncExternalStore } from "react";
 import { ThemeType } from "react-admin";
 
 import { httpClient } from "../../commons/ra-data-django-rest-framework";
-import {
-    METRICS_TIMESPAN_7_DAYS,
-    METRICS_TIMESPAN_30_DAYS,
-    METRICS_TIMESPAN_90_DAYS,
-    METRICS_TIMESPAN_365_DAYS,
-} from "../../commons/types";
+import { METRICS_TIMESPAN_7_DAYS, TIME_RANGES } from "../../commons/types";
 
 export type ThemePreference = "light" | "dark" | "system";
 
@@ -133,18 +128,8 @@ export function getSettingMetricsTimespan(): string {
 }
 
 export function getSettingsMetricsTimespanInDays(): number {
-    switch (getSettingMetricsTimespan()) {
-        case METRICS_TIMESPAN_7_DAYS:
-            return 7;
-        case METRICS_TIMESPAN_30_DAYS:
-            return 30;
-        case METRICS_TIMESPAN_90_DAYS:
-            return 90;
-        case METRICS_TIMESPAN_365_DAYS:
-            return 365;
-        default:
-            return 7; // Default to Week
-    }
+    const setting_metrics_timespan = getSettingMetricsTimespan();
+    return TIME_RANGES.find((range) => range.setting === setting_metrics_timespan)?.days ?? 7;
 }
 
 export async function saveSettingRowsPerPage(setting_rows_per_page: number) {
