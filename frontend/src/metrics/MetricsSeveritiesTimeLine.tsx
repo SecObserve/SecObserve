@@ -1,4 +1,4 @@
-import { Paper } from "@mui/material";
+import { Box, MenuItem, Paper, Select, SelectChangeEvent, Typography } from "@mui/material";
 import {
     CategoryScale,
     Chart as ChartJS,
@@ -14,9 +14,10 @@ import { useEffect, useState } from "react";
 import { Identifier, useNotify } from "react-admin";
 import { Line } from "react-chartjs-2";
 
-import { getSettingsMetricsTimespanInDays } from "../access_control/users/functions";
+import { getSettingsMetricsTimespanInDays, saveSettingsMetricsTimespan } from "../access_control/users/functions";
 import { format_date, get_severity_color } from "../commons/functions";
 import { httpClient } from "../commons/ra-data-django-rest-framework";
+import { TIME_RANGES } from "../commons/types";
 import {
     OBSERVATION_SEVERITY_CRITICAL,
     OBSERVATION_SEVERITY_HIGH,
@@ -33,17 +34,13 @@ interface MetricsSeveritiesTimelineProps {
 }
 
 const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
-    const [datasets, setDatasets] = useState<any[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [chart_data, setChartData] = useState<{ labels: string[]; datasets: any[] }>({ labels: [], datasets: [] });
+    const [selected_range, setSelectedRange] = useState<number>();
+    // Read with every rendering, because the user is loaded after the first one when signed in with OIDC
+    const time_range = selected_range ?? getSettingsMetricsTimespanInDays();
     const notify = useNotify();
 
-    const days = [];
-    for (let i = getSettingsMetricsTimespanInDays() - 1; i >= 0; i--) {
-        days.push(format_date(Date.now() - i * 24 * 60 * 60 * 1000));
-    }
-
-    function get_metrics(date: Date, metrics_data: any) {
-        const date_string = date.toISOString().split("T")[0];
+    function get_metrics(date_string: string, metrics_data: any) {
         const metrics = metrics_data[date_string]; // eslint-disable-line security/detect-object-injection
         if (metrics) {
             return metrics;
@@ -59,22 +56,13 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
         }
     }
 
-    const chart_data = {
-        labels: days,
-        datasets: datasets,
-    };
-
     useEffect(() => {
-        get_data();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-    function get_data() {
-        setLoading(true);
+        let ignore = false;
 
         let url =
             window.__RUNTIME_CONFIG__.API_BASE_URL +
             "/metrics/product_metrics_timeline/?age=Past%20" +
-            getSettingsMetricsTimespanInDays() +
+            time_range +
             "%20days";
         if (props.product_id) {
             url += "&product_id=" + props.product_id;
@@ -84,16 +72,29 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
             method: "GET",
         })
             .then((result) => {
+                if (ignore) {
+                    return;
+                }
+
                 const critical_observations = [];
                 const high_observations = [];
                 const medium_observations = [];
                 const low_observations = [];
                 const none_observations = [];
                 const unknown_observations = [];
+                const days = [];
+
+                // The newest day of the server can differ from the UTC date, because it uses its own time zone
+                const last_day = Object.keys(result.json).pop() ?? new Date().toISOString().split("T")[0];
 
                 let metrics;
-                for (let i = getSettingsMetricsTimespanInDays() - 1; i >= 0; i--) {
-                    metrics = get_metrics(new Date(Date.now() - i * 24 * 60 * 60 * 1000), result.json);
+                for (let i = time_range - 1; i >= 0; i--) {
+                    const date_string = new Date(Date.parse(last_day) - i * 24 * 60 * 60 * 1000)
+                        .toISOString()
+                        .split("T")[0];
+                    // Parsed as local time, otherwise the label could show the day before
+                    days.push(format_date(new Date(date_string + "T00:00:00")));
+                    metrics = get_metrics(date_string, result.json);
                     critical_observations.push(metrics.active_critical);
                     high_observations.push(metrics.active_high);
                     medium_observations.push(metrics.active_medium);
@@ -152,9 +153,13 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                         cubicInterpolationMode: "monotone",
                     },
                 ];
-                setDatasets(data_sets);
+                setChartData({ labels: days, datasets: data_sets });
             })
             .catch((error) => {
+                if (ignore) {
+                    return;
+                }
+                setChartData({ labels: [], datasets: [] });
                 if (error !== undefined) {
                     notify(error.message, {
                         type: "warning",
@@ -165,8 +170,10 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                     });
                 }
             });
-        setLoading(false);
-    }
+        return () => {
+            ignore = true;
+        };
+    }, [props.product_id, time_range]); // eslint-disable-line react-hooks/exhaustive-deps
 
     ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Filler, Legend);
 
@@ -174,16 +181,45 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
         <Paper
             elevation={getElevation(props.on_dashboard)}
             sx={{
-                alignItems: "top",
+                aspectRatio: "1",
                 display: "flex",
-                justifyContent: "flex-center",
+                flexDirection: "column",
                 width: "33%",
             }}
         >
-            {!loading && (
+            <Box
+                sx={{
+                    alignItems: "center",
+                    display: "flex",
+                    gap: 1,
+                    justifyContent: "space-between",
+                    padding: 1,
+                }}
+            >
+                <Typography sx={{ color: getFontColor(), fontSize: "12px", fontWeight: "bold" }}>
+                    Severities of active observations
+                </Typography>
+                <Select
+                    onChange={(event: SelectChangeEvent<string>) => {
+                        const timeRange = TIME_RANGES.find((range) => String(range.days) === event.target.value);
+                        if (!timeRange) return;
+                        setSelectedRange(timeRange.days);
+                        saveSettingsMetricsTimespan(timeRange.setting);
+                    }}
+                    SelectDisplayProps={{ "aria-label": "Time range" }}
+                    size="small"
+                    sx={{ fontSize: "12px", "& .MuiSelect-select": { paddingY: 0.5 } }}
+                    value={String(time_range)}
+                >
+                    {TIME_RANGES.map((range) => (
+                        <MenuItem key={range.days} value={String(range.days)}>
+                            Last {range.days} days
+                        </MenuItem>
+                    ))}
+                </Select>
+            </Box>
+            <Box sx={{ flex: 1, minHeight: 0, position: "relative" }}>
                 <Line
-                    width="50vw"
-                    height="50vw"
                     data={chart_data}
                     options={{
                         scales: {
@@ -209,16 +245,9 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                             },
                         },
                         borderColor: getBackgroundColor(),
+                        maintainAspectRatio: false,
                         responsive: true,
                         plugins: {
-                            title: {
-                                display: true,
-                                text:
-                                    "Severities of active observations (last " +
-                                    getSettingsMetricsTimespanInDays() +
-                                    " days)",
-                                color: getFontColor(),
-                            },
                             legend: {
                                 display: true,
                                 position: "bottom",
@@ -229,7 +258,7 @@ const MetricsSeveritiesTimeline = (props: MetricsSeveritiesTimelineProps) => {
                         },
                     }}
                 />
-            )}
+            </Box>
         </Paper>
     );
 };

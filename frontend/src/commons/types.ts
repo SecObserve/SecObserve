@@ -33,9 +33,9 @@ export const METRICS_TIMESPAN_30_DAYS = "Month";
 export const METRICS_TIMESPAN_90_DAYS = "Quarter";
 export const METRICS_TIMESPAN_365_DAYS = "Year";
 
-export const METRICS_TIMESPAN_CHOICES = [
-    { id: METRICS_TIMESPAN_7_DAYS, name: METRICS_TIMESPAN_7_DAYS },
-    { id: METRICS_TIMESPAN_30_DAYS, name: METRICS_TIMESPAN_30_DAYS },
-    { id: METRICS_TIMESPAN_90_DAYS, name: METRICS_TIMESPAN_90_DAYS },
-    { id: METRICS_TIMESPAN_365_DAYS, name: METRICS_TIMESPAN_365_DAYS },
+export const TIME_RANGES = [
+    { days: 7, setting: METRICS_TIMESPAN_7_DAYS },
+    { days: 30, setting: METRICS_TIMESPAN_30_DAYS },
+    { days: 90, setting: METRICS_TIMESPAN_90_DAYS },
+    { days: 365, setting: METRICS_TIMESPAN_365_DAYS },
 ];
