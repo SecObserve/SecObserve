@@ -1,7 +1,7 @@
-import { Box, Typography } from "@mui/material";
+import { Tooltip, Typography } from "@mui/material";
 import { useFieldValue } from "react-admin";
 
-import { format_date, format_time, relativeDays } from "../functions";
+import { format_date, format_time, humanReadableDate } from "../functions";
 
 interface TimestampFieldProps {
     source: string;
@@ -18,18 +18,10 @@ export const TimestampField = ({ source }: TimestampFieldProps) => {
     }
 
     return (
-        <Box component="time" dateTime={value}>
-            <Typography component="div" variant="body2">
-                <Box component="span" sx={{ whiteSpace: "nowrap" }}>
-                    {format_date(value)},
-                </Box>{" "}
-                <Box component="span" sx={{ whiteSpace: "nowrap" }}>
-                    {format_time(value)}
-                </Box>
+        <Tooltip describeChild title={`${format_date(value)}, ${format_time(value)}`}>
+            <Typography component="time" dateTime={value} sx={{ whiteSpace: "nowrap" }} variant="body2">
+                {humanReadableDate(value)}
             </Typography>
-            <Typography color="text.secondary" component="div" sx={{ whiteSpace: "nowrap" }} variant="caption">
-                {relativeDays(value)}
-            </Typography>
-        </Box>
+        </Tooltip>
     );
 };
