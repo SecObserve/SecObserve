@@ -62,7 +62,7 @@ These scanners have been tested with SecObserve:
 
 ^1)^ This is the exception to the rule. Even though SARIF is more suited for static code analysis, it works for Dependency Check.
 
-^2)^ Export the results as JSON; JSON Lines (`.jsonl`) is not supported. Since v2.0 this is done with `--output <file>.json` (`-o`), e.g. `betterleaks git . --redact -o betterleaks.json`, before v2.0 with `--report-format json --report-path <file>.json`.
+^2)^ Export the results as JSON; JSON Lines (`.jsonl`) is not supported. Since v2.0 this is done with `--output <file>.json` (`-o`), e.g. `betterleaks git . --redact -o betterleaks.json`, before v2.0 with `--report-format json --report-path <file>.json`. Reports of incomplete scans (`"state": "incomplete"`, since v2.0) are rejected, because observations missing in the report would be set to `Resolved`.
 
 ^3)^ The CryptoLyzer parser checks the results (TLS versions, cipher suites, elliptic curves and signature algorithms) against BSI (Bundesamt für Sicherheit in der Informationssicherheit) and [TLSRef](https://tlsref.org/) recommendations.
 

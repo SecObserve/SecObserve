@@ -167,3 +167,11 @@ class TestBetterleaksParser(ParserTestCase):
 
         self.assertFalse(parser.check_format({"findings": []}))
         self.assertFalse(parser.check_format({"findings": [], "scan": {}}))
+
+    def test_betterleaks_2_incomplete_scan(self):
+        data = {"findings": [], "scan": {"state": "incomplete", "betterleaks_version": "2.0.3"}}
+
+        with self.assertRaises(ValidationError) as e:
+            BetterleaksParser().get_observations(data, Product(name="product"), None)
+
+        self.assertIn("Betterleaks scan is incomplete", str(e.exception))

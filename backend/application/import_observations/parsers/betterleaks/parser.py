@@ -1,6 +1,8 @@
 from json import dumps
 from typing import Any, Optional
 
+from rest_framework.exceptions import ValidationError
+
 from application.core.models import Branch, Observation, Product
 from application.core.types import Severity
 from application.import_observations.parsers.base_parser import (
@@ -43,6 +45,10 @@ class BetterleaksParser(BaseParser, BaseFileParser):
     def get_observations(  # pylint: disable=too-many-locals
         self, data: dict | list, product: Product, branch: Optional[Branch]
     ) -> tuple[list[Observation], str]:
+        # Observations missing in an incomplete scan would be set to resolved
+        if isinstance(data, dict) and data.get("scan", {}).get("state") == "incomplete":
+            raise ValidationError("Betterleaks scan is incomplete, the report cannot be imported")
+
         observations = []
 
         for finding in data["findings"] if isinstance(data, dict) else data:
