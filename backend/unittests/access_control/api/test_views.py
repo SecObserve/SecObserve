@@ -871,7 +871,7 @@ class TestMySettings(BaseTestCase):
         authentication_mock.return_value = self.user_internal, None
 
         hidden_columns = (
-            "scanner_name,last_observation_log,last_assessment,has_potential_duplicates,update_impact_score"
+            "scanner_name,created,last_observation_log,last_assessment,has_potential_duplicates,update_impact_score"
         )
         api_client = APIClient()
         response = api_client.patch(

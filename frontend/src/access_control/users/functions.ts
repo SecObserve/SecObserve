@@ -156,7 +156,8 @@ export function getSettingRowsPerPage(): number {
 // The names must match ObservationColumn.OPTIONAL_COLUMNS in the backend
 export const OBSERVATION_OPTIONAL_COLUMNS = [
     { name: "scanner_name", label: "Scanner" },
-    { name: "last_observation_log", label: "Age" },
+    { name: "created", label: "Created" },
+    { name: "last_observation_log", label: "Last change" },
     { name: "last_assessment", label: "Assessed" },
     { name: "has_potential_duplicates", label: "Duplicates" },
     { name: "update_impact_score", label: "Update impact score" },

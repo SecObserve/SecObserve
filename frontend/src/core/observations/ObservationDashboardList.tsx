@@ -2,7 +2,6 @@ import { Paper, Typography } from "@mui/material";
 import {
     ChipField,
     Datagrid,
-    FunctionField,
     ListContextProvider,
     ResourceContextProvider,
     TextField,
@@ -13,9 +12,9 @@ import {
 import { getSettingListSize } from "../../access_control/users/functions";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import { SeverityField } from "../../commons/custom_fields/SeverityField";
-import { has_attribute, humanReadableDate } from "../../commons/functions";
+import { TimestampField } from "../../commons/custom_fields/TimestampField";
+import { has_attribute } from "../../commons/functions";
 import { OBSERVATION_STATUS_ACTIVE } from "../types";
-import { Observation } from "../types";
 import ObservationExpand from "./ObservationExpand";
 import { IDENTIFIER_OBSERVATION_DASHBOARD_LIST, setListIdentifier } from "./functions";
 
@@ -76,13 +75,8 @@ const ObservationDashboardList = () => {
                                         <ChipField source="current_priority" label="Priority" />
                                     )}
                                     <TextField source="scanner_name" label="Scanner" />
-                                    <FunctionField<Observation>
-                                        label="Age"
-                                        sortBy="last_observation_log"
-                                        render={(record) =>
-                                            record ? humanReadableDate(record.last_observation_log) : ""
-                                        }
-                                    />
+                                    <TimestampField source="created" label="Created" sortBy="id" />
+                                    <TimestampField source="last_observation_log" label="Last change" />
                                 </Datagrid>
                             )}
                         />

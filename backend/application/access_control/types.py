@@ -46,6 +46,7 @@ class MetricsTimespan:
 
 class ObservationColumn:
     SCANNER_NAME = "scanner_name"
+    CREATED = "created"
     LAST_OBSERVATION_LOG = "last_observation_log"
     LAST_ASSESSMENT = "last_assessment"
     HAS_POTENTIAL_DUPLICATES = "has_potential_duplicates"
@@ -53,6 +54,7 @@ class ObservationColumn:
 
     OPTIONAL_COLUMNS = [
         SCANNER_NAME,
+        CREATED,
         LAST_OBSERVATION_LOG,
         LAST_ASSESSMENT,
         HAS_POTENTIAL_DUPLICATES,

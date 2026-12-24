@@ -2,7 +2,6 @@ import { Fragment } from "react";
 import {
     ChipField,
     Datagrid,
-    FunctionField,
     ListContextProvider,
     ResourceContextProvider,
     TextField,
@@ -14,8 +13,9 @@ import { PERMISSION_OBSERVATION_ASSESSMENT } from "../../access_control/types";
 import { getSettingListSize, getSettingRowsPerPage } from "../../access_control/users/functions";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import { SeverityField } from "../../commons/custom_fields/SeverityField";
-import { has_attribute, humanReadableDate } from "../../commons/functions";
-import { OBSERVATION_STATUS_ACTIVE, Observation } from "../types";
+import { TimestampField } from "../../commons/custom_fields/TimestampField";
+import { has_attribute } from "../../commons/functions";
+import { OBSERVATION_STATUS_ACTIVE } from "../types";
 import ObservationBulkDuplicatesButton from "./ObservationBulkDuplicatesButton";
 
 const ShowObservations = (id: any, resource: any, record: any) => {
@@ -127,14 +127,9 @@ const PotentialDuplicatesList = ({ observation }: PotentialDuplicatesListProps) 
                                 />
                             )}
                             <TextField source="potential_duplicate_observation.scanner_name" label="Scanner" />
-                            <FunctionField<Observation>
-                                label="Age"
-                                sortBy="potential_duplicate_observation.last_observation_log"
-                                render={(record) =>
-                                    record
-                                        ? humanReadableDate(record.potential_duplicate_observation.last_observation_log)
-                                        : ""
-                                }
+                            <TimestampField
+                                source="potential_duplicate_observation.last_observation_log"
+                                label="Last change"
                             />
                         </Datagrid>
                     )}
