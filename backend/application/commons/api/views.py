@@ -83,6 +83,8 @@ class StatusSettingsView(APIView):
                 features.append("feature_crypto_assets")
             if is_full_text_search_available():
                 features.append("feature_full_text_search")
+            if django_settings.UPLOADED_FILES_S3_BUCKET:
+                features.append("feature_uploaded_file_archive")
 
             env = environ.Env()
             if env("EMAIL_HOST", default="") or env("EMAIL_PORT", default=""):

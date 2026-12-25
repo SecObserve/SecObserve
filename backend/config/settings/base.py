@@ -536,6 +536,16 @@ WEBHOOK_ALLOWED_NETWORKS = [
     if network.strip()
 ]
 
+# Archive of the uploaded files on S3, switched off without a bucket
+UPLOADED_FILES_S3_BUCKET = env.str("UPLOADED_FILES_S3_BUCKET", "")
+UPLOADED_FILES_S3_ENDPOINT_URL = env.str("UPLOADED_FILES_S3_ENDPOINT_URL", "")
+UPLOADED_FILES_S3_REGION = env.str("UPLOADED_FILES_S3_REGION", "us-east-1")
+UPLOADED_FILES_S3_ADDRESSING_STYLE = env.str("UPLOADED_FILES_S3_ADDRESSING_STYLE", "auto")
+if UPLOADED_FILES_S3_ADDRESSING_STYLE not in ["auto", "path", "virtual"]:
+    raise ValueError("UPLOADED_FILES_S3_ADDRESSING_STYLE must be auto, path or virtual")
+# Directory for files that could not be stored, shared by api and background; empty keeps no local copy
+UPLOADED_FILES_LOCAL_DIR = env.str("UPLOADED_FILES_LOCAL_DIR", "")
+
 HUEY_STATS = {
     "database": huey_stats_database,
     # The statistics keep the newest max_events rows per queue, and every task writes one row per

@@ -21,6 +21,7 @@ from application.background_tasks.periodic_tasks.import_observations_tasks impor
     task_osv_delta_scan,
     task_osv_scan_product,
     task_osv_scan_summary,
+    task_retry_uploaded_files,
 )
 from application.background_tasks.types import Status
 from application.commons.models import Settings
@@ -1132,3 +1133,16 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         self.mock_handle_task_exception.assert_called_once()
         self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
         self.assertEqual(self.t1, self._state()[0])
+
+
+class TestTaskRetryUploadedFiles(BaseTestCase):
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.handle_task_exception")
+    @patch("application.background_tasks.periodic_tasks.import_observations_tasks.retry_uploaded_files")
+    def test_task_retry_uploaded_files_reports_and_reraises(self, mock_retry, mock_handle_task_exception):
+        error = RuntimeError("boom")
+        mock_retry.side_effect = error
+
+        with self.assertRaises(RuntimeError):
+            task_retry_uploaded_files.call_local()
+
+        mock_handle_task_exception.assert_called_once_with(error)

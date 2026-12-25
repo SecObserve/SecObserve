@@ -9,7 +9,7 @@ from django.db import InterfaceError, OperationalError
 from django.utils import timezone
 from huey import chord, crontab
 from huey.api import Task
-from huey.contrib.djhuey import HUEY, db_periodic_task, db_task
+from huey.contrib.djhuey import HUEY, db_periodic_task, db_task, lock_task
 
 from application.background_tasks.models import Periodic_Task
 from application.background_tasks.services.crontab import crontab_in_time_zone
@@ -37,6 +37,9 @@ from application.import_observations.services.osv_delta_scan import (
     get_changed_product_ids,
     get_component_index,
     read_changed_records,
+)
+from application.import_observations.services.uploaded_file import (
+    retry_uploaded_files,
 )
 from application.notifications.services.send_notifications_exception import (
     send_task_exception_notification,
@@ -518,3 +521,14 @@ def _import_vulnerablecode(message: str) -> tuple[str, int]:
         message += f"\nVulnerableCode scanning failed for {vulnerablecode_imports_failed} products."
 
     return message, vulnerablecode_imports_failed
+
+
+# Not a so_periodic_task, that would write a Periodic_Task entry every five minutes
+@db_periodic_task(crontab(minute="*/5"))
+@lock_task("retry_uploaded_files")
+def task_retry_uploaded_files() -> None:
+    try:
+        retry_uploaded_files()
+    except Exception as e:
+        handle_task_exception(e)
+        raise

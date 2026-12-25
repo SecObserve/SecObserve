@@ -77,6 +77,26 @@ class TestViews(BaseTestCase):
         self.assertEqual(HTTP_200_OK, response.status_code)
         self.assertNotIn("feature_full_text_search", response.data["features"])
 
+    @override_settings(UPLOADED_FILES_S3_BUCKET="bucket")
+    @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
+    def test_status_settings_uploaded_file_archive(self, mock_authentication):
+        mock_authentication.return_value = self.user_internal, None
+
+        response = APIClient().get("/api/status/settings/")
+
+        self.assertEqual(HTTP_200_OK, response.status_code)
+        self.assertIn("feature_uploaded_file_archive", response.data["features"])
+
+    @override_settings(UPLOADED_FILES_S3_BUCKET="")
+    @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
+    def test_status_settings_uploaded_file_archive_disabled(self, mock_authentication):
+        mock_authentication.return_value = self.user_internal, None
+
+        response = APIClient().get("/api/status/settings/")
+
+        self.assertEqual(HTTP_200_OK, response.status_code)
+        self.assertNotIn("feature_uploaded_file_archive", response.data["features"])
+
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     def test_status_settings_full_text_search_not_postgresql(self, mock_authentication):
         mock_authentication.return_value = self.user_internal, None
