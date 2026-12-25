@@ -56,7 +56,22 @@ It has been tested with SeaweedFS 4.59 and Garage 2.1.0.
 
 Every entry keeps the name of its bucket. After another bucket has been configured, the files in the previous one can still be downloaded and are deleted after their retention, as long as the credentials have access to it. Before changing to another storage service, copy the bucket with the same name and the same keys.
 
-Requirements for the bucket:
+### Structure of the bucket
+
+The files can be found in the bucket without SecObserve, sorted by Product and day (UTC):
+
+```text
+<product id>-<product name>/<year>/<month>/<day>/<time>-<scanner>-<random part>-<file name>
+
+12-web-shop/2026/12/25/110344-Trivy-0.68-63f35c7e-report.json
+```
+
+* Characters other than ASCII letters, digits, `.`, `_` and `-` are replaced or removed, long names are cut.
+* After a Product has been renamed, new files are stored in a directory with the new name. Both directories start with the same id.
+* The metadata of every object contains `filename`, `product`, `branch`, `service`, `scanner` and `sha256`. The values are percent-encoded and cut after 300 characters. The user is only stored in the database.
+* Everyone who can list the bucket sees the names of the Products and files.
+
+### Requirements for the bucket
 
 * The credentials need the permissions `s3:PutObject`, `s3:GetObject` and `s3:DeleteObject`. With AWS also `s3:ListBucket`, otherwise the download of a file that is missing in the bucket fails with an internal error instead of `404`.
 * Encryption has to be enabled on the bucket before the archive is switched on. SecObserve does not send an encryption header and does not check the bucket. AWS encrypts new objects by default.

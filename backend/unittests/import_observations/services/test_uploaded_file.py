@@ -2,7 +2,8 @@ import errno
 import hashlib
 import os
 import stat
-from datetime import timedelta
+from datetime import datetime, timedelta
+from datetime import timezone as dt_timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import ANY, MagicMock, patch
@@ -117,16 +118,14 @@ class UploadedFileTestCase(BaseTestCase):
             storage_state=storage_state,
         )
         if content is not None:
-            path = self._path(uploaded_file)
-            path.parent.mkdir(exist_ok=True)
-            path.write_bytes(content)
+            self._path(uploaded_file).write_bytes(content)
         return uploaded_file
 
     def _path(self, uploaded_file: Uploaded_File) -> Path:
-        return self.local_dir / uploaded_file.object_key
+        return self.local_dir / uploaded_file.object_key.replace("/", "_")
 
     def _tmp_path(self, uploaded_file: Uploaded_File) -> Path:
-        return self.local_dir / f"{uploaded_file.object_key}.tmp"
+        return self.local_dir / f"{self._path(uploaded_file).name}.tmp"
 
     def _assert_state(self, storage_state: str, *uploaded_files: Uploaded_File) -> None:
         for uploaded_file in uploaded_files:
@@ -150,10 +149,11 @@ class TestArchiveUploadedFile(UploadedFileTestCase):
         self.assertEqual("report.json", uploaded_file.filename)
         self.assertEqual("Trivy / 1.0", uploaded_file.scanner)
         self.assertEqual("bucket", uploaded_file.bucket)
-        self.assertRegex(uploaded_file.object_key, r"^4711/[0-9a-f]{32}$")
         self.mock_get_client.assert_called_once_with(False)
         # No encryption header, the bucket encrypts
-        self.put_object.assert_called_once_with(Bucket="bucket", Key=uploaded_file.object_key, Body=self.file.file)
+        self.put_object.assert_called_once_with(
+            Bucket="bucket", Key=uploaded_file.object_key, Body=self.file.file, Metadata=ANY
+        )
 
     def test_whole_file_is_transferred(self) -> None:
         bodies = []
@@ -196,17 +196,82 @@ class TestArchiveUploadedFile(UploadedFileTestCase):
         self.assertNotEqual(self._archive().object_key, self._archive().object_key)
         self.assertEqual(2, Uploaded_File.objects.count())
 
-    def test_names_are_not_in_the_key(self) -> None:
-        archive_uploaded_file(
-            self.product, Branch(name="a/b"), Service(name="c/d"), self.file, "../../x.json", "s" * 300
+    @patch(f"{SERVICE}.timezone.now", return_value=datetime(2026, 12, 5, 1, 3, 44, tzinfo=dt_timezone.utc))
+    def test_key(self, _: MagicMock) -> None:
+        uploaded_file = self._archive()
+
+        self.assertRegex(
+            uploaded_file.object_key, r"^4711-product/2026/12/05/010344-Trivy-1\.0-[0-9a-f]{8}-report\.json$"
         )
+        self.assertEqual(datetime(2026, 12, 5, 1, 3, 44, tzinfo=dt_timezone.utc), uploaded_file.created)
+
+    def test_key_of_unsafe_names(self) -> None:
+        for product_name, filename, key in (
+            ("Thẻ / tín dụng", "../../x y.json", r"4711-The-tin-dung/DATE-Trivy-ID-x-y\.json"),
+            ("支付", "报告", r"4711/DATE-Trivy-ID"),
+            ("..", "..", r"4711/DATE-Trivy-ID"),
+            ("a\nb?c#d%2F", "\\\\host\\r.json", r"4711-a-b-c-d-2F/DATE-Trivy-ID-host-r\.json"),
+        ):
+            with self.subTest(product_name=product_name, filename=filename):
+                archive_uploaded_file(Product(id=4711, name=product_name), None, None, self.file, filename, "Trivy")
+
+                uploaded_file = Uploaded_File.objects.latest("pk")
+                key = key.replace("DATE", r"\d{4}/\d\d/\d\d/\d{6}").replace("ID", "[0-9a-f]{8}")
+                self.assertRegex(uploaded_file.object_key, f"^{key}$")
+                self.assertEqual(product_name, uploaded_file.product_name)
+                self.assertEqual(filename, uploaded_file.filename)
+
+    def test_long_names(self) -> None:
+        self._use_local_dir()
+        self.put_object.side_effect = OUTAGE
+        with self.captureOnCommitCallbacks(execute=True):
+            archive_uploaded_file(
+                Product(id=2**63 - 1, name="ộ" * 255),
+                Branch(name="ộ" * 255),
+                Service(name="ộ" * 255),
+                self.file,
+                "ộ" * 250 + ".json",
+                "s" * 300,
+            )
 
         uploaded_file = Uploaded_File.objects.get()
-        self.assertRegex(uploaded_file.object_key, r"^4711/[0-9a-f]{32}$")
-        self.assertEqual("a/b", uploaded_file.branch_name)
-        self.assertEqual("c/d", uploaded_file.service_name)
-        self.assertEqual("../../x.json", uploaded_file.filename)
         self.assertEqual("s" * 255, uploaded_file.scanner)
+        self.assertTrue(uploaded_file.object_key.endswith("o.json"))
+        # Written, so its name is not too long for the file system
+        self.assertEqual(Storage_State.STORAGE_STATE_LOCAL, uploaded_file.storage_state)
+        # S3 allows 2 KB of metadata
+        metadata = self.put_object.call_args.kwargs["Metadata"]
+        self.assertLessEqual(sum(len(key) + len(value) for key, value in metadata.items()), 2048)
+        self.assertEqual(SHA256, metadata["sha256"])
+
+    def test_metadata(self) -> None:
+        with self.captureOnCommitCallbacks(execute=True):
+            archive_uploaded_file(
+                self.product, Branch(name="feature/ü  x"), Service(name="api"), self.file, "bá cáo.json", "Trivy / 1.0"
+            )
+
+        # Percent-encoded: headers are ASCII, and spaces in a row can break the signature
+        self.assertEqual(
+            {
+                "filename": "b%C3%A1%20c%C3%A1o.json",
+                "product": "product",
+                "branch": "feature/%C3%BC%20%20x",
+                "service": "api",
+                "scanner": "Trivy%20/%201.0",
+                "sha256": SHA256,
+            },
+            self.put_object.call_args.kwargs["Metadata"],
+        )
+
+    @patch(f"{SERVICE}.get_current_user", return_value=None)
+    def test_metadata_without_empty_values_and_user(self, mock_get_current_user: MagicMock) -> None:
+        mock_get_current_user.return_value = User.objects.create(username="uploader", full_name="Up Loader")
+
+        self._archive()
+
+        self.assertEqual(
+            {"filename", "product", "scanner", "sha256"}, set(self.put_object.call_args.kwargs["Metadata"])
+        )
 
     @patch(f"{SERVICE}.get_current_user")
     def test_user(self, mock_get_current_user: MagicMock) -> None:
@@ -227,15 +292,14 @@ class TestLocalCopy(UploadedFileTestCase):
         self.put_object.side_effect = OUTAGE
 
     def test_failed_transfer_keeps_local_copy(self) -> None:
-        # The second file finds the directory of the product
-        for uploaded_file in (self._archive(), self._archive()):
-            self.assertEqual(Storage_State.STORAGE_STATE_LOCAL, uploaded_file.storage_state)
-            self.assertEqual(str(OUTAGE), uploaded_file.storage_error)
-            path = self._path(uploaded_file)
-            self.assertEqual(CONTENT, path.read_bytes())
-            self.assertEqual(0o600, stat.S_IMODE(path.stat().st_mode))
-            self.assertEqual(0o700, stat.S_IMODE(path.parent.stat().st_mode))
-            self.assertFalse(self._tmp_path(uploaded_file).exists())
+        uploaded_file = self._archive()
+
+        self.assertEqual(Storage_State.STORAGE_STATE_LOCAL, uploaded_file.storage_state)
+        self.assertEqual(str(OUTAGE), uploaded_file.storage_error)
+        path = self._path(uploaded_file)
+        self.assertEqual(CONTENT, path.read_bytes())
+        self.assertEqual(0o600, stat.S_IMODE(path.stat().st_mode))
+        self.assertEqual([path.name], os.listdir(self.local_dir))
         self.mock_get_client.assert_called_with(True)
 
     def test_successful_transfer_writes_no_local_copy(self) -> None:
@@ -260,7 +324,7 @@ class TestLocalCopy(UploadedFileTestCase):
 
         self.assertEqual(Storage_State.STORAGE_STATE_FAILED, uploaded_file.storage_state)
         self.assertIn("No space left on device", uploaded_file.storage_error)
-        self.assertEqual([], os.listdir(self.local_dir / "4711"))
+        self.assertEqual([], os.listdir(self.local_dir))
 
     @override_settings(UPLOADED_FILES_LOCAL_DIR="")
     def test_without_directory_failed_is_final(self) -> None:
@@ -290,7 +354,12 @@ class TestRetryUploadedFiles(UploadedFileTestCase):
         retry_uploaded_files()
 
         self.assertEqual([CONTENT], bodies)
-        self.put_object.assert_called_once_with(Bucket="bucket", Key=uploaded_file.object_key, Body=ANY)
+        self.put_object.assert_called_once_with(
+            Bucket="bucket",
+            Key=uploaded_file.object_key,
+            Body=ANY,
+            Metadata={"filename": "report.json", "product": "product", "sha256": SHA256},
+        )
         self.mock_get_client.assert_called_once_with(False)
         self._assert_state(Storage_State.STORAGE_STATE_STORED, uploaded_file)
         self.assertEqual("", uploaded_file.storage_error)
@@ -514,7 +583,7 @@ class TestHousekeeping(UploadedFileTestCase):
 
         self.assertEqual(1, delete_old_uploaded_files())
 
-        self.assertEqual([], os.listdir(self.local_dir / "4711"))
+        self.assertEqual([], os.listdir(self.local_dir))
         self.assertFalse(Uploaded_File.objects.exists())
 
     def test_local_copy_delete_error_keeps_record(self) -> None:

@@ -1,11 +1,13 @@
 import hashlib
 import logging
 import os
-from contextlib import suppress
-from datetime import timedelta
+import re
+import unicodedata
+from datetime import datetime, timedelta
 from functools import lru_cache, partial
 from pathlib import Path
 from typing import IO, Any, Optional
+from urllib.parse import quote
 from uuid import uuid4
 
 import boto3
@@ -63,7 +65,9 @@ def archive_uploaded_file(  # pylint: disable=too-many-positional-arguments
     for chunk in file.chunks():
         sha256.update(chunk)
     user = get_current_user()
+    now = timezone.now()
     uploaded_file = Uploaded_File.objects.create(
+        created=now,
         user=user,
         user_full_name=user.full_name if user else "",
         product_id=product.pk,
@@ -74,17 +78,45 @@ def archive_uploaded_file(  # pylint: disable=too-many-positional-arguments
         scanner=scanner[:255],
         size=file.size,
         sha256=sha256.hexdigest(),
-        # Nothing from the user in the key: no collisions, no path tricks
-        object_key=f"{product.pk}/{uuid4().hex}",
+        object_key=_get_object_key(product, now, scanner, filename),
     )
     # After the commit: a rollback leaves neither record nor object, the product is not locked anymore
     # and the file is still open, it is closed with the response
     transaction.on_commit(partial(_transfer, uploaded_file, file), robust=True)
 
 
-def _put_object(object_key: str, body: Any, quick: bool) -> None:
+def _get_object_key(product: Product, created: datetime, scanner: str, filename: str) -> str:
+    # Readable in the bucket without the database. The random part avoids collisions, the lengths keep the key below
+    # 251 characters: the limit of a file name for the local copy with its suffix. The end of a file name is the
+    # extension. The id comes first, because the name of a product can change.
+    directory = (str(product.pk), _get_key_part(product.name)[:60])
+    name = (f"{created:%H%M%S}", _get_key_part(scanner)[:30], uuid4().hex[:8], _get_key_part(filename)[-100:])
+    return f"{'-'.join(filter(None, directory))}/{created:%Y/%m/%d}/{'-'.join(filter(None, name))}"
+
+
+def _get_key_part(name: str) -> str:
+    # No separators and no dots at the start, so a name cannot change the path
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", ascii_name).strip("-.")
+
+
+def _put_object(uploaded_file: Uploaded_File, body: Any, quick: bool) -> None:
+    metadata = {
+        "filename": uploaded_file.filename,
+        "product": uploaded_file.product_name,
+        "branch": uploaded_file.branch_name,
+        "service": uploaded_file.service_name,
+        "scanner": uploaded_file.scanner,
+        "sha256": uploaded_file.sha256,
+    }
     # No encryption header: the bucket encrypts, and a service that does not know the header fails every transfer
-    _get_client(quick).put_object(Bucket=django_settings.UPLOADED_FILES_S3_BUCKET, Key=object_key, Body=body)
+    _get_client(quick).put_object(
+        Bucket=django_settings.UPLOADED_FILES_S3_BUCKET,
+        Key=uploaded_file.object_key,
+        Body=body,
+        # Percent-encoded, headers are ASCII; cut because S3 rejects more than 2 KB, the record has the full values
+        Metadata={key: quote(value)[:300] for key, value in metadata.items() if value},
+    )
 
 
 def _transfer(uploaded_file: Uploaded_File, file: File) -> None:
@@ -92,7 +124,7 @@ def _transfer(uploaded_file: Uploaded_File, file: File) -> None:
     try:
         file.seek(0)
         # With a local copy as fallback the response waits for one short attempt only
-        _put_object(uploaded_file.object_key, file.file, quick=bool(local_dir))
+        _put_object(uploaded_file, file.file, quick=bool(local_dir))
         uploaded_file.storage_state = Storage_State.STORAGE_STATE_STORED
         uploaded_file.bucket = django_settings.UPLOADED_FILES_S3_BUCKET
     except Exception as e:
@@ -111,14 +143,12 @@ def _transfer(uploaded_file: Uploaded_File, file: File) -> None:
 
 
 def _local_path(object_key: str) -> str:
-    return os.path.join(django_settings.UPLOADED_FILES_LOCAL_DIR, object_key)
+    # Without subdirectories, nobody would delete the empty ones
+    return os.path.join(django_settings.UPLOADED_FILES_LOCAL_DIR, object_key.replace("/", "_"))
 
 
 def _write_local_copy(object_key: str, file: File) -> None:
     path = _local_path(object_key)
-    # Not recursive: a missing directory of the configuration is an error, e.g. a volume that is not mounted
-    with suppress(FileExistsError):
-        os.mkdir(os.path.dirname(path), 0o700)
     temporary_path = path + ".tmp"
     try:
         # Only for the application user, reports can contain secrets
@@ -180,7 +210,7 @@ def retry_uploaded_files() -> None:
             continue
         try:
             with local_file:
-                _put_object(uploaded_file.object_key, local_file, quick=False)
+                _put_object(uploaded_file, local_file, quick=False)
         except Exception as e:
             # Every error here counts for the storage, its timeouts are OSErrors like the errors of a file
             failed_in_a_row += 1
