@@ -48,6 +48,7 @@ import {
     feature_email_invitations,
     feature_license_management,
     feature_scancodeio_integration,
+    feature_uploaded_file_archive,
 } from "../../commons/functions";
 import TabsWithSubMenu from "../../commons/layout/TabsWithSubMenu";
 import { useStyles } from "../../commons/layout/themes";
@@ -57,6 +58,7 @@ import CryptoAssetEmbeddedList from "../../crypto_assets/CryptoAssetEmbeddedList
 import ApiConfigurationCreate from "../../import_observations/api_configurations/ApiConfigurationCreate";
 import ApiConfigurationEmbeddedList from "../../import_observations/api_configurations/ApiConfigurationEmbeddedList";
 import ImportMenu from "../../import_observations/import/ImportMenu";
+import UploadedFileEmbeddedList from "../../import_observations/uploaded_files/UploadedFileEmbeddedList";
 import VulnerabilityCheckEmbeddedList from "../../import_observations/vulnerability_checks/VulnerabilityCheckEmbeddedList";
 import license_components from "../../licenses/license_components";
 import DependencyTreeButton from "../../licenses/license_components/DependencyTreeButton";
@@ -239,6 +241,14 @@ const ProductShow = () => {
                                 )}
                                 <Tab label="Vulnerability Checks" path="vulnerability_checks" icon={<FactCheckIcon />}>
                                     <VulnerabilityCheckEmbeddedList product={product} long_list={true} />
+                                    {feature_uploaded_file_archive() &&
+                                        product?.permissions?.includes(PERMISSION_PRODUCT_AUDIT_TRAIL_VIEW) && (
+                                            <Fragment>
+                                                <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
+                                                <Typography variant="h6">Uploaded files</Typography>
+                                                <UploadedFileEmbeddedList product={product} />
+                                            </Fragment>
+                                        )}
                                 </Tab>
                                 <Tab
                                     label={
