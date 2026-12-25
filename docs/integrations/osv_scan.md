@@ -117,10 +117,10 @@ Some cases are left to the nightly scan, which covers all products anyway:
 * Changes older than a day.
 * A record that cannot be read, e.g. because it has been removed or isn't valid.
 
-A run starts no further scans after 45 minutes, the remaining products are scanned by the next runs or the nightly scan.
+A run starts no further scans after 45 minutes. The next run starts with the products that were not reached, and the nightly scan covers them anyway. A run occupies one worker of the background tasks while it lasts, so at least 2 workers are recommended for delta scanning, see `HUEY_WORKERS` in the [Configuration](../getting_started/configuration.md#backend).
 
 After a transient error, e.g. when OSV or the database is temporarily not available, the run is skipped. The next run reads the same changes again, or, if the error happened while scanning, scans the products that were not scanned yet. When these errors have lasted for 6 hours, one exception notification is sent for the whole outage, because a blocked access to `storage.googleapis.com` or `api.osv.dev` would stop delta scanning altogether.
 
-A product that fails with a transient error while others are scanned is scanned again by the next run, after the products with new changes. If it fails again, it is left to the nightly scan, which reports errors that persist.
+A product that fails with a transient error is scanned again by the next run, after all other products. If it fails again, it is left to the nightly scan, which reports errors that persist.
 
 The check for the nightly scanning runs before every product, so the nightly scan of the product being scanned at that moment can still run at the same time.
