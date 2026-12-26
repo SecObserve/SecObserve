@@ -71,7 +71,7 @@ jira = "3.10.5"  # https://github.com/pycontribs/jira
 
 # Object storage
 # ------------------------------------------------------------------------------
-boto3 = "1.45.5"  # https://github.com/boto/boto3
+boto3 = "1.45.6"  # https://github.com/boto/boto3
 
 # Others
 # ------------------------------------------------------------------------------
