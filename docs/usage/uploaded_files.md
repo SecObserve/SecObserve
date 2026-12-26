@@ -48,9 +48,9 @@ The setting **Uploaded files retention (months)** defines after how many months 
 !!! warning
     Reports of secret scanners contain the found secrets in plaintext. SecObserve redacts them in its database, but the archive keeps the original file. Everyone who can read the bucket or the volume with the local copies can read these secrets.
 
-The storage is configured with [environment variables](../getting_started/configuration.md#backend), the archive is active as soon as `UPLOADED_FILES_S3_BUCKET` is set. All variables have to be set for the `api` and the `background` containers.
+The storage is configured with [environment variables](../getting_started/configuration.md#backend), the archive is active as soon as `S3_BUCKET` is set. All variables have to be set for the `api` and the `background` containers.
 
-Any storage service can be used that supports the S3 API with signature version 4. Services other than AWS need `UPLOADED_FILES_S3_ENDPOINT_URL`, the region name of the service in `UPLOADED_FILES_S3_REGION` and in most cases `path` as `UPLOADED_FILES_S3_ADDRESSING_STYLE`. If the service uses a certificate of an internal CA, set `AWS_CA_BUNDLE` to the path of a file with the CA certificates.
+Any storage service can be used that supports the S3 API with signature version 4. Services other than AWS need `S3_ENDPOINT_URL`, the region name of the service in `S3_REGION` and in most cases `path` as `S3_ADDRESSING_STYLE`. If the service uses a certificate of an internal CA, set `AWS_CA_BUNDLE` to the path of a file with the CA certificates.
 
 It has been tested with SeaweedFS 4.59 and Garage 2.1.0.
 

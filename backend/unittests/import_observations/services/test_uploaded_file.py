@@ -39,9 +39,9 @@ def _client_error(code: str) -> ClientError:
 
 
 @override_settings(
-    UPLOADED_FILES_S3_ENDPOINT_URL="http://s3:9000",
-    UPLOADED_FILES_S3_REGION="region-1",
-    UPLOADED_FILES_S3_ADDRESSING_STYLE="path",
+    S3_ENDPOINT_URL="http://s3:9000",
+    S3_REGION="region-1",
+    S3_ADDRESSING_STYLE="path",
 )
 @patch(f"{SERVICE}.boto3.session.Session")
 class TestClient(BaseTestCase):
@@ -68,7 +68,7 @@ class TestClient(BaseTestCase):
         self.assertEqual(10, config.read_timeout)
         self.assertEqual({"total_max_attempts": 1, "mode": "standard"}, config.retries)
 
-    @override_settings(UPLOADED_FILES_S3_ENDPOINT_URL="")
+    @override_settings(S3_ENDPOINT_URL="")
     def test_client_default_endpoint(self, mock_session: MagicMock) -> None:
         _get_client.__wrapped__(False)
 
@@ -77,7 +77,7 @@ class TestClient(BaseTestCase):
         )
 
 
-@override_settings(UPLOADED_FILES_S3_BUCKET="bucket", UPLOADED_FILES_LOCAL_DIR="")
+@override_settings(S3_BUCKET="bucket", UPLOADED_FILES_LOCAL_DIR="")
 class UploadedFileTestCase(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
@@ -183,7 +183,7 @@ class TestArchiveUploadedFile(UploadedFileTestCase):
         self.assertFalse(Uploaded_File.objects.exists())
         self.put_object.assert_not_called()
 
-    @override_settings(UPLOADED_FILES_S3_BUCKET="")
+    @override_settings(S3_BUCKET="")
     def test_disabled_without_bucket(self) -> None:
         with self.captureOnCommitCallbacks(execute=True) as callbacks:
             archive_uploaded_file(self.product, None, None, self.file, "report.json", "")
@@ -481,7 +481,7 @@ class TestRetryUploadedFiles(UploadedFileTestCase):
     def test_retry_without_directory_or_bucket(self) -> None:
         uploaded_file = self._create_local(days=8)
 
-        for setting in ("UPLOADED_FILES_LOCAL_DIR", "UPLOADED_FILES_S3_BUCKET"):
+        for setting in ("UPLOADED_FILES_LOCAL_DIR", "S3_BUCKET"):
             with override_settings(**{setting: ""}):
                 retry_uploaded_files()
 
@@ -523,7 +523,7 @@ class TestHousekeeping(UploadedFileTestCase):
         self.mock_get_client.assert_not_called()
         self.assertEqual(1, Uploaded_File.objects.count())
 
-    @override_settings(UPLOADED_FILES_S3_BUCKET="")
+    @override_settings(S3_BUCKET="")
     def test_no_bucket_keeps_records(self) -> None:
         self._create_old()
 

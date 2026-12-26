@@ -39,14 +39,14 @@ def _get_client(quick: bool) -> Any:
     # Created at first use, so every worker process has its own clients; clients are thread-safe
     return boto3.session.Session().client(
         "s3",
-        endpoint_url=django_settings.UPLOADED_FILES_S3_ENDPOINT_URL or None,
-        region_name=django_settings.UPLOADED_FILES_S3_REGION,
+        endpoint_url=django_settings.S3_ENDPOINT_URL or None,
+        region_name=django_settings.S3_REGION,
         config=Config(
             # quick: the response of an upload waits for it and a local copy is the fallback
             connect_timeout=3 if quick else 5,
             read_timeout=10 if quick else 20,
             retries={"total_max_attempts": 1 if quick else 2, "mode": "standard"},
-            s3={"addressing_style": django_settings.UPLOADED_FILES_S3_ADDRESSING_STYLE},
+            s3={"addressing_style": django_settings.S3_ADDRESSING_STYLE},
             # Not every S3 service accepts the checksum trailer that boto3 sends by default since 1.36
             request_checksum_calculation="when_required",
             response_checksum_validation="when_required",
@@ -57,7 +57,7 @@ def _get_client(quick: bool) -> Any:
 def archive_uploaded_file(  # pylint: disable=too-many-positional-arguments
     product: Product, branch: Optional[Branch], service: Optional[Service], file: File, filename: str, scanner: str
 ) -> None:
-    if not django_settings.UPLOADED_FILES_S3_BUCKET:
+    if not django_settings.S3_BUCKET:
         return
 
     sha256 = hashlib.sha256()
@@ -111,7 +111,7 @@ def _put_object(uploaded_file: Uploaded_File, body: Any, quick: bool) -> None:
     }
     # No encryption header: the bucket encrypts, and a service that does not know the header fails every transfer
     _get_client(quick).put_object(
-        Bucket=django_settings.UPLOADED_FILES_S3_BUCKET,
+        Bucket=django_settings.S3_BUCKET,
         Key=uploaded_file.object_key,
         Body=body,
         # Percent-encoded, headers are ASCII; cut because S3 rejects more than 2 KB and OpenStack Swift more than
@@ -127,7 +127,7 @@ def _transfer(uploaded_file: Uploaded_File, file: File) -> None:
         # With a local copy as fallback the response waits for one short attempt only
         _put_object(uploaded_file, file.file, quick=bool(local_dir))
         uploaded_file.storage_state = Storage_State.STORAGE_STATE_STORED
-        uploaded_file.bucket = django_settings.UPLOADED_FILES_S3_BUCKET
+        uploaded_file.bucket = django_settings.S3_BUCKET
     except Exception as e:
         # The import is committed, an error of the archive must not turn it into an error response
         logger.warning("Uploaded file %s could not be stored: %s", uploaded_file.pk, e)
@@ -194,7 +194,7 @@ def _delete_local_copy(object_key: str) -> bool:
 
 def retry_uploaded_files() -> None:
     local_dir = django_settings.UPLOADED_FILES_LOCAL_DIR
-    if not django_settings.UPLOADED_FILES_S3_BUCKET or not local_dir:
+    if not django_settings.S3_BUCKET or not local_dir:
         return
 
     local_files = Uploaded_File.objects.filter(storage_state=Storage_State.STORAGE_STATE_LOCAL)
@@ -222,7 +222,7 @@ def retry_uploaded_files() -> None:
         stored += local_files.filter(pk=uploaded_file.pk).update(
             storage_state=Storage_State.STORAGE_STATE_STORED,
             storage_error="",
-            bucket=django_settings.UPLOADED_FILES_S3_BUCKET,
+            bucket=django_settings.S3_BUCKET,
         )
         _delete_local_copy(uploaded_file.object_key)
     if unreadable:
@@ -277,7 +277,7 @@ def resolve_interrupted_transfers() -> None:
 def delete_old_uploaded_files() -> int:
     retention_months = Settings.load().uploaded_file_retention_months
     # Without the bucket the objects cannot be deleted, so their records stay as well
-    if not retention_months or not django_settings.UPLOADED_FILES_S3_BUCKET:
+    if not retention_months or not django_settings.S3_BUCKET:
         return 0
 
     # A month counts as 31 days, like the retention of the audit trail
@@ -308,7 +308,7 @@ def delete_old_uploaded_files() -> int:
 def _delete_object(uploaded_file: Uploaded_File) -> bool:
     # In another bucket the object would be missing, which S3 answers like a successful delete.
     # A file without a bucket was not stored, but an interrupted transfer can have reached the configured one.
-    bucket = uploaded_file.bucket or django_settings.UPLOADED_FILES_S3_BUCKET
+    bucket = uploaded_file.bucket or django_settings.S3_BUCKET
     try:
         # One request per object, delete_objects needs a request checksum that not every S3 service accepts
         _get_client(False).delete_object(Bucket=bucket, Key=uploaded_file.object_key)

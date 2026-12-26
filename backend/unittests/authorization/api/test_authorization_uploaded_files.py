@@ -33,7 +33,7 @@ def _list(*files: str) -> str:
     return f"{{'count': {len(files)}, 'next': None, 'previous': None, 'results': [{', '.join(files)}]}}"
 
 
-@override_settings(UPLOADED_FILES_S3_BUCKET="bucket")
+@override_settings(S3_BUCKET="bucket")
 class TestAuthorizationUploadedFiles(TestAuthorizationBase):
     def setUp(self):
         super().setUp()

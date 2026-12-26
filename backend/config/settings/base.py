@@ -537,12 +537,12 @@ WEBHOOK_ALLOWED_NETWORKS = [
 ]
 
 # Archive of the uploaded files on S3, switched off without a bucket
-UPLOADED_FILES_S3_BUCKET = env.str("UPLOADED_FILES_S3_BUCKET", "")
-UPLOADED_FILES_S3_ENDPOINT_URL = env.str("UPLOADED_FILES_S3_ENDPOINT_URL", "")
-UPLOADED_FILES_S3_REGION = env.str("UPLOADED_FILES_S3_REGION", "us-east-1")
-UPLOADED_FILES_S3_ADDRESSING_STYLE = env.str("UPLOADED_FILES_S3_ADDRESSING_STYLE", "auto")
-if UPLOADED_FILES_S3_ADDRESSING_STYLE not in ["auto", "path", "virtual"]:
-    raise ValueError("UPLOADED_FILES_S3_ADDRESSING_STYLE must be auto, path or virtual")
+S3_BUCKET = env.str("S3_BUCKET", "")
+S3_ENDPOINT_URL = env.str("S3_ENDPOINT_URL", "")
+S3_REGION = env.str("S3_REGION", "us-east-1")
+S3_ADDRESSING_STYLE = env.str("S3_ADDRESSING_STYLE", "auto")
+if S3_ADDRESSING_STYLE not in ["auto", "path", "virtual"]:
+    raise ValueError("S3_ADDRESSING_STYLE must be auto, path or virtual")
 # Directory for files that could not be stored, shared by api and background; empty keeps no local copy
 UPLOADED_FILES_LOCAL_DIR = env.str("UPLOADED_FILES_LOCAL_DIR", "")
 
