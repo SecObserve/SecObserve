@@ -1,0 +1,356 @@
+{
+  "vulnerabilities": [
+    {
+      "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+      "alternativeIds": [],
+      "creationTime": "2025-06-03T07:41:24.000000Z",
+      "cvssDetails": [],
+      "cvssScore": 8.7,
+      "cvssSources": [
+        {
+          "assigner": "Snyk",
+          "baseScore": 8.7,
+          "cvssVersion": "4.0",
+          "modificationTime": "2025-06-03T10:14:39.305713Z",
+          "severity": "high",
+          "type": "primary",
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N"
+        },
+        {
+          "assigner": "Snyk",
+          "baseScore": 7.5,
+          "cvssVersion": "3.1",
+          "modificationTime": "2025-06-03T10:14:39.305713Z",
+          "severity": "high",
+          "type": "secondary",
+          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+        }
+      ],
+      "description": "## Overview\n[tar-fs](https://www.npmjs.com/package/tar-fs) is a filesystem bindings for tar-stream.\n\nAffected versions of this package are vulnerable to Improper Link Resolution Before File Access ('Link Following') through the `exports.extract` function. An attacker can manipulate the path of extracted files to write outside the intended directory by crafting a malicious tarball.",
+      "disclosureTime": "2025-06-02T19:43:25.000000Z",
+      "epssDetails": {
+        "modelVersion": "v2025.03.14",
+        "percentile": "0.30483",
+        "probability": "0.00112"
+      },
+      "exploit": "Not Defined",
+      "exploitDetails": {
+        "maturityLevels": [
+          {
+            "format": "",
+            "level": "",
+            "type": "secondary"
+          },
+          {
+            "format": "CVSSv4",
+            "level": "Not Defined",
+            "type": "primary"
+          }
+        ],
+        "sources": []
+      },
+      "fixedIn": [
+        "1.16.5",
+        "2.1.3",
+        "3.0.9"
+      ],
+      "from": [
+        "v2@*",
+        "@yao-pkg/pkg@6.5.0",
+        "prebuild-install@7.1.3",
+        "tar-fs@2.1.2"
+      ],
+      "id": "SNYK-JS-TARFS-10293725",
+      "identifiers": {
+        "CVE": [
+          "CVE-2025-48387"
+        ],
+        "CWE": [
+          "CWE-59",
+          "CWE-22"
+        ]
+      },
+      "insights": {
+        "triageAdvice": null
+      },
+      "isDisputed": false,
+      "isPatchable": false,
+      "isUpgradable": true,
+      "language": "js",
+      "malicious": false,
+      "modificationTime": "2025-06-03T10:14:39.000000Z",
+      "name": "tar-fs",
+      "packageManager": "npm",
+      "packageName": "tar-fs",
+      "proprietary": false,
+      "publicationTime": "2025-06-03T10:14:39.000000Z",
+      "references": [
+        {
+          "title": "GitHub Commit",
+          "url": "https://github.com/mafintosh/tar-fs/commit/647447b572bc135c41035e82ca7b894f02b17f0f"
+        },
+        {
+          "title": "Red Hat Bugzilla Bug",
+          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2369875"
+        }
+      ],
+      "riskScore": 124,
+      "semver": {
+        "vulnerable": [
+          "<1.16.5",
+          ">=2.0.0 <2.1.3",
+          ">=3.0.0 <3.0.9"
+        ]
+      },
+      "severity": "high",
+      "severityBasedOn": "CVSS",
+      "severityWithCritical": "high",
+      "socialTrendAlert": false,
+      "title": "Improper Link Resolution Before File Access ('Link Following')",
+      "upgradePath": [
+        false,
+        "@yao-pkg/pkg@6.5.0",
+        "prebuild-install@7.1.3",
+        "tar-fs@2.1.3"
+      ],
+      "version": "2.1.2"
+    },
+    {
+      "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+      "alternativeIds": [],
+      "creationTime": "2025-06-03T07:41:24.000000Z",
+      "cvssDetails": [],
+      "cvssScore": 8.7,
+      "cvssSources": [
+        {
+          "assigner": "Snyk",
+          "baseScore": 8.7,
+          "cvssVersion": "4.0",
+          "modificationTime": "2025-06-03T10:14:39.305713Z",
+          "severity": "high",
+          "type": "primary",
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N"
+        },
+        {
+          "assigner": "Snyk",
+          "baseScore": 7.5,
+          "cvssVersion": "3.1",
+          "modificationTime": "2025-06-03T10:14:39.305713Z",
+          "severity": "high",
+          "type": "secondary",
+          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+        }
+      ],
+      "description": "## Overview\n[tar-fs](https://www.npmjs.com/package/tar-fs) is a filesystem bindings for tar-stream.\n\nAffected versions of this package are vulnerable to Improper Link Resolution Before File Access ('Link Following') through the `exports.extract` function. An attacker can manipulate the path of extracted files to write outside the intended directory by crafting a malicious tarball.",
+      "disclosureTime": "2025-06-02T19:43:25.000000Z",
+      "epssDetails": {
+        "modelVersion": "v2025.03.14",
+        "percentile": "0.30483",
+        "probability": "0.00112"
+      },
+      "exploit": "Not Defined",
+      "exploitDetails": {
+        "maturityLevels": [
+          {
+            "format": "",
+            "level": "",
+            "type": "secondary"
+          },
+          {
+            "format": "CVSSv4",
+            "level": "Not Defined",
+            "type": "primary"
+          }
+        ],
+        "sources": []
+      },
+      "fixedIn": [
+        "1.16.5",
+        "2.1.3",
+        "3.0.9"
+      ],
+      "from": [
+        "v2@",
+        "@yao-pkg/pkg@6.5.0",
+        "@yao-pkg/pkg-fetch@3.5.22",
+        "tar-fs@2.1.2"
+      ],
+      "id": "SNYK-JS-TARFS-10293725",
+      "identifiers": {
+        "CVE": [
+          "CVE-2025-48387"
+        ],
+        "CWE": [
+          "CWE-59",
+          "CWE-22"
+        ]
+      },
+      "insights": {
+        "triageAdvice": null
+      },
+      "isDisputed": false,
+      "isPatchable": false,
+      "isUpgradable": true,
+      "language": "js",
+      "malicious": false,
+      "modificationTime": "2025-06-03T10:14:39.000000Z",
+      "name": "tar-fs",
+      "packageManager": "npm",
+      "packageName": "tar-fs",
+      "proprietary": false,
+      "publicationTime": "2025-06-03T10:14:39.000000Z",
+      "references": [
+        {
+          "title": "GitHub Commit",
+          "url": "https://github.com/mafintosh/tar-fs/commit/647447b572bc135c41035e82ca7b894f02b17f0f"
+        },
+        {
+          "title": "Red Hat Bugzilla Bug",
+          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2369875"
+        }
+      ],
+      "riskScore": 124,
+      "semver": {
+        "vulnerable": [
+          "<1.16.5",
+          ">=2.0.0 <2.1.3",
+          ">=3.0.0 <3.0.9"
+        ]
+      },
+      "severity": "high",
+      "severityBasedOn": "CVSS",
+      "severityWithCritical": "high",
+      "socialTrendAlert": false,
+      "title": "Improper Link Resolution Before File Access ('Link Following')",
+      "upgradePath": [
+        false,
+        "@yao-pkg/pkg@6.5.0",
+        "@yao-pkg/pkg-fetch@3.5.22",
+        "tar-fs@2.1.3"
+      ],
+      "version": "2.1.2"
+    },
+    {
+      "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+      "alternativeIds": [],
+      "creationTime": "2021-09-30T14:25:50.130236Z",
+      "cvssDetails": [],
+      "cvssScore": 5.3,
+      "cvssSources": [
+        {
+          "assigner": "Snyk",
+          "baseScore": 5.3,
+          "cvssVersion": "3.1",
+          "modificationTime": "2024-03-06T14:05:17.158281Z",
+          "severity": "medium",
+          "type": "primary",
+          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+        }
+      ],
+      "description": "some description",
+      "disclosureTime": "2021-09-30T14:22:21.000000Z",
+      "epssDetails": null,
+      "exploit": "Not Defined",
+      "exploitDetails": {
+        "maturityLevels": [
+          {
+            "type": "secondary",
+            "level": "Not Defined",
+            "format": "CVSSv3"
+          },
+          {
+            "type": "primary",
+            "level": "Not Defined",
+            "format": "CVSSv4"
+          }
+        ],
+        "sources": []
+      },
+      "fixedIn": [
+        "3.14.3"
+      ],
+      "from": [
+        "goof@1.0.1",
+        "tap@5.8.0",
+        "nyc@6.6.1",
+        "istanbul@0.4.3",
+        "handlebars@4.0.5",
+        "uglify-js@2.6.2"
+      ],
+      "id": "SNYK-JS-UGLIFYJS-1727251",
+      "identifiers": {
+        "CVE": [],
+        "CWE": [
+          "CWE-1333"
+        ]
+      },
+      "insights": {
+        "triageAdvice": null
+      },
+      "isDisputed": false,
+      "isPatchable": false,
+      "isUpgradable": true,
+      "language": "js",
+      "malicious": false,
+      "modificationTime": "2024-03-06T14:05:17.158281Z",
+      "moduleName": "uglify-js",
+      "name": "uglify-js",
+      "packageManager": "npm",
+      "packageName": "uglify-js",
+      "proprietary": false,
+      "publicationTime": "2021-11-09T18:42:15.313328Z",
+      "references": [
+        {
+          "title": "website",
+          "url": "https://uglify.js"
+        }
+      ],
+      "semver": {
+        "vulnerable": [
+          "<3.14.3"
+        ]
+      },
+      "severity": "medium",
+      "severityBasedOn": "CVSS",
+      "severityWithCritical": "medium",
+      "socialTrendAlert": false,
+      "title": "Regular Expression Denial of Service (ReDoS)",
+      "upgradePath": [
+        false,
+        "tap@5.8.0",
+        "nyc@6.6.1",
+        "istanbul@0.4.5",
+        "handlebars@4.7.8",
+        "uglify-js@3.19.3"
+      ],
+      "version": "2.6.2"
+    }
+  ],
+  "ok": false,
+  "dependencyCount": 60,
+  "org": "test-org",
+  "policy": "",
+  "isPrivate": true,
+  "licensesPolicy": {
+    "severities": {},
+    "orgLicenseRules": {}
+  },
+  "packageManager": "npm",
+  "ignoreSettings": {
+    "adminOnly": false,
+    "reasonRequired": false,
+    "disregardFilesystemIgnores": false,
+    "autoApproveIgnores": false
+  },
+  "summary": "3 vulnerable dependency paths",
+  "filesystemPolicy": false,
+  "filtered": {
+    "ignore": [],
+    "patch": []
+  },
+  "uniqueCount": 2,
+  "projectName": "example-npm",
+  "displayTargetFile": "package-lock.json",
+  "hasUnknownVersions": false,
+  "path": "/builds/example"
+}
