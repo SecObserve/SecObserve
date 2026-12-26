@@ -329,6 +329,19 @@ class Settings(Model, DirtyFieldsMixin):
         validators=[MinValueValidator(0), MaxValueValidator(1200)],
         help_text="Months before audit events are deleted, 0 means keep forever",
     )
+    feature_uploaded_file_archive = BooleanField(
+        default=False, help_text="Keep the original files of uploads in the object storage"
+    )
+    uploaded_file_retention_months = IntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(1200)],
+        help_text="Months before uploaded files are deleted from the archive, 0 means keep forever",
+    )
+    uploaded_file_local_copy_days = IntegerField(
+        default=7,
+        validators=[MinValueValidator(1), MaxValueValidator(99)],
+        help_text="Days an uploaded file is kept locally and its transfer is retried while the storage fails",
+    )
     feature_crypto_assets = BooleanField(default=True, help_text="Enable crypto assets")
     # Only set by the management command full_text_search, which creates and drops the indexes as well
     feature_full_text_search = BooleanField(default=False)

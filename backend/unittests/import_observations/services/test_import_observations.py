@@ -1,7 +1,7 @@
 import json
 import os
 import tempfile
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import ANY, MagicMock, call, patch
 
 from django.core.files.base import ContentFile, File
 from django.core.management import call_command
@@ -1182,6 +1182,85 @@ class TestFileUploadObservations(BaseTestCase):
                     sbom=False,
                 )
             )
+
+    @patch("application.import_observations.services.import_observations.archive_uploaded_file")
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_archives_file(self, mock_get_current_request, mock_archive_uploaded_file):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        self._import_file(Product.objects.get(id=1), "unittests/fixtures/data_1/bandit.sarif")
+
+        # The scanner of the report, although the import of the licenses has overwritten the local variable
+        vulnerability_check = Vulnerability_Check.objects.get(filename="bandit.sarif")
+        self.assertEqual("Bandit", vulnerability_check.scanner)
+        mock_archive_uploaded_file.assert_called_once_with(
+            Product.objects.get(id=1),
+            Branch.objects.get(id=1),
+            Service.objects.get(product_id=1, name="test_service"),
+            ANY,
+            "bandit.sarif",
+            "Bandit",
+        )
+
+    @patch("application.import_observations.services.import_observations.archive_uploaded_file")
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_sbom_archives_file(self, mock_get_current_request, mock_archive_uploaded_file):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        Settings.objects.update_or_create(id=1, defaults={"feature_license_management": False})
+
+        with open(LICENSES_FILE, "rb") as file:
+            uploaded_file = ContentFile(file.read(), name="licenses_1.json")
+        self._import_sbom(uploaded_file)
+
+        # Without license management the check has no scanner, the name of the parser is used
+        self.assertEqual("", Vulnerability_Check.objects.get(filename="licenses_1.json").scanner)
+        mock_archive_uploaded_file.assert_called_once_with(
+            Product.objects.get(id=1), None, None, uploaded_file, "licenses_1.json", "CycloneDX"
+        )
+
+    @patch("application.import_observations.services.import_observations.archive_uploaded_file")
+    def test_file_upload_rejected_not_archived(self, mock_archive_uploaded_file):
+        with open("unittests/fixtures/data_1/bandit.sarif", "rb") as file:
+            uploaded_file = ContentFile(file.read(), name="bandit.sarif")
+
+        with self.assertRaises(ValidationError):
+            self._import_sbom(uploaded_file)
+
+        mock_archive_uploaded_file.assert_not_called()
+
+    @patch("application.import_observations.services.import_observations.archive_uploaded_file")
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_empty_list_archives_file(self, mock_get_current_request, mock_archive_uploaded_file):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        self._import_empty_list("drheader.json")
+
+        mock_archive_uploaded_file.assert_called_once_with(
+            Product.objects.get(id=1),
+            Branch.objects.get(id=1),
+            Service.objects.get(product_id=1, name="test_service"),
+            ANY,
+            "drheader.json",
+            "",
+        )
+
+    def _import_sbom(self, file):
+        return file_upload_observations(
+            FileUploadParameters(
+                product=Product.objects.get(id=1),
+                branch=None,
+                file=file,
+                service_name="",
+                docker_image_name_tag="",
+                endpoint_url="",
+                kubernetes_cluster="",
+                kubernetes_namespace="",
+                kubernetes_resource_type="",
+                kubernetes_resource_name="",
+                suppress_licenses=False,
+                sbom=True,
+            )
+        )
 
     def _file_upload_observations(
         self,

@@ -1,11 +1,13 @@
-from typing import Optional
+from typing import Any, Optional
 
 from django.db.models import QuerySet
+from django.http import FileResponse
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.filters import SearchFilter
 from rest_framework.mixins import ListModelMixin, RetrieveModelMixin
 from rest_framework.parsers import MultiPartParser
@@ -17,6 +19,9 @@ from rest_framework.status import HTTP_404_NOT_FOUND
 from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet, ModelViewSet
 
+from application.audit_trail.api.permissions import (
+    check_product_audit_trail_permission,
+)
 from application.authorization.services.authorization import user_has_permission_or_403
 from application.authorization.services.roles_permissions import Permissions
 from application.commons.models import Settings
@@ -27,6 +32,7 @@ from application.core.queries.service import get_service_by_id
 from application.import_observations.api.filters import (
     ApiConfigurationFilter,
     ParserFilter,
+    UploadedFileFilter,
     VulnerabilityCheckFilter,
 )
 from application.import_observations.api.permissions import (
@@ -46,11 +52,13 @@ from application.import_observations.api.serializers import (
     FileUploadSBOMByIdRequestSerializer,
     FileUploadSBOMByNameRequestSerializer,
     ParserSerializer,
+    UploadedFileSerializer,
     VulnerabilityCheckSerializer,
 )
 from application.import_observations.models import (
     Api_Configuration,
     Parser,
+    Uploaded_File,
     Vulnerability_Check,
 )
 from application.import_observations.queries.api_configuration import (
@@ -58,6 +66,7 @@ from application.import_observations.queries.api_configuration import (
     get_api_configuration_by_name,
     get_api_configurations,
 )
+from application.import_observations.queries.uploaded_file import get_uploaded_files
 from application.import_observations.queries.vulnerability_check import (
     get_vulnerability_checks,
 )
@@ -74,6 +83,8 @@ from application.import_observations.services.import_observations import (
     api_import_observations,
     file_upload_observations,
 )
+from application.import_observations.services.uploaded_file import open_uploaded_file
+from application.import_observations.types import Storage_State
 
 
 class ApiImportObservationsById(APIView):
@@ -424,6 +435,49 @@ class VulnerabilityCheckViewSet(GenericViewSet, ListModelMixin, RetrieveModelMix
     @action(detail=True, methods=["get"])
     def dependency_tree(self, request: Request, pk: int) -> Response:  # pylint: disable=unused-argument
         return Response(DependencyTreeSerializer(get_dependency_tree(self.get_object())).data)
+
+
+class UploadedFileViewSet(GenericViewSet, ListModelMixin):
+    serializer_class = UploadedFileSerializer
+    filterset_class = UploadedFileFilter
+    permission_classes = (IsAuthenticated,)
+    queryset = Uploaded_File.objects.none()
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    search_fields = ["filename", "branch_name", "service_name", "scanner"]
+
+    def get_queryset(self) -> QuerySet[Uploaded_File]:
+        return get_uploaded_files()
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="product",
+                location=OpenApiParameter.QUERY,
+                type=int,
+                description="Required for all users except superusers",
+            ),
+        ],
+    )
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        check_product_audit_trail_permission(request, request.query_params.get("product", ""))
+        return super().list(request, *args, **kwargs)
+
+    @extend_schema(responses={(status.HTTP_200_OK, "application/octet-stream"): OpenApiTypes.BINARY})
+    @action(detail=True, methods=["get"])
+    def download(self, request: Request, pk: int = None) -> FileResponse:  # pylint: disable=unused-argument
+        uploaded_file = self.get_object()
+        check_product_audit_trail_permission(request, uploaded_file.product_id)
+        if uploaded_file.storage_state != Storage_State.STORAGE_STATE_STORED:
+            raise NotFound("The file has not been stored")
+        # Always a download of an unknown type, never rendered by the browser; FileResponse quotes the filename
+        response = FileResponse(
+            open_uploaded_file(uploaded_file),
+            as_attachment=True,
+            filename=uploaded_file.filename,
+            content_type="application/octet-stream",
+        )
+        response["Content-Length"] = uploaded_file.size
+        return response
 
 
 class ParserViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):

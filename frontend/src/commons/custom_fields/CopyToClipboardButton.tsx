@@ -1,7 +1,7 @@
-import { Button } from "@mui/material";
+import { Button, ButtonProps } from "@mui/material";
 import { useNotify } from "react-admin";
 
-type CopyToClipboardButtonProps = {
+type CopyToClipboardButtonProps = Pick<ButtonProps, "variant" | "size"> & {
     text: string;
     message?: string;
 };
@@ -14,7 +14,7 @@ const CopyToClipboardButton = (props: CopyToClipboardButtonProps) => {
     };
 
     return (
-        <Button onClick={handleClick} variant="contained">
+        <Button onClick={handleClick} variant={props.variant ?? "contained"} size={props.size}>
             Copy
         </Button>
     );
