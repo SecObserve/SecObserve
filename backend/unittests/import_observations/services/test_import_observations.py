@@ -1,7 +1,8 @@
 import json
 import os
 import tempfile
-from unittest.mock import ANY, call, patch
+from typing import Optional
+from unittest.mock import ANY, MagicMock, call, patch
 
 from django.core.files.base import ContentFile, File
 from django.core.management import call_command
@@ -40,9 +41,11 @@ from application.import_observations.services.import_license_components import (
 from application.import_observations.services.import_observations import (
     ApiImportParameters,
     FileUploadParameters,
+    ImportParameters,
     _deduplicate_cross_scanner,
     _get_cross_scanner_observations,
     _process_current_observation,
+    _process_data,
     _process_new_observation,
     _resolve_unimported_observations,
     _set_branch_last_import,
@@ -446,7 +449,7 @@ class TestFileUploadObservations(BaseTestCase):
         return_value={},
     )
     @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
-    def test_file_upload_observations_cross_scanner_observations_only_for_new_observations(
+    def test_file_upload_observations_cross_scanner_observations_only_read_if_needed(
         self,
         mock_apply_vex_statements_for_observation,
         mock_get_cross_scanner_observations,
@@ -2926,6 +2929,256 @@ class APIImportObservation(BaseTestCase):
         self.assertEqual(branch.last_import, branch_in_db.last_import)
 
 
+class TestImportCrossScannerDeduplication(BaseTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Observation.objects.all().delete()
+        call_command("loaddata", "unittests/fixtures/import_observations_fixtures.json", verbosity=0)
+        Rule.objects.all().delete()
+        settings = Settings.load()
+        settings.feature_cross_scanner_deduplication = True
+        settings.save()
+
+    def setUp(self):
+        super().setUp()
+        self.product = Product.objects.get(id=1)
+        self.branch = Branch.objects.get(id=1)
+
+        patcher = patch("application.commons.services.global_request.get_current_request")
+        patcher.start().return_value = RequestMock(User.objects.get(id=1))
+        self.addCleanup(patcher.stop)
+
+    def _import_file(self, **kwargs: str) -> tuple:
+        with open("unittests/fixtures/data_1/bandit.sarif", "r") as file:
+            return file_upload_observations(
+                FileUploadParameters(
+                    product=self.product,
+                    branch=self.branch,
+                    file=File(file),
+                    service_name="",
+                    docker_image_name_tag="",
+                    endpoint_url="",
+                    kubernetes_cluster="",
+                    kubernetes_namespace="",
+                    kubernetes_resource_type=kwargs.get("kubernetes_resource_type", ""),
+                    kubernetes_resource_name=kwargs.get("kubernetes_resource_name", ""),
+                    suppress_licenses=False,
+                    sbom=False,
+                )
+            )
+
+    def _import_and_move_to_other_scanner(self, **kwargs: str) -> int:
+        self._import_file()
+        Observation.objects.update(scanner="other_scanner", upload_filename="other.sarif", **kwargs)
+        return Observation.objects.count()
+
+    def _get_statuses(self, scanner_prefix: str) -> set[str]:
+        return set(
+            Observation.objects.filter(scanner__startswith=scanner_prefix).values_list("current_status", flat=True)
+        )
+
+    def test_resolved_observations_of_other_scanner(self):
+        number = self._import_and_move_to_other_scanner(
+            parser_status=Status.STATUS_RESOLVED, current_status=Status.STATUS_RESOLVED
+        )
+
+        self.assertEqual((number, 0, 0), self._import_file()[:3])
+
+        self.assertEqual({Status.STATUS_OPEN}, self._get_statuses("Bandit"))
+
+    def test_open_observations_of_other_scanner(self):
+        number = self._import_and_move_to_other_scanner()
+
+        self.assertEqual((0, 0, 0), self._import_file()[:3])
+
+        self.assertEqual(number, Observation.objects.count())
+
+    def test_assessed_observations_of_other_scanner(self):
+        number = self._import_and_move_to_other_scanner(
+            assessment_status=Status.STATUS_FALSE_POSITIVE, current_status=Status.STATUS_FALSE_POSITIVE
+        )
+
+        self.assertEqual((0, 0, 0), self._import_file()[:3])
+
+        self.assertEqual(number, Observation.objects.count())
+
+    def test_observations_of_other_scanner_assessed_as_resolved_or_duplicate(self):
+        for status in (Status.STATUS_RESOLVED, Status.STATUS_DUPLICATE):
+            with self.subTest(status):
+                Observation.objects.all().delete()
+                number = self._import_and_move_to_other_scanner(assessment_status=status, current_status=status)
+
+                self.assertEqual((number, 0, 0), self._import_file()[:3])
+
+    def test_reappearing_observations_with_open_observations_of_other_scanner(self):
+        number = self._import_and_move_to_other_scanner(
+            parser_status=Status.STATUS_RESOLVED, current_status=Status.STATUS_RESOLVED
+        )
+        self._import_file()
+        Observation.objects.filter(scanner__startswith="Bandit").update(
+            parser_status=Status.STATUS_RESOLVED, current_status=Status.STATUS_RESOLVED
+        )
+        Observation.objects.filter(scanner="other_scanner").update(
+            parser_status=Status.STATUS_OPEN, current_status=Status.STATUS_OPEN
+        )
+
+        self.assertEqual((0, 0, 0), self._import_file()[:3])
+
+        self.assertEqual(2 * number, Observation.objects.count())
+        self.assertEqual({Status.STATUS_RESOLVED}, self._get_statuses("Bandit"))
+
+    def test_reappearing_observations_without_other_scanner(self):
+        self._import_file()
+        number = Observation.objects.update(parser_status=Status.STATUS_RESOLVED, current_status=Status.STATUS_RESOLVED)
+
+        self.assertEqual((0, number, 0), self._import_file()[:3])
+
+        self.assertEqual({Status.STATUS_OPEN}, self._get_statuses("Bandit"))
+
+    def test_observations_of_same_file_with_other_scanner_version(self):
+        self._import_file(kubernetes_resource_type="Deployment", kubernetes_resource_name="web")
+        number = Observation.objects.update(scanner="Bandit / 0.0.1")
+
+        numbers = self._import_file(kubernetes_resource_type="ServiceAccount", kubernetes_resource_name="web")
+
+        self.assertEqual((number, 0, number), numbers[:3])
+
+    def _import_findings(
+        self, filename: str, *docker_images: str, purls: Optional[list[str]] = None, **kwargs: str
+    ) -> tuple:
+        observations = [
+            Observation(
+                **{
+                    "title": "CVE-2026-1",
+                    "scanner": "scanner",
+                    "origin_component_name": "curl",
+                    "origin_component_version": "7.88.1",
+                    "origin_component_purl": "pkg:deb/debian/curl@7.88.1?arch=amd64",
+                    "origin_docker_image_name_tag": docker_image,
+                    **kwargs,
+                }
+            )
+            for docker_image in docker_images
+        ]
+        for observation, purl in zip(observations, purls or []):
+            observation.origin_component_purl = purl
+        import_parameters = ImportParameters(
+            product=self.product,
+            branch=self.branch,
+            service=None,
+            parser=Parser.objects.first(),
+            filename=filename,
+            api_configuration_name="",
+            docker_image_name_tag="",
+            endpoint_url="",
+            kubernetes_cluster="",
+            kubernetes_namespace="",
+            kubernetes_resource_type="",
+            kubernetes_resource_name="",
+            imported_observations=observations,
+        )
+        return _process_data(import_parameters, Settings.load())
+
+    def test_new_finding_without_docker_image(self):
+        self._import_findings("image.json", "app:1", origin_component_purl="pkg:deb/debian/curl@7.88.1?arch=arm64")
+
+        self.assertEqual((0, 0, 0), self._import_findings("sbom.json", ""))
+        self.assertEqual((0, 0, 0), self._import_findings("sbom.json", "", scanner="other_scanner"))
+
+        self.assertEqual("image.json", Observation.objects.get().upload_filename)
+
+    def test_existing_finding_without_docker_image(self):
+        self._import_findings("sbom.json", "")
+        self.assertEqual((1, 0, 0), self._import_findings("image.json", "app:1"))
+
+        self.assertEqual((0, 0, 1), self._import_findings("sbom.json", ""))
+
+        observation = Observation.objects.get(upload_filename="sbom.json")
+        self.assertEqual(Status.STATUS_RESOLVED, observation.current_status)
+        observation_logs = Observation_Log.objects.filter(observation=observation).order_by("id")
+        self.assertEqual(Observation_Log_Comment.COMMENT_FOUND_FOR_DOCKER_IMAGE, observation_logs.last().comment)
+
+        self.assertEqual((0, 0, 0), self._import_findings("sbom.json", ""))
+        self.assertEqual((0, 1, 0), self._import_findings("image.json", "app:1"))
+        self.assertEqual(2, observation_logs.count())
+
+        # The scan of the docker image doesn't find it anymore
+        self.assertEqual((0, 0, 1), self._import_findings("image.json"))
+        self.assertEqual((0, 1, 0), self._import_findings("sbom.json", ""))
+
+    def test_existing_finding_without_docker_image_not_found_anymore(self):
+        self._import_findings("sbom.json", "")
+        self._import_findings("image.json", "app:1")
+
+        self.assertEqual((0, 0, 1), self._import_findings("sbom.json"))
+
+        observation_log = Observation_Log.objects.filter(observation__upload_filename="sbom.json").latest("id")
+        self.assertEqual(Observation_Log_Comment.COMMENT_NOT_FOUND_IN_LATEST_SCAN, observation_log.comment)
+
+    def test_other_findings_without_docker_image(self):
+        self._import_findings("image.json", "app:1")
+
+        for number, kwargs in enumerate(
+            (
+                {"title": "CVE-2026-2"},
+                {"origin_component_purl": "pkg:deb/debian/curl@7.88.2"},
+                {"origin_component_purl": ""},
+                {"origin_component_version": "7.88.2"},
+                {"origin_source_file": "Dockerfile"},
+            )
+        ):
+            with self.subTest(kwargs):
+                self.assertEqual((1, 0, 0), self._import_findings(f"sbom_{number}.json", "", **kwargs))
+
+    def test_findings_with_several_docker_images(self):
+        self.assertEqual((2, 0, 0), self._import_findings("images.json", "app:1", "other:1"))
+        self.assertEqual((1, 0, 0), self._import_findings("image.json", "third:1"))
+
+        self.assertEqual((0, 2, 0), self._import_findings("images.json", "app:1", "other:1"))
+
+    def test_finding_of_same_file_without_docker_image_anymore(self):
+        self._import_findings("scan.json", "app:1")
+
+        self.assertEqual((1, 0, 1), self._import_findings("scan.json", ""))
+
+    def test_finding_with_docker_image_marked_as_duplicate(self):
+        self._import_findings("sbom.json", "")
+        self._import_findings("image.json", "app:1")
+        Observation.objects.filter(upload_filename="image.json").update(
+            assessment_status=Status.STATUS_DUPLICATE, current_status=Status.STATUS_DUPLICATE
+        )
+
+        self.assertEqual((0, 1, 0), self._import_findings("sbom.json", ""))
+
+    def test_findings_with_same_identity_hash_and_other_purl(self):
+        self._import_findings("image.json", "app:1", origin_component_purl="pkg:maven/a/curl@7.88.1")
+        purls = ["pkg:maven/a/curl@7.88.1", "pkg:maven/b/curl@7.88.1"]
+
+        self.assertEqual((1, 0, 0), self._import_findings("sbom.json", "", "", purls=purls))
+        self.assertEqual((0, 1, 0), self._import_findings("sbom.json", "", "", purls=purls))
+        self.assertEqual((0, 1, 0), self._import_findings("sbom.json", "", "", purls=purls[::-1]))
+
+        self.assertEqual(purls[1], Observation.objects.get(upload_filename="sbom.json").origin_component_purl)
+
+    def test_finding_without_docker_image_setting_disabled(self):
+        Settings.objects.update(feature_cross_scanner_deduplication=False)
+        self._import_findings("image.json", "app:1")
+
+        self.assertEqual((1, 0, 0), self._import_findings("sbom.json", ""))
+
+    def test_docker_image_findings_only_read_if_needed(self):
+        self._import_findings("image.json", "app:1")
+        self._import_findings("other.json", "", origin_component_purl="")
+
+        with patch(
+            "application.import_observations.services.import_observations._get_unresolved_observations_of_other_checks"
+        ) as mock_get_observations:
+            self._import_findings("image.json", "app:1")
+            self._import_findings("other.json", "", origin_component_purl="")
+
+        mock_get_observations.assert_not_called()
+
+
 class TestDeduplicateCrossScanner(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
@@ -2963,7 +3216,7 @@ class TestDeduplicateCrossScanner(BaseTestCase):
     def test_deduplicate_cross_scanner_disabled(self, mock_logger):
         """Test when feature is disabled, returns False without checking DB."""
         settings = type("Settings", (), {"feature_cross_scanner_deduplication": False})()
-        cross_scanner_observations = _get_cross_scanner_observations(self.product_1, self.branch_1, settings)
+        cross_scanner_observations = _get_cross_scanner_observations(None, settings)
         result = _deduplicate_cross_scanner(self.observation, cross_scanner_observations)
 
         self.assertIsNone(cross_scanner_observations)
@@ -3001,12 +3254,19 @@ class TestGetCrossScannerObservations(BaseTestCase):
 
     def test_get_cross_scanner_observations(self):
         settings = type("Settings", (), {"feature_cross_scanner_deduplication": True})()
+        Observation.objects.update(current_status=Status.STATUS_OPEN)
         observation = Observation.objects.select_related("product", "branch").get(id=1)
 
+        import_parameters = MagicMock(
+            product=observation.product,
+            branch=observation.branch,
+            service=None,
+            filename="other_file",
+            api_configuration_name="",
+        )
+
         with CaptureQueriesContext(connection) as queries:
-            cross_scanner_observations = _get_cross_scanner_observations(
-                observation.product, observation.branch, settings
-            )
+            cross_scanner_observations = _get_cross_scanner_observations(import_parameters, settings)
 
         self.assertEqual(1, len(queries))
         self.assertEqual(

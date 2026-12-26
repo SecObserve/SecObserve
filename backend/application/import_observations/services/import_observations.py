@@ -1,11 +1,13 @@
 import hashlib
 import logging
 import os
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
 from django.core.files.base import File
 from django.db import transaction
+from django.db.models import QuerySet
 from django.db.models.functions import MD5
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -385,7 +387,7 @@ def _check_security_gate(product: Product, branch: Optional[Branch]) -> None:
         check_security_gate(product)
 
 
-def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
+def _process_data(  # pylint: disable=too-many-branches,too-many-locals,too-many-statements
     import_parameters: ImportParameters, settings: Settings
 ) -> Tuple[int, int, int]:
     observations_before_query = get_observations_for_vulnerability_check(
@@ -435,8 +437,10 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     ]
     epss_scores = get_epss_scores_by_cves(cves)
     exploit_informations = get_exploit_information_by_cves(cves)
-    # Read with the first new observation, an import without new observations doesn't need it
+    # Read with the first new or reappearing observation, other imports don't need it
     cross_scanner_observations: Optional[dict[tuple, set[str]]] = None
+    docker_image_findings = _get_docker_image_findings(import_parameters, settings)
+    identity_hashes_found_for_docker_image: set[str] = set()
     created_webhooks = get_subscribed_webhooks(Webhook_Event_Type.OBSERVATION_CREATED, import_parameters.product)
 
     for imported_observation in import_parameters.imported_observations:
@@ -453,6 +457,18 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
         if imported_observation.identity_hash not in observations_this_run:
             # Check if new observation is already there in the same check
             observation_before = observations_before.get(imported_observation.identity_hash)
+            if _is_found_for_docker_image(imported_observation, docker_image_findings):
+                identity_hashes_found_for_docker_image.add(imported_observation.identity_hash)
+                continue
+
+            if not observation_before or observation_before.parser_status == Status.STATUS_RESOLVED:
+                if cross_scanner_observations is None:
+                    # In a transaction, the product lock serializes imports of this product; without one, the
+                    # snapshot can miss observations of concurrent imports
+                    cross_scanner_observations = _get_cross_scanner_observations(import_parameters, settings)
+                if _deduplicate_cross_scanner(imported_observation, cross_scanner_observations):
+                    continue
+
             if observation_before:
                 _process_current_observation(
                     imported_observation, observation_before, settings, epss_scores, exploit_informations
@@ -482,31 +498,26 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
                 observations_this_run.add(imported_observation.identity_hash)
                 vulnerability_check_observations.add(observation_before)
             else:
-                if cross_scanner_observations is None:
-                    # In a transaction, the product lock serializes imports of this product; without one, the
-                    # snapshot can miss observations of concurrent imports
-                    cross_scanner_observations = _get_cross_scanner_observations(
-                        import_parameters.product, import_parameters.branch, settings
+                _process_new_observation(imported_observation, settings, epss_scores, exploit_informations)
+
+                set_propagated_assessment_for_new_observation(imported_observation)
+
+                rule_engine.apply_rules_for_observation(imported_observation)
+                vex_engine.apply_vex_statements_for_observation(imported_observation)
+
+                if imported_observation.current_status in Status.STATUS_ACTIVE:
+                    observations_new += 1
+                    emit_observation_event(
+                        Webhook_Event_Type.OBSERVATION_CREATED, imported_observation, created_webhooks
                     )
-                if not _deduplicate_cross_scanner(imported_observation, cross_scanner_observations):
-                    _process_new_observation(imported_observation, settings, epss_scores, exploit_informations)
 
-                    set_propagated_assessment_for_new_observation(imported_observation)
+                # Add identity_hash to set of observations in this run to detect duplicates in this run
+                observations_this_run.add(imported_observation.identity_hash)
+                vulnerability_check_observations.add(imported_observation)
 
-                    rule_engine.apply_rules_for_observation(imported_observation)
-                    vex_engine.apply_vex_statements_for_observation(imported_observation)
-
-                    if imported_observation.current_status in Status.STATUS_ACTIVE:
-                        observations_new += 1
-                        emit_observation_event(
-                            Webhook_Event_Type.OBSERVATION_CREATED, imported_observation, created_webhooks
-                        )
-
-                    # Add identity_hash to set of observations in this run to detect duplicates in this run
-                    observations_this_run.add(imported_observation.identity_hash)
-                    vulnerability_check_observations.add(imported_observation)
-
-    observations_resolved = _resolve_unimported_observations(observations_before)
+    observations_resolved = _resolve_unimported_observations(
+        observations_before, identity_hashes_found_for_docker_image
+    )
     vulnerability_check_observations.update(observations_resolved)
 
     import_parameters.product.defer_observation_change = False
@@ -815,20 +826,40 @@ _CROSS_SCANNER_FIELDS = (
     "origin_kubernetes_qualified_resource",
 )
 
+# The fields that identify the same finding with and without a docker image
+_DOCKER_IMAGE_FIELDS = tuple(field for field in _CROSS_SCANNER_FIELDS if field != "origin_docker_image_name_tag")
+
+
+def _get_unresolved_observations_of_other_checks(import_parameters: ImportParameters) -> QuerySet[Observation]:
+    """
+    The observations of the product and branch that a finding of this import can give way to. Those of the
+    same vulnerability check are left out, because this import can still resolve them.
+    """
+    return (
+        Observation.objects.filter(product=import_parameters.product, branch=import_parameters.branch)
+        .exclude(parser_status=Status.STATUS_RESOLVED)
+        .exclude(current_status__in=(Status.STATUS_RESOLVED, Status.STATUS_DUPLICATE))
+        .exclude(
+            origin_service=import_parameters.service,
+            upload_filename=import_parameters.filename,
+            api_configuration_name=import_parameters.api_configuration_name,
+        )
+    )
+
 
 def _get_cross_scanner_observations(
-    product: Product, branch: Optional[Branch], settings: Settings
+    import_parameters: ImportParameters, settings: Settings
 ) -> Optional[dict[tuple, set[str]]]:
     """
     Reads the observations of the product and branch for the cross scanner deduplication in one query,
-    instead of one query per imported observation. Returns the scanners that found each finding,
+    instead of one query per imported observation. Returns the scanners that still find each finding,
     by the values of _CROSS_SCANNER_FIELDS, or None if the deduplication is disabled.
     """
     if not settings.feature_cross_scanner_deduplication:
         return None
 
     cross_scanner_observations: dict[tuple, set[str]] = {}
-    for values in Observation.objects.filter(product=product, branch=branch).values_list(
+    for values in _get_unresolved_observations_of_other_checks(import_parameters).values_list(
         *_CROSS_SCANNER_FIELDS, "scanner"
     ):
         cross_scanner_observations.setdefault(values[:-1], set()).add(values[-1])
@@ -849,13 +880,56 @@ def _deduplicate_cross_scanner(
     return False
 
 
+def _get_docker_image_findings(import_parameters: ImportParameters, settings: Settings) -> set[tuple]:
+    """
+    Reads the findings with a docker image of the product and branch in one query. They are only needed
+    if this import has findings with a purl and without a docker image.
+    """
+    if (
+        not settings.feature_cross_scanner_deduplication
+        or import_parameters.docker_image_name_tag
+        or not any(
+            observation.origin_component_purl
+            and not observation.origin_docker_image_name_tag
+            and not observation.origin_docker_image_name
+            for observation in import_parameters.imported_observations
+        )
+    ):
+        return set()
+
+    return {
+        (*values[:-1], _get_purl_without_qualifiers(values[-1]))
+        for values in _get_unresolved_observations_of_other_checks(import_parameters)
+        .exclude(origin_docker_image_name_tag="")
+        .exclude(origin_component_purl="")
+        .values_list(*_DOCKER_IMAGE_FIELDS, "origin_component_purl")
+    }
+
+
+def _is_found_for_docker_image(observation: Observation, docker_image_findings: set[tuple]) -> bool:
+    if observation.origin_docker_image_name_tag or not observation.origin_component_purl:
+        return False
+
+    purl = _get_purl_without_qualifiers(observation.origin_component_purl)
+    if (*(getattr(observation, field) for field in _DOCKER_IMAGE_FIELDS), purl) not in docker_image_findings:
+        return False
+
+    logger.info("Cross scanner deduplication / Observation already saved for a docker image: %s", observation.title)
+    return True
+
+
+def _get_purl_without_qualifiers(purl: str) -> str:
+    return purl.partition("?")[0].partition("#")[0]
+
+
 def _resolve_unimported_observations(
     observations_before: dict[str, Observation],
+    identity_hashes_found_for_docker_image: Collection[str] = (),
 ) -> set[Observation]:
     # All observations that are still in observations_before are not in the imported scan
     # and seem to have been resolved.
     observations_resolved: set[Observation] = set()
-    for observation in observations_before.values():
+    for identity_hash, observation in observations_before.items():
         # Resolved by an earlier import, there is nothing to change
         if observation.parser_status == Status.STATUS_RESOLVED:
             continue
@@ -879,7 +953,11 @@ def _resolve_unimported_observations(
                 status=observation.current_status,
                 priority=None,
                 priority_changed=False,
-                comment=Observation_Log_Comment.COMMENT_NOT_FOUND_IN_LATEST_SCAN,
+                comment=(
+                    Observation_Log_Comment.COMMENT_FOUND_FOR_DOCKER_IMAGE
+                    if identity_hash in identity_hashes_found_for_docker_image
+                    else Observation_Log_Comment.COMMENT_NOT_FOUND_IN_LATEST_SCAN
+                ),
                 vex_justification="",
                 vex_remediations=None,
                 assessment_status=Assessment_Status.ASSESSMENT_STATUS_AUTO_APPROVED,
