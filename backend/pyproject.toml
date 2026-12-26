@@ -69,6 +69,10 @@ peewee = "4.5.3"  # https://github.com/coleifer/peewee
 # ------------------------------------------------------------------------------
 jira = "3.10.5"  # https://github.com/pycontribs/jira
 
+# Object storage
+# ------------------------------------------------------------------------------
+boto3 = "1.45.5"  # https://github.com/boto/boto3
+
 # Others
 # ------------------------------------------------------------------------------
 inflect = "7.6.0"  # https://github.com/jaraco/inflect

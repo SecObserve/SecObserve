@@ -163,7 +163,7 @@ While superusers have permission to view and edit all data, internal and externa
 
 **^4)^** Additionally, the user needs the permission to edit the product group
 
-**^5)^** Superusers can also see the audit trail of deleted products, see [Audit trail](audit_trail.md).
+**^5)^** This includes the list and the download of [Uploaded files](uploaded_files.md). Superusers can also see the audit trail and the uploaded files of deleted products, see [Audit trail](audit_trail.md).
 
 
 ## Invitations

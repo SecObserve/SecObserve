@@ -75,6 +75,9 @@ from application.import_observations.services.parser_detector import (
     detect_parser,
     instanciate_parser,
 )
+from application.import_observations.services.uploaded_file import (
+    archive_uploaded_file,
+)
 from application.issue_tracker.services.issue_tracker import (
     push_observations_to_issue_tracker,
 )
@@ -165,7 +168,7 @@ def file_upload_observations(
         )
         if not observation_before:
             # The scanner is unknown, it is not set to keep the one of an existing vulnerability check
-            Vulnerability_Check.objects.update_or_create(
+            vulnerability_check = Vulnerability_Check.objects.update_or_create(
                 product=file_upload_parameters.product,
                 branch=file_upload_parameters.branch,
                 service=service,
@@ -176,7 +179,7 @@ def file_upload_observations(
                     "last_import_observations_updated": 0,
                     "last_import_observations_resolved": 0,
                 },
-            )
+            )[0]
             _check_security_gate(file_upload_parameters.product, file_upload_parameters.branch)
             emit_import_event(
                 product=file_upload_parameters.product,
@@ -188,6 +191,15 @@ def file_upload_observations(
                 numbers=(0, 0, 0),
             )
             _set_branch_last_import(file_upload_parameters.branch)
+            # Last, its transfer after the commit must not delay the other on-commit functions
+            archive_uploaded_file(
+                file_upload_parameters.product,
+                file_upload_parameters.branch,
+                service,
+                file_upload_parameters.file,
+                filename,
+                vulnerability_check.scanner,
+            )
             return 0, 0, 0, 0, 0, 0, 0, 0, 0
 
         parser, parser_instance, data = observation_before.parser, instanciate_parser(observation_before.parser), []
@@ -264,6 +276,15 @@ def file_upload_observations(
         numbers_crypto_assets = process_crypto_assets(parser_instance.get_crypto_assets(data), vulnerability_check)
 
     _set_branch_last_import(file_upload_parameters.branch)
+    # Last, its transfer after the commit must not delay the other on-commit functions
+    archive_uploaded_file(
+        file_upload_parameters.product,
+        file_upload_parameters.branch,
+        service,
+        file_upload_parameters.file,
+        filename,
+        vulnerability_check.scanner or parser.name,
+    )
 
     return (
         numbers_observations[0],

@@ -22,6 +22,8 @@ Additionally observations can be imported via the user interface. When showing a
 
 A file needs to be selected. The parser to interpret the content of the file will be detected automatically. The Branch / Version is optional.
 
+When the archive is switched on, the unchanged file of every successful upload is kept, see [Uploaded files](uploaded_files.md).
+
 When uploading a CycloneDX file here, no vulnerabilities will be imported, just components with their licenses. To import vulnerabilities from a CycloneDX file, [Import observations](../usage/import_observations.md) has to be used.
 
 ## Import algorithm
