@@ -1,7 +1,7 @@
 import json
 import os
 import tempfile
-from unittest.mock import call, patch
+from unittest.mock import MagicMock, call, patch
 
 from django.core.files.base import ContentFile, File
 from django.core.management import call_command
@@ -446,7 +446,7 @@ class TestFileUploadObservations(BaseTestCase):
         return_value={},
     )
     @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
-    def test_file_upload_observations_cross_scanner_observations_only_for_new_observations(
+    def test_file_upload_observations_cross_scanner_observations_only_read_if_needed(
         self,
         mock_apply_vex_statements_for_observation,
         mock_get_cross_scanner_observations,
@@ -2847,6 +2847,113 @@ class APIImportObservation(BaseTestCase):
         self.assertEqual(branch.last_import, branch_in_db.last_import)
 
 
+class TestImportCrossScannerDeduplication(BaseTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Observation.objects.all().delete()
+        call_command("loaddata", "unittests/fixtures/import_observations_fixtures.json", verbosity=0)
+        Rule.objects.all().delete()
+        settings = Settings.load()
+        settings.feature_cross_scanner_deduplication = True
+        settings.save()
+
+    def setUp(self):
+        super().setUp()
+        self.product = Product.objects.get(id=1)
+        self.branch = Branch.objects.get(id=1)
+
+        patcher = patch("application.commons.services.global_request.get_current_request")
+        patcher.start().return_value = RequestMock(User.objects.get(id=1))
+        self.addCleanup(patcher.stop)
+
+    def _import_file(self, **kwargs: str) -> tuple:
+        with open("unittests/fixtures/data_1/bandit.sarif", "r") as file:
+            return file_upload_observations(
+                FileUploadParameters(
+                    product=self.product,
+                    branch=self.branch,
+                    file=File(file),
+                    service_name="",
+                    docker_image_name_tag="",
+                    endpoint_url="",
+                    kubernetes_cluster="",
+                    kubernetes_namespace="",
+                    kubernetes_resource_type=kwargs.get("kubernetes_resource_type", ""),
+                    kubernetes_resource_name=kwargs.get("kubernetes_resource_name", ""),
+                    suppress_licenses=False,
+                    sbom=False,
+                )
+            )
+
+    def _import_and_move_to_other_scanner(self, **kwargs: str) -> int:
+        self._import_file()
+        Observation.objects.update(scanner="other_scanner", upload_filename="other.sarif", **kwargs)
+        return Observation.objects.count()
+
+    def _get_statuses(self, scanner_prefix: str) -> set[str]:
+        return set(
+            Observation.objects.filter(scanner__startswith=scanner_prefix).values_list("current_status", flat=True)
+        )
+
+    def test_resolved_observations_of_other_scanner(self):
+        number = self._import_and_move_to_other_scanner(
+            parser_status=Status.STATUS_RESOLVED, current_status=Status.STATUS_RESOLVED
+        )
+
+        self.assertEqual((number, 0, 0), self._import_file()[:3])
+
+        self.assertEqual({Status.STATUS_OPEN}, self._get_statuses("Bandit"))
+
+    def test_open_observations_of_other_scanner(self):
+        number = self._import_and_move_to_other_scanner()
+
+        self.assertEqual((0, 0, 0), self._import_file()[:3])
+
+        self.assertEqual(number, Observation.objects.count())
+
+    def test_assessed_observations_of_other_scanner(self):
+        number = self._import_and_move_to_other_scanner(
+            assessment_status=Status.STATUS_FALSE_POSITIVE, current_status=Status.STATUS_FALSE_POSITIVE
+        )
+
+        self.assertEqual((0, 0, 0), self._import_file()[:3])
+
+        self.assertEqual(number, Observation.objects.count())
+
+    def test_reappearing_observations_with_open_observations_of_other_scanner(self):
+        number = self._import_and_move_to_other_scanner(
+            parser_status=Status.STATUS_RESOLVED, current_status=Status.STATUS_RESOLVED
+        )
+        self._import_file()
+        Observation.objects.filter(scanner__startswith="Bandit").update(
+            parser_status=Status.STATUS_RESOLVED, current_status=Status.STATUS_RESOLVED
+        )
+        Observation.objects.filter(scanner="other_scanner").update(
+            parser_status=Status.STATUS_OPEN, current_status=Status.STATUS_OPEN
+        )
+
+        self.assertEqual((0, 0, 0), self._import_file()[:3])
+
+        self.assertEqual(2 * number, Observation.objects.count())
+        self.assertEqual({Status.STATUS_RESOLVED}, self._get_statuses("Bandit"))
+
+    def test_reappearing_observations_without_other_scanner(self):
+        self._import_file()
+        number = Observation.objects.update(parser_status=Status.STATUS_RESOLVED, current_status=Status.STATUS_RESOLVED)
+
+        self.assertEqual((0, number, 0), self._import_file()[:3])
+
+        self.assertEqual({Status.STATUS_OPEN}, self._get_statuses("Bandit"))
+
+    def test_observations_of_same_file_with_other_scanner_version(self):
+        self._import_file(kubernetes_resource_type="Deployment", kubernetes_resource_name="web")
+        number = Observation.objects.update(scanner="Bandit / 0.0.1")
+
+        numbers = self._import_file(kubernetes_resource_type="ServiceAccount", kubernetes_resource_name="web")
+
+        self.assertEqual((number, 0, number), numbers[:3])
+
+
 class TestDeduplicateCrossScanner(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
@@ -2884,7 +2991,7 @@ class TestDeduplicateCrossScanner(BaseTestCase):
     def test_deduplicate_cross_scanner_disabled(self, mock_logger):
         """Test when feature is disabled, returns False without checking DB."""
         settings = type("Settings", (), {"feature_cross_scanner_deduplication": False})()
-        cross_scanner_observations = _get_cross_scanner_observations(self.product_1, self.branch_1, settings)
+        cross_scanner_observations = _get_cross_scanner_observations(None, settings)
         result = _deduplicate_cross_scanner(self.observation, cross_scanner_observations)
 
         self.assertIsNone(cross_scanner_observations)
@@ -2924,10 +3031,16 @@ class TestGetCrossScannerObservations(BaseTestCase):
         settings = type("Settings", (), {"feature_cross_scanner_deduplication": True})()
         observation = Observation.objects.select_related("product", "branch").get(id=1)
 
+        import_parameters = MagicMock(
+            product=observation.product,
+            branch=observation.branch,
+            service=None,
+            filename="other_file",
+            api_configuration_name="",
+        )
+
         with CaptureQueriesContext(connection) as queries:
-            cross_scanner_observations = _get_cross_scanner_observations(
-                observation.product, observation.branch, settings
-            )
+            cross_scanner_observations = _get_cross_scanner_observations(import_parameters, settings)
 
         self.assertEqual(1, len(queries))
         self.assertEqual(

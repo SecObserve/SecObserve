@@ -53,6 +53,8 @@ A flowchart visualizes the import algorithm:
 
 Sometimes it makes sense to run different scanners on the same target, e.g. Trivy and Grype for the same Docker container, to make sure not to miss a vulnerability. When the parameter **Enable cross scanner deduplication** in the [Settings](../getting_started/configuration.md#administration-in-secobserve) is activated, then the second imported observation with for the same product / branch / service / origin and a different scanner will not be stored, but a log entry is written.
 
+Observations that the other scanner doesn't find anymore are not taken into account, so that a vulnerability found by only one of the scanners is still reported. An observation that has been resolved and is found again stays resolved as long as another scanner finds it as well.
+
 ## Initial status of observations
 
 The initial status of imported observations is `Open` by default. If the attribute **Status "In review" for new observations** in a Product or a Product Group is set to `true`, the initial status of new observations will be `In review` for the respective Product or all Products of the Product Group.
