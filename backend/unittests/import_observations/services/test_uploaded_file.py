@@ -526,7 +526,7 @@ class TestHousekeeping(UploadedFileTestCase):
         # The record is deleted after the object
         self.delete_object.side_effect = lambda **_: self.assertTrue(Uploaded_File.objects.filter(pk=old.pk).exists())
 
-        self.assertEqual(1, delete_old_uploaded_files())
+        self.assertEqual((1, 0), delete_old_uploaded_files())
 
         # Not the configured bucket, there the object is missing and would count as deleted
         self.delete_object.assert_called_once_with(Bucket="old-bucket", Key=old.object_key)
@@ -536,13 +536,13 @@ class TestHousekeeping(UploadedFileTestCase):
         self._create_old()
         self._enable_archive(False)
 
-        self.assertEqual(1, delete_old_uploaded_files())
+        self.assertEqual((1, 0), delete_old_uploaded_files())
 
     def test_keep_forever(self) -> None:
         self._set_retention(0)
         self._create_old()
 
-        self.assertEqual(0, delete_old_uploaded_files())
+        self.assertEqual((0, 0), delete_old_uploaded_files())
 
         self.mock_get_client.assert_not_called()
         self.assertEqual(1, Uploaded_File.objects.count())
@@ -551,7 +551,7 @@ class TestHousekeeping(UploadedFileTestCase):
     def test_no_bucket_keeps_records(self) -> None:
         self._create_old()
 
-        self.assertEqual(0, delete_old_uploaded_files())
+        self.assertEqual((0, 0), delete_old_uploaded_files())
 
         self.mock_get_client.assert_not_called()
         self.assertEqual(1, Uploaded_File.objects.count())
@@ -561,7 +561,7 @@ class TestHousekeeping(UploadedFileTestCase):
         uploaded_files = [self._create_old() for _ in range(6)]
         self.delete_object.side_effect = [None, *[_client_error("AccessDenied")] * 4, None]
 
-        self.assertEqual(2, delete_old_uploaded_files())
+        self.assertEqual((2, 4), delete_old_uploaded_files())
 
         self.assertEqual(uploaded_files[1:5], list(Uploaded_File.objects.order_by("pk")))
 
@@ -569,7 +569,7 @@ class TestHousekeeping(UploadedFileTestCase):
         self._create_old()
         self.delete_object.side_effect = _client_error("NoSuchKey")
 
-        self.assertEqual(1, delete_old_uploaded_files())
+        self.assertEqual((1, 0), delete_old_uploaded_files())
 
         self.assertFalse(Uploaded_File.objects.exists())
 
@@ -577,7 +577,7 @@ class TestHousekeeping(UploadedFileTestCase):
         self._create_old()
         self.delete_object.side_effect = _client_error("NoSuchBucket")
 
-        self.assertEqual(0, delete_old_uploaded_files())
+        self.assertEqual((0, 1), delete_old_uploaded_files())
 
         self.assertEqual(1, Uploaded_File.objects.count())
 
@@ -585,7 +585,7 @@ class TestHousekeeping(UploadedFileTestCase):
         uploaded_files = [self._create_old() for _ in range(3)]
         self.delete_object.side_effect = [None, OUTAGE]
 
-        self.assertEqual(1, delete_old_uploaded_files())
+        self.assertEqual((1, 2), delete_old_uploaded_files())
 
         self.assertEqual(2, self.delete_object.call_count)
         self.assertEqual(uploaded_files[1:], list(Uploaded_File.objects.order_by("pk")))
@@ -594,7 +594,7 @@ class TestHousekeeping(UploadedFileTestCase):
         uploaded_files = [self._create_old() for _ in range(3)]
         self.delete_object.side_effect = [None, _client_error("ServiceUnavailable", 503)]
 
-        self.assertEqual(1, delete_old_uploaded_files())
+        self.assertEqual((1, 2), delete_old_uploaded_files())
 
         self.assertEqual(2, self.delete_object.call_count)
         self.assertEqual(uploaded_files[1:], list(Uploaded_File.objects.order_by("pk")))
@@ -603,7 +603,7 @@ class TestHousekeeping(UploadedFileTestCase):
         self._create_old(Storage_State.STORAGE_STATE_PENDING)
         self._create_old(Storage_State.STORAGE_STATE_FAILED)
 
-        self.assertEqual(2, delete_old_uploaded_files())
+        self.assertEqual((2, 0), delete_old_uploaded_files())
 
         # An interrupted transfer can have reached the storage
         self.assertEqual(2, self.delete_object.call_count)
@@ -615,7 +615,7 @@ class TestHousekeeping(UploadedFileTestCase):
         uploaded_file = self._create_old(Storage_State.STORAGE_STATE_LOCAL, content=CONTENT)
         self._tmp_path(uploaded_file).touch()
 
-        self.assertEqual(1, delete_old_uploaded_files())
+        self.assertEqual((1, 0), delete_old_uploaded_files())
 
         self.assertEqual([], os.listdir(self.local_dir))
         self.assertFalse(Uploaded_File.objects.exists())
@@ -625,7 +625,7 @@ class TestHousekeeping(UploadedFileTestCase):
         self._create_old(Storage_State.STORAGE_STATE_LOCAL, content=CONTENT)
 
         with patch(f"{SERVICE}.Path.unlink", side_effect=PermissionError):
-            self.assertEqual(0, delete_old_uploaded_files())
+            self.assertEqual((0, 1), delete_old_uploaded_files())
 
         self.assertEqual(1, Uploaded_File.objects.count())
 
@@ -633,7 +633,7 @@ class TestHousekeeping(UploadedFileTestCase):
         local = self._create_old(Storage_State.STORAGE_STATE_LOCAL)
         self._create_old()
 
-        self.assertEqual(1, delete_old_uploaded_files())
+        self.assertEqual((1, 0), delete_old_uploaded_files())
 
         self.assertEqual([local], list(Uploaded_File.objects.all()))
 

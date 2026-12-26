@@ -5,6 +5,8 @@ from application.background_tasks.periodic_tasks.core_tasks import (
     task_expire_risk_acceptances,
     task_housekeeping,
 )
+from application.background_tasks.services.task_base import PeriodicTaskError
+from application.background_tasks.types import Status
 from unittests.base_test_case import BaseTestCase
 
 
@@ -36,7 +38,7 @@ class TestCoreTasks(BaseTestCase):
         mock_delete_webhook_deliveries.return_value = 4
         mock_delete_audit_events.return_value = 5
         mock_expire_due_invitations.return_value = 6
-        mock_delete_old_uploaded_files.return_value = 7
+        mock_delete_old_uploaded_files.return_value = (7, 0)
 
         # Execute
         task_housekeeping()
@@ -52,6 +54,19 @@ class TestCoreTasks(BaseTestCase):
             "\nDeleted 7 old uploaded files.",
             periodic_task.message,
         )
+
+    @patch("application.background_tasks.services.task_base.send_task_exception_notification")
+    @patch("application.background_tasks.periodic_tasks.core_tasks.delete_old_uploaded_files")
+    def test_task_housekeeping_fails_with_remaining_uploaded_files(self, mock_delete_old_uploaded_files, mock_send):
+        mock_delete_old_uploaded_files.return_value = (7, 2)
+
+        with self.assertRaises(PeriodicTaskError):
+            task_housekeeping.call_local()
+
+        periodic_task = Periodic_Task.objects.get(task="Housekeeping")
+        self.assertEqual(Status.STATUS_FAILURE, periodic_task.status)
+        self.assertTrue(periodic_task.message.startswith("2 old uploaded files could not be deleted, see log.\n"))
+        mock_send.assert_called_once()
 
     # ---------------------------------------------------------------
     # task_expire_risk_acceptances

@@ -2,7 +2,10 @@ from huey.contrib.djhuey import db_periodic_task
 
 from application.audit_trail.services.audit_trail import delete_old_audit_events
 from application.background_tasks.services.crontab import crontab_in_time_zone
-from application.background_tasks.services.task_base import so_periodic_task
+from application.background_tasks.services.task_base import (
+    PeriodicTaskError,
+    so_periodic_task,
+)
 from application.commons import settings_static
 from application.core.services.housekeeping import (
     housekeeping,
@@ -36,7 +39,11 @@ def task_housekeeping() -> str:
     message += f"\nExpired {expire_due_invitations()} product invitations."
     # Only the log reports the rest, the message is cut after 255 characters
     resolve_interrupted_transfers()
-    message += f"\nDeleted {delete_old_uploaded_files()} old uploaded files."
+    deleted_files, remaining_files = delete_old_uploaded_files()
+    message += f"\nDeleted {deleted_files} old uploaded files."
+    if remaining_files:
+        # First, because the message is cut
+        raise PeriodicTaskError(f"{remaining_files} old uploaded files could not be deleted, see log.\n{message}")
     return message
 
 

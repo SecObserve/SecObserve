@@ -275,11 +275,11 @@ def resolve_interrupted_transfers() -> None:
         logger.warning("The transfer of %s uploaded files was interrupted", resolved)
 
 
-def delete_old_uploaded_files() -> int:
+def delete_old_uploaded_files() -> tuple[int, int]:
     retention_months = Settings.load().uploaded_file_retention_months
     # Without the bucket the objects cannot be deleted, so their records stay as well
     if not retention_months or not django_settings.S3_BUCKET:
-        return 0
+        return 0, 0
 
     # A month counts as 31 days, like the retention of the audit trail
     old_files = Uploaded_File.objects.filter(created__lt=timezone.now() - timedelta(days=retention_months * 31))
@@ -303,7 +303,8 @@ def delete_old_uploaded_files() -> int:
                 break
         # Only now, no record is deleted while its object or its local copy still exists
         deleted += Uploaded_File.objects.filter(pk__in=deleted_pks).delete()[0]
-    return deleted
+    # What is left has failed or was not reached in an outage
+    return deleted, old_files.count()
 
 
 def _delete_object(uploaded_file: Uploaded_File) -> bool:

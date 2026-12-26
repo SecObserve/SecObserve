@@ -41,7 +41,7 @@ The directory has to be on a volume:
 
 ## Retention
 
-The setting **Uploaded files retention (months)** defines after how many months files are deleted together with their entries, `0` keeps them forever. A month counts as 31 days. The files are deleted by the housekeeping background task. If the storage fails, the entry stays and the next run tries it again.
+The setting **Uploaded files retention (months)** defines after how many months files are deleted together with their entries, `0` keeps them forever. A month counts as 31 days. The files are deleted by the housekeeping background task. If a file cannot be deleted, its entry stays, the task `Housekeeping` is marked as failed and the next run tries it again.
 
 ## Configuration
 
