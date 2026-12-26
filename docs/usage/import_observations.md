@@ -57,6 +57,8 @@ Sometimes it makes sense to run different scanners on the same target, e.g. Triv
 
 Observations that the other scanner doesn't find anymore, or that have been assessed as `Resolved` or `Duplicate`, are not taken into account, so that a vulnerability found by only one of the scanners is still reported. An observation that has been resolved and is found again stays resolved as long as another scanner finds it as well.
 
+If the same vulnerability of a component is found with and without a Docker image, e.g. by a scan of the image and by the OSV scan, only the observation with the Docker image is kept, even if both have the same scanner. The one without a Docker image is not stored, or set to `Resolved` with its next import. After the observation with the Docker image has been resolved, it is opened again with its next import. Both need the same product / branch / service, the same component with the same PURL, without regard to its qualifiers, and the same origins apart from the Docker image.
+
 ## Initial status of observations
 
 The initial status of imported observations is `Open` by default. If the attribute **Status "In review" for new observations** in a Product or a Product Group is set to `true`, the initial status of new observations will be `In review` for the respective Product or all Products of the Product Group.
