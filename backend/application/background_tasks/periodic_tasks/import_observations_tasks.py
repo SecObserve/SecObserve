@@ -443,7 +443,7 @@ def _scan_products(
     previous_transient = False
     transient_failures = set(failed_before)
     scanner = OSVScanner()
-    for product in products:
+    for product_id in [product.pk for product in products]:
         # Narrows the overlap with the nightly scans, a nightly scan of the current product can still run in parallel
         if _is_nightly_osv_scanning_running():
             save_state(set(), set())
@@ -451,6 +451,11 @@ def _scan_products(
             return "Stopped, the nightly OSV scanning has started."
         if timezone.now() - now >= OSV_DELTA_SCAN_MAX_DURATION:
             break
+        # The product may have been deleted or its scanning disabled since the run has started
+        product = Product.objects.filter(pk=product_id, osv_enabled=True, automatic_osv_scanning_enabled=True).first()
+        if not product:
+            remaining.discard(product_id)
+            continue
         # If this scan kills the process, the product counts as failed, so that it doesn't block the others in every run
         save_state(remaining - (failed_before & {product.pk}), transient_failures | {product.pk})
         try:
@@ -491,8 +496,7 @@ def _scan_products(
     message = f"Read {record_count} changed OSV records, scanned {scanned} products."
     if remaining:
         message += f" {len(remaining)} products are scanned by the next run."
-    if note:
-        message += " " + note
+    message += f" {note}" if note else ""
     if failed:
         raise PeriodicTaskError(message + f"\nOSV scanning failed for {failed} products.")
     return message

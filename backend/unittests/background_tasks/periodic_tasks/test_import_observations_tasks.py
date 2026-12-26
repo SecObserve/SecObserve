@@ -1339,6 +1339,20 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         )
         self.assertEqual(4, len(self._state()))
 
+    def test_osv_delta_scan_skips_product_disabled_during_run(self):
+        self._match_both_products()
+
+        def scan(product, **kwargs):
+            Product.objects.filter(pk=self.delta_product_2.pk).update(osv_enabled=False)
+            return 0, 0, 0
+
+        self.mock_scan.side_effect = scan
+        task_osv_delta_scan()
+
+        self.assertEqual([self.delta_product_1], [call.args[0] for call in self.mock_scan.call_args_list])
+        self.assertEqual((), self._state()[2])
+        self.assertEqual("Read 1 changed OSV records, scanned 1 products.", self._get_task().message)
+
     def test_osv_delta_scan_continues_after_failed_product(self):
         self._put_state(self.t0)
         self._match_both_products()
