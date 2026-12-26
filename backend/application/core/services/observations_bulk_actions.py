@@ -22,6 +22,7 @@ from application.core.services.assessment_approver import (
 from application.core.services.potential_duplicates import (
     set_potential_duplicate,
     set_potential_duplicate_both_ways,
+    set_potential_duplicate_both_ways_bulk,
 )
 from application.core.services.security_gate import check_security_gate
 from application.core.types import Assessment_Status, Status
@@ -58,6 +59,9 @@ def observations_bulk_assessment(  # pylint: disable=too-many-arguments
             propagated_from=None,
             rule_engine=rule_engine,
         )
+
+    # After the loop, because save_assessment() would overwrite the flags with the values read before it
+    set_potential_duplicate_both_ways_bulk(observation_ids)
 
 
 def observations_bulk_delete(product: Product, observation_ids: list[int]) -> None:
