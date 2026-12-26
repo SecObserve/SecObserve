@@ -1,10 +1,12 @@
 from datetime import datetime, timezone
+from json import dumps
 from unittest.mock import patch
 
 from django.core.management import call_command
 from packageurl import PackageURL
 
 from application.core.models import Branch, Product
+from application.import_observations.models import OSV_Cache
 from application.import_observations.parsers.osv.parser import (
     Event,
     OSV_Component,
@@ -978,3 +980,101 @@ class TestOSVParserCache(BaseTestCase):
             observations, _ = parser.get_observations(osv_components, self.product_1, self.branch_1)
 
         self.assertEqual(len(observations), 10)
+
+
+class TestOSVParserCoveredAdvisories(BaseTestCase):
+    def _create_vulnerability(
+        self, osv_id: str, affected_version: str = "7.81.0-1", **kwargs: list[str]
+    ) -> OSV_Vulnerability:
+        modified = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        affected = [{"package": {"ecosystem": "Ubuntu:22.04:LTS", "name": "curl"}, "versions": [affected_version]}]
+        OSV_Cache.objects.create(
+            osv_id=osv_id, modified=modified, data=dumps({"id": osv_id, "affected": affected, **kwargs})
+        )
+        return OSV_Vulnerability(id=osv_id, modified=modified)
+
+    def _get_titles(self, *components: list[OSV_Vulnerability]) -> list[str]:
+        osv_components = [
+            OSV_Component(
+                license_component=License_Component(
+                    component_name="curl",
+                    component_version="7.81.0-1",
+                    component_purl=f"pkg:deb/ubuntu/curl@7.81.0-1?arch=arch{i}&distro=ubuntu-22.04",
+                ),
+                vulnerabilities=set(vulnerabilities),
+            )
+            for i, vulnerabilities in enumerate(components)
+        ]
+        observations, _ = OSVParser().get_observations(osv_components, self.product_1, self.branch_1)
+        return [observation.title for observation in observations]
+
+    def test_all_cves_reported(self):
+        titles = self._get_titles(
+            [
+                self._create_vulnerability("USN-1-1", upstream=["CVE-2026-1", "CVE-2026-2", "UBUNTU-CVE-2026-1"]),
+                self._create_vulnerability("CVE-2026-1"),
+                self._create_vulnerability("UBUNTU-CVE-2026-2", upstream=["CVE-2026-2"]),
+            ]
+        )
+
+        self.assertEqual(["CVE-2026-1", "CVE-2026-2"], titles)
+
+    def test_same_cve_in_aliases_and_upstream(self):
+        titles = self._get_titles(
+            [
+                self._create_vulnerability("USN-1-1", aliases=["CVE-2026-1"], upstream=["CVE-2026-1"]),
+                self._create_vulnerability("CVE-2026-1"),
+            ]
+        )
+
+        self.assertEqual(["CVE-2026-1"], titles)
+
+    def test_cve_not_in_scan(self):
+        titles = self._get_titles(
+            [
+                self._create_vulnerability("USN-1-1", upstream=["CVE-2026-1", "CVE-2026-2"]),
+                self._create_vulnerability("CVE-2026-1"),
+            ]
+        )
+
+        self.assertEqual(["CVE-2026-1", "USN-1-1"], titles)
+
+    def test_component_not_affected_by_cve(self):
+        titles = self._get_titles(
+            [
+                self._create_vulnerability("USN-1-1", upstream=["CVE-2026-1", "CVE-2026-2"]),
+                self._create_vulnerability("CVE-2026-1"),
+                self._create_vulnerability("CVE-2026-2", affected_version="7.80.0-1"),
+            ]
+        )
+
+        self.assertEqual(["CVE-2026-1", "USN-1-1"], titles)
+
+    def test_cves_reported_for_other_component(self):
+        titles = self._get_titles(
+            [self._create_vulnerability("USN-1-1", upstream=["CVE-2026-1", "CVE-2026-2"])],
+            [self._create_vulnerability("CVE-2026-1"), self._create_vulnerability("CVE-2026-2")],
+        )
+
+        self.assertEqual(["USN-1-1", "CVE-2026-1", "CVE-2026-2"], titles)
+
+    def test_advisory_without_cve(self):
+        titles = self._get_titles(
+            [
+                self._create_vulnerability("USN-1-1", aliases=["GHSA-1"]),
+                self._create_vulnerability("CVE-2026-1"),
+            ]
+        )
+
+        self.assertEqual(["CVE-2026-1", "USN-1-1"], titles)
+
+    def test_one_of_many_cves_not_in_scan(self):
+        cves = [f"CVE-2026-{number}" for number in range(10000, 10060)]
+        titles = self._get_titles(
+            [
+                self._create_vulnerability("USN-1-1", upstream=cves),
+                *(self._create_vulnerability(cve) for cve in cves[:-1]),
+            ]
+        )
+
+        self.assertEqual(cves[:-1] + ["USN-1-1"], titles)
