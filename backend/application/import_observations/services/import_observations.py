@@ -6,6 +6,7 @@ from typing import Optional, Tuple
 
 from django.core.files.base import File
 from django.db import transaction
+from django.db.models import QuerySet
 from django.db.models.functions import MD5
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -385,16 +386,25 @@ def _check_security_gate(product: Product, branch: Optional[Branch]) -> None:
         check_security_gate(product)
 
 
-def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
-    import_parameters: ImportParameters, settings: Settings
-) -> Tuple[int, int, int]:
-    observations_before_query = get_observations_for_vulnerability_check(
+def _get_observations_of_same_check(import_parameters: ImportParameters) -> QuerySet[Observation]:
+    observations = get_observations_for_vulnerability_check(
         import_parameters.product,
         import_parameters.branch,
         import_parameters.service,
         import_parameters.filename,
         import_parameters.api_configuration_name,
     )
+    if import_parameters.filename or import_parameters.api_configuration_name:
+        return observations
+
+    # The scans of all scanners and the manually created observations have neither of them
+    return observations.filter(parser=import_parameters.parser)
+
+
+def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
+    import_parameters: ImportParameters, settings: Settings
+) -> Tuple[int, int, int]:
+    observations_before_query = _get_observations_of_same_check(import_parameters)
     if not transaction.get_autocommit():
         # The import locks the product (with its change timestamp) and all these observations anyway. Lock them
         # first, the product before the observations by id, in the order of find_potential_duplicates and EPSS.
