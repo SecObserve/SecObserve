@@ -435,7 +435,7 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     ]
     epss_scores = get_epss_scores_by_cves(cves)
     exploit_informations = get_exploit_information_by_cves(cves)
-    # Read with the first new observation, an import without new observations doesn't need it
+    # Read with the first new or reappearing observation, other imports don't need it
     cross_scanner_observations: Optional[dict[tuple, set[str]]] = None
     created_webhooks = get_subscribed_webhooks(Webhook_Event_Type.OBSERVATION_CREATED, import_parameters.product)
 
@@ -453,6 +453,14 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
         if imported_observation.identity_hash not in observations_this_run:
             # Check if new observation is already there in the same check
             observation_before = observations_before.get(imported_observation.identity_hash)
+            if not observation_before or observation_before.parser_status == Status.STATUS_RESOLVED:
+                if cross_scanner_observations is None:
+                    # In a transaction, the product lock serializes imports of this product; without one, the
+                    # snapshot can miss observations of concurrent imports
+                    cross_scanner_observations = _get_cross_scanner_observations(import_parameters, settings)
+                if _deduplicate_cross_scanner(imported_observation, cross_scanner_observations):
+                    continue
+
             if observation_before:
                 _process_current_observation(
                     imported_observation, observation_before, settings, epss_scores, exploit_informations
@@ -482,29 +490,22 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
                 observations_this_run.add(imported_observation.identity_hash)
                 vulnerability_check_observations.add(observation_before)
             else:
-                if cross_scanner_observations is None:
-                    # In a transaction, the product lock serializes imports of this product; without one, the
-                    # snapshot can miss observations of concurrent imports
-                    cross_scanner_observations = _get_cross_scanner_observations(
-                        import_parameters.product, import_parameters.branch, settings
+                _process_new_observation(imported_observation, settings, epss_scores, exploit_informations)
+
+                set_propagated_assessment_for_new_observation(imported_observation)
+
+                rule_engine.apply_rules_for_observation(imported_observation)
+                vex_engine.apply_vex_statements_for_observation(imported_observation)
+
+                if imported_observation.current_status in Status.STATUS_ACTIVE:
+                    observations_new += 1
+                    emit_observation_event(
+                        Webhook_Event_Type.OBSERVATION_CREATED, imported_observation, created_webhooks
                     )
-                if not _deduplicate_cross_scanner(imported_observation, cross_scanner_observations):
-                    _process_new_observation(imported_observation, settings, epss_scores, exploit_informations)
 
-                    set_propagated_assessment_for_new_observation(imported_observation)
-
-                    rule_engine.apply_rules_for_observation(imported_observation)
-                    vex_engine.apply_vex_statements_for_observation(imported_observation)
-
-                    if imported_observation.current_status in Status.STATUS_ACTIVE:
-                        observations_new += 1
-                        emit_observation_event(
-                            Webhook_Event_Type.OBSERVATION_CREATED, imported_observation, created_webhooks
-                        )
-
-                    # Add identity_hash to set of observations in this run to detect duplicates in this run
-                    observations_this_run.add(imported_observation.identity_hash)
-                    vulnerability_check_observations.add(imported_observation)
+                # Add identity_hash to set of observations in this run to detect duplicates in this run
+                observations_this_run.add(imported_observation.identity_hash)
+                vulnerability_check_observations.add(imported_observation)
 
     observations_resolved = _resolve_unimported_observations(observations_before)
     vulnerability_check_observations.update(observations_resolved)
@@ -817,19 +818,28 @@ _CROSS_SCANNER_FIELDS = (
 
 
 def _get_cross_scanner_observations(
-    product: Product, branch: Optional[Branch], settings: Settings
+    import_parameters: ImportParameters, settings: Settings
 ) -> Optional[dict[tuple, set[str]]]:
     """
     Reads the observations of the product and branch for the cross scanner deduplication in one query,
-    instead of one query per imported observation. Returns the scanners that found each finding,
-    by the values of _CROSS_SCANNER_FIELDS, or None if the deduplication is disabled.
+    instead of one query per imported observation. Returns the scanners that still find each finding,
+    by the values of _CROSS_SCANNER_FIELDS, or None if the deduplication is disabled. The observations
+    of the same vulnerability check are left out, because this import can still resolve them.
     """
     if not settings.feature_cross_scanner_deduplication:
         return None
 
     cross_scanner_observations: dict[tuple, set[str]] = {}
-    for values in Observation.objects.filter(product=product, branch=branch).values_list(
-        *_CROSS_SCANNER_FIELDS, "scanner"
+    for values in (
+        Observation.objects.filter(product=import_parameters.product, branch=import_parameters.branch)
+        .exclude(parser_status=Status.STATUS_RESOLVED)
+        .exclude(current_status__in=(Status.STATUS_RESOLVED, Status.STATUS_DUPLICATE))
+        .exclude(
+            origin_service=import_parameters.service,
+            upload_filename=import_parameters.filename,
+            api_configuration_name=import_parameters.api_configuration_name,
+        )
+        .values_list(*_CROSS_SCANNER_FIELDS, "scanner")
     ):
         cross_scanner_observations.setdefault(values[:-1], set()).add(values[-1])
     return cross_scanner_observations
