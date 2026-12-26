@@ -114,8 +114,9 @@ def _put_object(uploaded_file: Uploaded_File, body: Any, quick: bool) -> None:
         Bucket=django_settings.UPLOADED_FILES_S3_BUCKET,
         Key=uploaded_file.object_key,
         Body=body,
-        # Percent-encoded, headers are ASCII; cut because S3 rejects more than 2 KB, the record has the full values
-        Metadata={key: quote(value)[:300] for key, value in metadata.items() if value},
+        # Percent-encoded, headers are ASCII; cut because S3 rejects more than 2 KB and OpenStack Swift more than
+        # 256 characters per value, the record has the full values
+        Metadata={key: quote(value)[:256] for key, value in metadata.items() if value},
     )
 
 

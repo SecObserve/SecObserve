@@ -239,8 +239,9 @@ class TestArchiveUploadedFile(UploadedFileTestCase):
         self.assertTrue(uploaded_file.object_key.endswith("o.json"))
         # Written, so its name is not too long for the file system
         self.assertEqual(Storage_State.STORAGE_STATE_LOCAL, uploaded_file.storage_state)
-        # S3 allows 2 KB of metadata
+        # S3 allows 2 KB of metadata, OpenStack Swift 256 characters per value
         metadata = self.put_object.call_args.kwargs["Metadata"]
+        self.assertEqual(256, max(len(value) for value in metadata.values()))
         self.assertLessEqual(sum(len(key) + len(value) for key, value in metadata.items()), 2048)
         self.assertEqual(SHA256, metadata["sha256"])
 

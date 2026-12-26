@@ -68,7 +68,7 @@ The files can be found in the bucket without SecObserve, sorted by Product and d
 
 * Characters other than ASCII letters, digits, `.`, `_` and `-` are replaced or removed, long names are cut.
 * After a Product has been renamed, new files are stored in a directory with the new name. Both directories start with the same id.
-* The metadata of every object contains `filename`, `product`, `branch`, `service`, `scanner` and `sha256`. The values are percent-encoded and cut after 300 characters. The user is only stored in the database.
+* The metadata of every object contains `filename`, `product`, `branch`, `service`, `scanner` and `sha256`. The values are percent-encoded and cut after 256 characters. The user is only stored in the database.
 * Everyone who can list the bucket sees the names of the Products and files.
 
 ### Requirements for the bucket
