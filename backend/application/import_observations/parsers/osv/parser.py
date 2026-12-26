@@ -105,7 +105,7 @@ class OSVParser(BaseParser):
     def get_observations(  # pylint: disable=too-many-locals
         self, data: list[OSV_Component], product: Product, branch: Optional[Branch]
     ) -> tuple[list[Observation], str]:
-        observations = []
+        observations: list[Observation] = []
 
         # The same advisory is reported for many components, so it is looked up, downloaded and
         # deserialized once per scan instead of once per component.
@@ -113,6 +113,7 @@ class OSVParser(BaseParser):
         parsed_vulnerabilities: dict[str, tuple[dict, str]] = {}
 
         for osv_component in data:
+            component_observations: list[tuple[Observation, set[str]]] = []
             for vulnerability in sorted(osv_component.vulnerabilities, key=lambda x: x.id):
                 parsed_vulnerability = parsed_vulnerabilities.get(vulnerability.id)
                 if parsed_vulnerability is None:
@@ -195,7 +196,7 @@ class OSVParser(BaseParser):
                         origin_component_dependencies=osv_component.license_component.component_dependencies,
                         origin_component_url=osv_component.license_component.component_url,
                     )
-                    observations.append(observation)
+                    component_observations.append((observation, self._get_cves(osv_vulnerability)))
 
                     observation.unsaved_references = self._get_references(osv_vulnerability)
 
@@ -203,6 +204,8 @@ class OSVParser(BaseParser):
                     evidence.append("OSV Vulnerability")
                     evidence.append(osv_vulnerability_evidence)
                     observation.unsaved_evidences.append(evidence)
+
+            observations += self._leave_out_covered_advisories(component_observations)
 
         return observations, self.get_name()
 
@@ -259,6 +262,21 @@ class OSVParser(BaseParser):
         relevant_osv_cache_items = valid_osv_cache_items + osv_cache_items_from_osv
         osv_cache = {osv_cache_item.osv_id: osv_cache_item for osv_cache_item in relevant_osv_cache_items}
         return osv_cache
+
+    def _leave_out_covered_advisories(
+        self, component_observations: list[tuple[Observation, set[str]]]
+    ) -> list[Observation]:
+        """Leaves out advisories without a CVE as title, if all of their CVEs are reported for the component as well."""
+        titles = {observation.title for observation, _ in component_observations}
+        return [
+            observation
+            for observation, cves in component_observations
+            if observation.title.startswith("CVE-") or not cves or not cves <= titles
+        ]
+
+    def _get_cves(self, osv_vulnerability: dict) -> set[str]:
+        ids = [*osv_vulnerability.get("aliases", []), *osv_vulnerability.get("upstream", [])]
+        return {str(vulnerability_id) for vulnerability_id in ids if str(vulnerability_id).startswith("CVE-")}
 
     def _get_osv_ids(self, osv_vulnerability: dict) -> tuple[str, str]:
         osv_id = str(osv_vulnerability.get("id", ""))
