@@ -2920,6 +2920,14 @@ class TestImportCrossScannerDeduplication(BaseTestCase):
 
         self.assertEqual(number, Observation.objects.count())
 
+    def test_observations_of_other_scanner_assessed_as_resolved_or_duplicate(self):
+        for status in (Status.STATUS_RESOLVED, Status.STATUS_DUPLICATE):
+            with self.subTest(status):
+                Observation.objects.all().delete()
+                number = self._import_and_move_to_other_scanner(assessment_status=status, current_status=status)
+
+                self.assertEqual((number, 0, 0), self._import_file()[:3])
+
     def test_reappearing_observations_with_open_observations_of_other_scanner(self):
         number = self._import_and_move_to_other_scanner(
             parser_status=Status.STATUS_RESOLVED, current_status=Status.STATUS_RESOLVED
@@ -3029,6 +3037,7 @@ class TestGetCrossScannerObservations(BaseTestCase):
 
     def test_get_cross_scanner_observations(self):
         settings = type("Settings", (), {"feature_cross_scanner_deduplication": True})()
+        Observation.objects.update(current_status=Status.STATUS_OPEN)
         observation = Observation.objects.select_related("product", "branch").get(id=1)
 
         import_parameters = MagicMock(

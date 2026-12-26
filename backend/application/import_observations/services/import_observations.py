@@ -812,6 +812,7 @@ def _get_cross_scanner_observations(
     for values in (
         Observation.objects.filter(product=import_parameters.product, branch=import_parameters.branch)
         .exclude(parser_status=Status.STATUS_RESOLVED)
+        .exclude(current_status__in=(Status.STATUS_RESOLVED, Status.STATUS_DUPLICATE))
         .exclude(
             origin_service=import_parameters.service,
             upload_filename=import_parameters.filename,
