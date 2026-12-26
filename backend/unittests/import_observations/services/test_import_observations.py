@@ -3040,6 +3040,37 @@ class TestImportCrossScannerDeduplication(BaseTestCase):
 
         self.assertEqual((number, 0, number), numbers[:3])
 
+    @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
+    @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.get_observations")
+    def test_open_observations_of_other_api_configuration(self, mock_get_observations, mock_check_connection):
+        mock_check_connection.return_value = True, [], {}
+
+        numbers = []
+        for name in ("1", "2"):
+            observation = Observation(
+                title="observation", scanner=f"scanner_{name}", parser_severity=Severity.SEVERITY_HIGH
+            )
+            mock_get_observations.return_value = [observation], observation.scanner
+            numbers.append(
+                api_import_observations(
+                    ApiImportParameters(
+                        api_configuration=Api_Configuration(
+                            name=f"configuration_{name}", product=self.product, parser=Parser.objects.get(id=3)
+                        ),
+                        branch=self.branch,
+                        service_name="",
+                        docker_image_name_tag="",
+                        endpoint_url="",
+                        kubernetes_cluster="",
+                        kubernetes_namespace="",
+                        kubernetes_resource_type="",
+                        kubernetes_resource_name="",
+                    )
+                )
+            )
+
+        self.assertEqual([(1, 0, 0), (0, 0, 0)], numbers)
+
 
 class TestDeduplicateCrossScanner(BaseTestCase):
     def setUp(self) -> None:
