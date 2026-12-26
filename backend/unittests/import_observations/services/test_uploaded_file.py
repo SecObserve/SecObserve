@@ -34,8 +34,10 @@ SHA256 = hashlib.sha256(CONTENT).hexdigest()
 OUTAGE = EndpointConnectionError(endpoint_url="http://s3")
 
 
-def _client_error(code: str) -> ClientError:
-    return ClientError({"Error": {"Code": code, "Message": code}}, "Operation")
+def _client_error(code: str, status: int = 400) -> ClientError:
+    return ClientError(
+        {"Error": {"Code": code, "Message": code}, "ResponseMetadata": {"HTTPStatusCode": status}}, "Operation"
+    )
 
 
 @override_settings(
@@ -582,6 +584,15 @@ class TestHousekeeping(UploadedFileTestCase):
     def test_stops_in_an_outage(self) -> None:
         uploaded_files = [self._create_old() for _ in range(3)]
         self.delete_object.side_effect = [None, OUTAGE]
+
+        self.assertEqual(1, delete_old_uploaded_files())
+
+        self.assertEqual(2, self.delete_object.call_count)
+        self.assertEqual(uploaded_files[1:], list(Uploaded_File.objects.order_by("pk")))
+
+    def test_stops_when_storage_answers_with_server_error(self) -> None:
+        uploaded_files = [self._create_old() for _ in range(3)]
+        self.delete_object.side_effect = [None, _client_error("ServiceUnavailable", 503)]
 
         self.assertEqual(1, delete_old_uploaded_files())
 

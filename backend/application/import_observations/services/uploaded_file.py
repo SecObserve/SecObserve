@@ -296,8 +296,8 @@ def delete_old_uploaded_files() -> int:
             try:
                 if _delete_object(uploaded_file) and _delete_local_copy(uploaded_file.object_key):
                     deleted_pks.append(uploaded_file.pk)
-            except BotoCoreError as e:
-                # No answer, every other object would wait for the same timeout; the next run continues
+            except (BotoCoreError, ClientError) as e:
+                # No answer or a server error, every other object would fail as well; the next run continues
                 logger.warning("Old uploaded files could not be deleted: %s", e)
                 outage = True
                 break
@@ -317,6 +317,8 @@ def _delete_object(uploaded_file: Uploaded_File) -> bool:
         # Only a missing object is as good as deleted, a missing bucket is a wrong configuration
         if e.response["Error"]["Code"] == "NoSuchKey":
             return True
+        if e.response["ResponseMetadata"]["HTTPStatusCode"] >= 500:
+            raise
         logger.warning("Uploaded file %s could not be deleted: %s", uploaded_file.pk, e)
         return False
     return True
