@@ -75,7 +75,7 @@ OSV_DELTA_SCAN_OUTAGE_KEY = "osv_delta_scan_outage"
 OSV_DELTA_SCAN_MAX_SILENT_OUTAGE = timedelta(hours=6)
 
 # Watermark, rows of the last hour, ids of the products to be scanned again by the next run, longest waiting first,
-# ids of those products that have failed with a transient error
+# ids of those products that have failed with a transient error or whose scan was interrupted
 DeltaScanState = tuple[datetime, frozenset[tuple[str, datetime]], tuple[int, ...], frozenset[int]]
 
 
@@ -336,9 +336,6 @@ def task_osv_delta_scan() -> str:
             ),
         )
 
-    # Saved before the scans, so that the products are scanned by the next run if this one is lost
-    save_state({product.pk for product in products}, set(failed_before))
-
     return _scan_products(
         products,
         failed_before,
@@ -454,6 +451,8 @@ def _scan_products(
             return "Stopped, the nightly OSV scanning has started."
         if timezone.now() - now >= OSV_DELTA_SCAN_MAX_DURATION:
             break
+        # If this scan kills the process, the product counts as failed, so that it doesn't block the others in every run
+        save_state(remaining - (failed_before & {product.pk}), transient_failures | {product.pk})
         try:
             scanner.scan_product(
                 product, set_branch_last_import=settings.branch_housekeeping_automatic_scans_keep_active

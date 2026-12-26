@@ -1303,6 +1303,31 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         self.assertEqual((), self._state()[2])
         self.assertEqual(frozenset(), self._state()[3])
 
+    def test_osv_delta_scan_product_killing_the_process_does_not_block_the_others(self):
+        self._match_both_products()
+
+        def scan(product, **kwargs):
+            if product == self.delta_product_1:
+                raise SystemExit
+            return 0, 0, 0
+
+        self.mock_scan.side_effect = scan
+        with self.assertRaises(SystemExit):
+            task_osv_delta_scan()
+        self.assertEqual((self.delta_product_1.pk, self.delta_product_2.pk), self._state()[2])
+        self.assertEqual(frozenset({self.delta_product_1.pk}), self._state()[3])
+
+        self.mock_match.return_value = set()
+        with self.assertRaises(SystemExit):
+            task_osv_delta_scan()
+
+        self.assertEqual(
+            [self.delta_product_1, self.delta_product_2, self.delta_product_1],
+            [call.args[0] for call in self.mock_scan.call_args_list],
+        )
+        self.assertEqual((), self._state()[2])
+        self.assertEqual(frozenset(), self._state()[3])
+
     def test_osv_delta_scan_reads_state_of_older_version(self):
         HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset(), frozenset({self.delta_product_2.pk})))
 

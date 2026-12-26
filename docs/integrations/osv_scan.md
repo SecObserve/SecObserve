@@ -122,6 +122,6 @@ A run starts no further scans after 45 minutes. The next run starts with the pro
 
 After a transient error, e.g. when OSV or the database is temporarily not available, the run is skipped. The next run reads the same changes again, or, if the error happened while scanning, scans the products that were not scanned yet. When these errors have lasted for 6 hours, one exception notification is sent for the whole outage, because a blocked access to `storage.googleapis.com` or `api.osv.dev` would stop delta scanning altogether.
 
-A product that fails with a transient error is scanned again by the next run, after all other products. If it fails again, it is left to the nightly scan, which reports errors that persist.
+A product that fails with a transient error is scanned again by the next run, after all other products. If it fails again, it is left to the nightly scan, which reports errors that persist. The same applies to a product whose scan was interrupted, e.g. because the background process was killed.
 
 The check for the nightly scanning runs before every product, so the nightly scan of the product being scanned at that moment can still run at the same time.
