@@ -1,4 +1,5 @@
 import logging
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import Any, Callable, NamedTuple, Optional
 from uuid import uuid4
@@ -63,15 +64,19 @@ OSV_DELTA_SCAN_OVERLAP = timedelta(hours=1)
 OSV_DELTA_SCAN_MAX_PERIOD = timedelta(days=1)
 # A value of the key-value store is a BLOB of 64 KB on MySQL, a row takes about 55 bytes
 OSV_DELTA_SCAN_MAX_STORED_ROWS = 500
-# More changes, e.g. a bulk rewrite of an ecosystem, are left to the nightly scan
+# Stored in the same value with up to 10 bytes each, those beyond the limit are left to the nightly scan
+OSV_DELTA_SCAN_MAX_STORED_PRODUCTS = 3000
+# The ecosystems with the fewest changes come first, those beyond the limit are left to the nightly scan
 OSV_DELTA_SCAN_MAX_RECORDS = 5000
-OSV_DELTA_SCAN_MAX_PRODUCTS = 100
+# The periodic task is locked while it runs and starts hourly
+OSV_DELTA_SCAN_MAX_DURATION = timedelta(minutes=45)
 # Start of transient errors and whether they have been notified, an outage is notified once
 OSV_DELTA_SCAN_OUTAGE_KEY = "osv_delta_scan_outage"
 OSV_DELTA_SCAN_MAX_SILENT_OUTAGE = timedelta(hours=6)
 
-# Watermark, rows of the last hour, ids of the products to be scanned again by the next run
-DeltaScanState = tuple[datetime, frozenset[tuple[str, datetime]], frozenset[int]]
+# Watermark, rows of the last hour, ids of the products to be scanned again by the next run, longest waiting first,
+# ids of those products that have failed with a transient error or whose scan was interrupted
+DeltaScanState = tuple[datetime, frozenset[tuple[str, datetime]], tuple[int, ...], frozenset[int]]
 
 
 class OSVScanRun(NamedTuple):
@@ -298,13 +303,14 @@ def task_osv_delta_scan() -> str:
         return "Skipped, the nightly OSV scanning is in progress."
 
     now = timezone.now()
-    stored: Optional[DeltaScanState] = HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)
+    stored = _get_delta_scan_state()
     watermark = max(stored[0], now - OSV_DELTA_SCAN_MAX_PERIOD) if stored else now - OSV_DELTA_SCAN_MAX_PERIOD
-    pending = stored[2] if stored else frozenset()
+    pending = stored[2] if stored else ()
+    failed_before = stored[3] if stored else frozenset()
 
     try:
         rows, newest, record_count, products, message = _find_changed_products(
-            watermark, stored[1] if stored else frozenset(), pending
+            watermark, stored[1] if stored else frozenset(), pending, failed_before
         )
     except Exception as e:
         if _is_transient(e):
@@ -319,54 +325,82 @@ def task_osv_delta_scan() -> str:
         # These rows are matched once more by the next run instead
         stored_rows = frozenset()
 
-    def save_state(remaining: set[int]) -> None:
-        HUEY.put(OSV_DELTA_SCAN_KEY, (new_watermark, stored_rows, frozenset(remaining)))
-
-    # Saved before the scans, so that the products are scanned by the next run if this one is lost
-    save_state({product.pk for product in products})
-    if message:
-        HUEY.delete(OSV_DELTA_SCAN_OUTAGE_KEY)
-        return message
+    def save_state(remaining: set[int], transient_failures: set[int]) -> None:
+        HUEY.put(
+            OSV_DELTA_SCAN_KEY,
+            (
+                new_watermark,
+                stored_rows,
+                tuple(product.pk for product in products if product.pk in remaining),
+                frozenset(transient_failures & remaining),
+            ),
+        )
 
     return _scan_products(
-        products, pending, settings=settings, now=now, record_count=record_count, save_state=save_state
+        products,
+        failed_before,
+        settings=settings,
+        now=now,
+        record_count=record_count,
+        note=message,
+        save_state=save_state,
     )
 
 
 def _find_changed_products(
-    watermark: datetime, previous_rows: frozenset[tuple[str, datetime]], pending: frozenset[int]
+    watermark: datetime,
+    previous_rows: frozenset[tuple[str, datetime]],
+    pending: tuple[int, ...],
+    failed_before: frozenset[int],
 ) -> tuple[list[tuple[str, datetime]], Optional[datetime], int, list[Product], str]:
-    """Returns the rows read, the newest modified timestamp, the number of new rows, the products to scan, and
-    a message if the changes are left to the nightly scan."""
+    """Returns the rows read, the newest modified timestamp, the number of new rows, the products to
+    scan, and a message about what is left to the nightly scan."""
     index = get_component_index()
     directories = {ecosystem.split(":", 1)[0] for ecosystems in index.values() for ecosystem in ecosystems}
     rows, newest = read_changed_records(watermark - OSV_DELTA_SCAN_OVERLAP, directories)
     new_rows = [row for row in rows if row not in previous_rows]
-    if len(new_rows) > OSV_DELTA_SCAN_MAX_RECORDS:
-        message = (
-            f"Left {len(new_rows)} changed OSV records to the nightly scan, "
-            f"more than {OSV_DELTA_SCAN_MAX_RECORDS} records."
-        )
-        return rows, newest, len(new_rows), [], message
+    selected_count = 0
+    left_directories: list[str] = []
+    counts = Counter(path.partition("/")[0] for path, _ in new_rows)
+    for directory, count in sorted(counts.items(), key=lambda item: (item[1], item[0])):
+        if selected_count + count > OSV_DELTA_SCAN_MAX_RECORDS:
+            left_directories.append(directory)
+        else:
+            selected_count += count
+    selected_rows = [row for row in rows if row[0].partition("/")[0] not in left_directories]
 
-    product_ids = get_changed_product_ids([path for path, _ in new_rows], index) | set(pending)
+    new_paths = [row[0] for row in selected_rows if row not in previous_rows]
+    product_ids = get_changed_product_ids(new_paths, index) | set(pending)
     products = list(Product.objects.filter(pk__in=product_ids, osv_enabled=True, automatic_osv_scanning_enabled=True))
-    if len(products) > OSV_DELTA_SCAN_MAX_PRODUCTS:
-        message = (
-            f"Left {len(products)} products with changed OSV records to the nightly scan, "
-            f"more than {OSV_DELTA_SCAN_MAX_PRODUCTS} products."
-        )
-        return rows, newest, len(new_rows), [], message
+    message = (
+        f"Left {len(new_rows) - selected_count} changed OSV records of {', '.join(sorted(left_directories))} "
+        "to the nightly scan."
+        if left_directories
+        else ""
+    )
 
-    # Products left over from earlier runs come last, so that one that keeps failing doesn't block the others
-    products.sort(key=lambda product: (product.pk in pending, product.pk))
-    return rows, newest, len(new_rows), products, ""
+    # The products waiting longest must not be overtaken, products that failed before must not block the others
+    position = {pk: i for i, pk in enumerate(pending)}
+    products.sort(
+        key=lambda product: (product.pk in failed_before, position.get(product.pk, len(position)), product.pk)
+    )
+    if len(products) > OSV_DELTA_SCAN_MAX_STORED_PRODUCTS:
+        message += f" Left {len(products) - OSV_DELTA_SCAN_MAX_STORED_PRODUCTS} products to the nightly scan."
+    return selected_rows, newest, selected_count, products[:OSV_DELTA_SCAN_MAX_STORED_PRODUCTS], message.lstrip()
+
+
+def _get_delta_scan_state() -> Optional[DeltaScanState]:
+    stored = HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)
+    if stored and len(stored) == 3:
+        # The state stored by older versions has no failed products
+        return stored[0], stored[1], tuple(stored[2]), frozenset()
+    return stored
 
 
 def _leave_pending_products_to_nightly_scan() -> None:
-    stored: Optional[DeltaScanState] = HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)
+    stored = _get_delta_scan_state()
     if stored and stored[2]:
-        HUEY.put(OSV_DELTA_SCAN_KEY, (stored[0], stored[1], frozenset()))
+        HUEY.put(OSV_DELTA_SCAN_KEY, (stored[0], stored[1], (), frozenset()))
     HUEY.delete(OSV_DELTA_SCAN_OUTAGE_KEY)
 
 
@@ -395,24 +429,35 @@ def _handle_transient_error(e: Exception, now: datetime, product: Optional[Produ
 
 def _scan_products(
     products: list[Product],
-    pending: frozenset[int],
+    failed_before: frozenset[int],
     *,
     settings: Settings,
     now: datetime,
     record_count: int,
-    save_state: Callable[[set[int]], None],
+    note: str,
+    save_state: Callable[[set[int], set[int]], None],
 ) -> str:
     remaining = {product.pk for product in products}
     scanned = 0
     failed = 0
     previous_transient = False
+    transient_failures = set(failed_before)
     scanner = OSVScanner()
-    for product in products:
+    for product_id in [product.pk for product in products]:
         # Narrows the overlap with the nightly scans, a nightly scan of the current product can still run in parallel
         if _is_nightly_osv_scanning_running():
-            save_state(set())
+            save_state(set(), set())
             HUEY.delete(OSV_DELTA_SCAN_OUTAGE_KEY)
             return "Stopped, the nightly OSV scanning has started."
+        if timezone.now() - now >= OSV_DELTA_SCAN_MAX_DURATION:
+            break
+        # The product may have been deleted or its scanning disabled since the run has started
+        product = Product.objects.filter(pk=product_id, osv_enabled=True, automatic_osv_scanning_enabled=True).first()
+        if not product:
+            remaining.discard(product_id)
+            continue
+        # If this scan kills the process, the product counts as failed, so that it doesn't block the others in every run
+        save_state(remaining - (failed_before & {product.pk}), transient_failures | {product.pk})
         try:
             scanner.scan_product(
                 product, set_branch_last_import=settings.branch_housekeeping_automatic_scans_keep_active
@@ -427,28 +472,31 @@ def _scan_products(
                 remaining.discard(product.pk)
                 logger.exception("OSV delta scanning - %s: failed with exception", product)
                 handle_task_exception(e, product=product)
-            elif product.pk in pending and not previous_transient:
+            elif product.pk in failed_before and not previous_transient:
                 # Failed again, the nightly scan covers it and reports errors that persist
                 remaining.discard(product.pk)
                 previous_transient = True
                 logger.warning("OSV delta scanning - %s: left to the nightly scan, %s", product, e)
             elif not scanned or previous_transient:
                 # Nothing has worked since the last transient error, OSV or the database may not be available
-                save_state(remaining)
+                transient_failures.add(product.pk)
+                save_state(remaining, transient_failures)
                 message = _handle_transient_error(e, now, product)
                 if failed:
                     raise PeriodicTaskError(message + f"\nOSV scanning failed for {failed} products.") from e
                 return message
             else:
                 # Scanned again by the next run, after the products with new changes
+                transient_failures.add(product.pk)
                 previous_transient = True
 
-    save_state(remaining)
+    save_state(remaining, transient_failures)
     HUEY.delete(OSV_DELTA_SCAN_OUTAGE_KEY)
 
     message = f"Read {record_count} changed OSV records, scanned {scanned} products."
     if remaining:
-        message += f" {len(remaining)} products are scanned again by the next run."
+        message += f" {len(remaining)} products are scanned by the next run."
+    message += f" {note}" if note else ""
     if failed:
         raise PeriodicTaskError(message + f"\nOSV scanning failed for {failed} products.")
     return message

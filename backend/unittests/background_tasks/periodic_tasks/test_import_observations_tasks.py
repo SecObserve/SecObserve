@@ -826,8 +826,8 @@ class TestTaskOSVDeltaScan(BaseTestCase):
     def _state(self) -> tuple:
         return HUEY.get(OSV_DELTA_SCAN_KEY, peek=True)
 
-    def _put_state(self, watermark, rows=frozenset(), pending=frozenset()) -> None:
-        HUEY.put(OSV_DELTA_SCAN_KEY, (watermark, rows, pending))
+    def _put_state(self, watermark, rows=frozenset(), pending=(), failed=frozenset()) -> None:
+        HUEY.put(OSV_DELTA_SCAN_KEY, (watermark, rows, pending, failed))
 
     def test_osv_delta_scan_scans_matched_products_and_moves_watermark(self):
         self._put_state(self.t0)
@@ -836,7 +836,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         self.mock_read.assert_called_once_with(self.t0 - timedelta(hours=1), {"PyPI"})
         self.mock_scan.assert_called_once_with(self.delta_product_1, set_branch_last_import=ANY)
-        self.assertEqual((self.t1, frozenset({("PyPI/GHSA-1", self.t1)}), frozenset()), self._state())
+        self.assertEqual((self.t1, frozenset({("PyPI/GHSA-1", self.t1)}), (), frozenset()), self._state())
         self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
         self.assertEqual("Read 1 changed OSV records, scanned 1 products.", self._get_task().message)
 
@@ -846,7 +846,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         task_osv_delta_scan()
 
-        self.assertEqual((self.t1, frozenset({("PyPI/GHSA-2", self.t1)}), frozenset()), self._state())
+        self.assertEqual((self.t1, frozenset({("PyPI/GHSA-2", self.t1)}), (), frozenset()), self._state())
 
     def test_osv_delta_scan_stores_no_rows_above_limit(self):
         rows = [(f"PyPI/GHSA-{i}", self.t1) for i in range(501)]
@@ -854,7 +854,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         task_osv_delta_scan()
 
-        self.assertEqual((self.t1, frozenset(), frozenset()), self._state())
+        self.assertEqual((self.t1, frozenset(), (), frozenset()), self._state())
 
     def test_osv_delta_scan_does_not_move_watermark_into_the_future(self):
         future = self.now + timedelta(days=10)
@@ -873,6 +873,16 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         self.mock_match.assert_called_once_with(["PyPI/GHSA-2"], ANY)
         self.assertEqual(frozenset({("PyPI/GHSA-2", t2), ("PyPI/GHSA-1", self.t1)}), self._state()[1])
+
+    def test_osv_delta_scan_keeps_rows_of_directories_without_new_rows(self):
+        rows = [("Maven/GHSA-9", self.t1), ("PyPI/GHSA-1", self.t1)]
+        self._put_state(self.t1, frozenset({("PyPI/GHSA-1", self.t1)}))
+        self.mock_read.return_value = (rows, self.t1)
+
+        task_osv_delta_scan()
+
+        self.mock_match.assert_called_once_with(["Maven/GHSA-9"], ANY)
+        self.assertEqual(frozenset(rows), self._state()[1])
 
     def test_osv_delta_scan_first_run_reads_last_day(self):
         task_osv_delta_scan()
@@ -897,7 +907,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         self.assertIsNone(HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
 
     def test_osv_delta_scan_skipped_while_nightly_run_key_set(self):
-        self._put_state(self.t0, pending=frozenset({self.delta_product_1.pk}))
+        self._put_state(self.t0, pending=(self.delta_product_1.pk,), failed=frozenset({self.delta_product_1.pk}))
         HUEY.put(OSV_SCAN_RUN_KEY, OSVScanRun("run", self.now, 2))
         HUEY.put(OSV_DELTA_SCAN_OUTAGE_KEY, (self.t0, False))
 
@@ -905,7 +915,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         self.mock_read.assert_not_called()
         # The nightly run scans the pending products
-        self.assertEqual((self.t0, frozenset(), frozenset()), self._state())
+        self.assertEqual((self.t0, frozenset(), (), frozenset()), self._state())
         self.assertIsNone(HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
 
     def test_osv_delta_scan_skipped_while_nightly_task_running(self):
@@ -929,7 +939,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         self.assertEqual(1, self.mock_scan.call_count)
         # The nightly run scans the remaining products
-        self.assertEqual((self.t1, frozenset({("PyPI/GHSA-1", self.t1)}), frozenset()), self._state())
+        self.assertEqual((self.t1, frozenset({("PyPI/GHSA-1", self.t1)}), (), frozenset()), self._state())
 
     def test_osv_delta_scan_keeps_watermark_when_reading_fails(self):
         self._put_state(self.t0)
@@ -938,7 +948,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         task_osv_delta_scan()
 
         self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
-        self.assertEqual((self.t0, frozenset(), frozenset()), self._state())
+        self.assertEqual((self.t0, frozenset(), (), frozenset()), self._state())
 
     def test_osv_delta_scan_skips_run_when_bucket_unavailable(self):
         self._put_state(self.t0)
@@ -948,7 +958,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
         self.assertTrue(self._get_task().message.startswith("Skipped after a transient error"))
-        self.assertEqual((self.t0, frozenset(), frozenset()), self._state())
+        self.assertEqual((self.t0, frozenset(), (), frozenset()), self._state())
 
     def test_osv_delta_scan_stops_on_transient_error_before_any_success(self):
         self._match_both_products()
@@ -959,7 +969,8 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         self.assertEqual(1, self.mock_scan.call_count)
         self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
         self.assertIn("while scanning delta_1", self._get_task().message)
-        self.assertEqual(frozenset({self.delta_product_1.pk, self.delta_product_2.pk}), self._state()[2])
+        self.assertEqual((self.delta_product_1.pk, self.delta_product_2.pk), self._state()[2])
+        self.assertEqual(frozenset({self.delta_product_1.pk}), self._state()[3])
 
     def test_osv_delta_scan_retries_product_with_transient_error_in_next_run(self):
         self._match_both_products()
@@ -968,7 +979,8 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         task_osv_delta_scan()
 
         self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
-        self.assertEqual(frozenset({self.delta_product_2.pk}), self._state()[2])
+        self.assertEqual((self.delta_product_2.pk,), self._state()[2])
+        self.assertEqual(frozenset({self.delta_product_2.pk}), self._state()[3])
         self.assertIsNone(HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
 
     def test_osv_delta_scan_stops_on_second_transient_error_in_a_row(self):
@@ -979,10 +991,11 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         task_osv_delta_scan()
 
         self.assertEqual(3, self.mock_scan.call_count)
-        self.assertEqual(frozenset({self.delta_product_2.pk, delta_product_3.pk}), self._state()[2])
+        self.assertEqual((self.delta_product_2.pk, delta_product_3.pk), self._state()[2])
+        self.assertEqual(frozenset({self.delta_product_2.pk, delta_product_3.pk}), self._state()[3])
 
     def test_osv_delta_scan_leaves_pending_product_failing_again_to_nightly(self):
-        self._put_state(self.t0, pending=frozenset({self.delta_product_2.pk}))
+        self._put_state(self.t0, pending=(self.delta_product_2.pk,), failed=frozenset({self.delta_product_2.pk}))
         self.mock_scan.side_effect = [(0, 0, 0), requests.ConnectionError("read timeout")]
 
         task_osv_delta_scan()
@@ -992,27 +1005,34 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         )
         self.mock_handle_task_exception.assert_not_called()
         self.assertEqual(Status.STATUS_SUCCESS, self._get_task().status)
-        self.assertEqual(frozenset(), self._state()[2])
+        self.assertEqual((), self._state()[2])
+        self.assertEqual(frozenset(), self._state()[3])
 
     def test_osv_delta_scan_leaves_lone_pending_product_failing_again_to_nightly(self):
-        self._put_state(self.t0, pending=frozenset({self.delta_product_1.pk}))
+        self._put_state(self.t0, pending=(self.delta_product_1.pk,), failed=frozenset({self.delta_product_1.pk}))
         self.mock_match.return_value = set()
         self.mock_scan.side_effect = requests.ConnectionError("read timeout")
 
         task_osv_delta_scan()
 
-        self.assertEqual(frozenset(), self._state()[2])
+        self.assertEqual((), self._state()[2])
+        self.assertEqual(frozenset(), self._state()[3])
         self.assertIsNone(HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
 
     def test_osv_delta_scan_stops_when_two_pending_products_fail_again(self):
-        self._put_state(self.t0, pending=frozenset({self.delta_product_1.pk, self.delta_product_2.pk}))
+        self._put_state(
+            self.t0,
+            pending=(self.delta_product_1.pk, self.delta_product_2.pk),
+            failed=frozenset({self.delta_product_1.pk, self.delta_product_2.pk}),
+        )
         self.mock_match.return_value = set()
         self.mock_scan.side_effect = requests.ConnectionError("api.osv.dev unreachable")
 
         task_osv_delta_scan()
 
         self.assertEqual(2, self.mock_scan.call_count)
-        self.assertEqual(frozenset({self.delta_product_2.pk}), self._state()[2])
+        self.assertEqual((self.delta_product_2.pk,), self._state()[2])
+        self.assertEqual(frozenset({self.delta_product_2.pk}), self._state()[3])
         self.assertEqual((self.now, False), HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
 
     def test_osv_delta_scan_does_not_keep_failed_product(self):
@@ -1023,10 +1043,10 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         self.mock_handle_task_exception.assert_called_once()
         self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
-        self.assertEqual(frozenset({self.delta_product_2.pk}), self._state()[2])
+        self.assertEqual((self.delta_product_2.pk,), self._state()[2])
 
-    def test_osv_delta_scan_scans_pending_products_after_new_ones(self):
-        self._put_state(self.t0, pending=frozenset({self.delta_product_1.pk}))
+    def test_osv_delta_scan_scans_failed_products_after_new_ones(self):
+        self._put_state(self.t0, pending=(self.delta_product_1.pk,), failed=frozenset({self.delta_product_1.pk}))
         self.mock_match.return_value = {self.delta_product_2.pk}
 
         task_osv_delta_scan()
@@ -1034,7 +1054,8 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         self.assertEqual(
             [self.delta_product_2, self.delta_product_1], [call.args[0] for call in self.mock_scan.call_args_list]
         )
-        self.assertEqual(frozenset(), self._state()[2])
+        self.assertEqual((), self._state()[2])
+        self.assertEqual(frozenset(), self._state()[3])
 
     def test_osv_delta_scan_starts_outage_on_first_transient_error(self):
         self.mock_read.side_effect = requests.ConnectionError("storage.googleapis.com unreachable")
@@ -1075,7 +1096,7 @@ class TestTaskOSVDeltaScan(BaseTestCase):
         task_osv_delta_scan()
 
         self.assertEqual(Status.STATUS_FAILURE, self._get_task().status)
-        self.assertEqual(frozenset({self.delta_product_1.pk}), self._state()[2])
+        self.assertEqual((self.delta_product_1.pk,), self._state()[2])
 
     def test_osv_delta_scan_names_the_database_for_other_transient_errors(self):
         HUEY.put(OSV_DELTA_SCAN_OUTAGE_KEY, (self.now - timedelta(hours=7), False))
@@ -1092,34 +1113,245 @@ class TestTaskOSVDeltaScan(BaseTestCase):
 
         self.assertIsNone(HUEY.get(OSV_DELTA_SCAN_OUTAGE_KEY, peek=True))
 
-    def test_osv_delta_scan_leaves_too_many_records_to_nightly(self):
-        self._put_state(self.t0, pending=frozenset({self.delta_product_2.pk}))
-        self.mock_read.return_value = ([("PyPI/GHSA-1", self.t1), ("PyPI/GHSA-2", self.t1)], self.t1)
+    def test_osv_delta_scan_leaves_large_directory_to_nightly(self):
+        self._put_state(self.t0)
+        self.mock_match.return_value = {self.delta_product_1.pk}
+        self.mock_read.return_value = (
+            [("PyPI/GHSA-1", self.t1)] + [(f"Ubuntu/GHSA-{i}", self.t1) for i in range(2)],
+            self.t1,
+        )
 
         with patch(f"{TASKS}.OSV_DELTA_SCAN_MAX_RECORDS", 1):
             task_osv_delta_scan()
 
-        self.mock_match.assert_not_called()
-        self.mock_scan.assert_not_called()
-        self.assertEqual(self.t1, self._state()[0])
-        self.assertEqual(frozenset(), self._state()[2])
+        self.mock_match.assert_called_once_with(["PyPI/GHSA-1"], ANY)
+        self.assertEqual(1, self.mock_scan.call_count)
+        self.assertEqual((self.t1, frozenset({("PyPI/GHSA-1", self.t1)}), (), frozenset()), self._state())
         self.assertEqual(
-            "Left 2 changed OSV records to the nightly scan, more than 1 records.", self._get_task().message
+            "Read 1 changed OSV records, scanned 1 products. Left 2 changed OSV records of Ubuntu to the nightly scan.",
+            self._get_task().message,
         )
 
-    def test_osv_delta_scan_leaves_too_many_products_to_nightly(self):
+    def test_osv_delta_scan_smallest_directories_are_processed_first(self):
+        self._put_state(self.t0, pending=(self.delta_product_2.pk,))
+        self.mock_match.return_value = {self.delta_product_1.pk}
+        self.mock_read.return_value = (
+            [(f"npm/GHSA-{i}", self.t1) for i in range(2)]
+            + [(f"Maven/GHSA-{i}", self.t1) for i in range(2)]
+            + [("PyPI/GHSA-1", self.t1)],
+            self.t1,
+        )
+
+        with patch(f"{TASKS}.OSV_DELTA_SCAN_MAX_RECORDS", 3):
+            task_osv_delta_scan()
+
+        paths = self.mock_match.call_args.args[0]
+        self.assertEqual(["Maven/GHSA-0", "Maven/GHSA-1", "PyPI/GHSA-1"], paths)
+        self.assertEqual(2, self.mock_scan.call_count)
+        self.assertEqual(self.t1, self._state()[0])
+        self.assertIn(
+            "Left 2 changed OSV records of npm to the nightly scan.",
+            self._get_task().message,
+        )
+
+    def test_osv_delta_scan_leaves_biggest_directory_to_nightly_when_first_by_name(self):
+        self._put_state(self.t0)
+        self.mock_match.return_value = {self.delta_product_1.pk}
+        self.mock_read.return_value = (
+            [(f"Alpine/GHSA-{i}", self.t1) for i in range(3)]
+            + [(f"Maven/GHSA-{i}", self.t1) for i in range(2)]
+            + [("PyPI/GHSA-1", self.t1)],
+            self.t1,
+        )
+
+        with patch(f"{TASKS}.OSV_DELTA_SCAN_MAX_RECORDS", 3):
+            task_osv_delta_scan()
+
+        self.assertEqual(["Maven/GHSA-0", "Maven/GHSA-1", "PyPI/GHSA-1"], self.mock_match.call_args.args[0])
+        self.assertIn("Left 3 changed OSV records of Alpine to the nightly scan.", self._get_task().message)
+
+    def test_osv_delta_scan_does_not_store_rows_of_left_out_directory(self):
+        self._put_state(self.t0)
+        self.mock_match.return_value = {self.delta_product_1.pk}
+        self.mock_read.return_value = (
+            [(f"Ubuntu/GHSA-{i}", self.t1) for i in range(3)] + [(f"PyPI/GHSA-{i}", self.t1) for i in range(2)],
+            self.t1,
+        )
+
+        with patch(f"{TASKS}.OSV_DELTA_SCAN_MAX_RECORDS", 2):
+            task_osv_delta_scan()
+
+        self.assertEqual(frozenset({("PyPI/GHSA-0", self.t1), ("PyPI/GHSA-1", self.t1)}), self._state()[1])
+        self.assertIn("Left 3 changed OSV records of Ubuntu to the nightly scan.", self._get_task().message)
+
+    def test_osv_delta_scan_leaves_all_records_to_nightly_and_scans_pending_products(self):
+        self._put_state(self.t0, pending=(self.delta_product_1.pk,))
+        self.mock_read.return_value = ([("Ubuntu/GHSA-1", self.t1)], self.t1)
+
+        with patch(f"{TASKS}.OSV_DELTA_SCAN_MAX_RECORDS", 0):
+            task_osv_delta_scan()
+
+        self.mock_match.assert_called_once_with([], ANY)
+        self.assertEqual(1, self.mock_scan.call_count)
+        self.assertEqual(self.delta_product_1, self.mock_scan.call_args.args[0])
+        self.assertEqual((self.t1, frozenset(), (), frozenset()), self._state())
+        self.assertIn("Left 1 changed OSV records of Ubuntu to the nightly scan.", self._get_task().message)
+
+    def test_osv_delta_scan_time_limit_keeps_remaining_products_pending(self):
         self._put_state(self.t0)
         self._match_both_products()
 
-        with patch(f"{TASKS}.OSV_DELTA_SCAN_MAX_PRODUCTS", 1):
+        def now():
+            return self.now + timedelta(minutes=46) if self.mock_scan.call_count else self.now
+
+        with patch(f"{TASKS}.timezone.now", side_effect=now):
             task_osv_delta_scan()
 
-        self.mock_scan.assert_not_called()
-        self.assertEqual(self.t1, self._state()[0])
-        self.assertEqual(
-            "Left 2 products with changed OSV records to the nightly scan, more than 1 products.",
+        self.assertEqual(1, self.mock_scan.call_count)
+        self.assertEqual((self.delta_product_2.pk,), self._state()[2])
+        self.assertEqual(frozenset(), self._state()[3])
+        self.assertIn(
+            "Read 1 changed OSV records, scanned 1 products. 1 products are scanned by the next run.",
             self._get_task().message,
         )
+
+        self.mock_match.return_value = set()
+        with patch(f"{TASKS}.timezone.now", return_value=self.now + timedelta(hours=1)):
+            task_osv_delta_scan()
+
+        self.assertEqual(2, self.mock_scan.call_count)
+        self.assertEqual(self.delta_product_2, self.mock_scan.call_args_list[1].args[0])
+        self.assertEqual((), self._state()[2])
+        self.assertEqual(frozenset(), self._state()[3])
+
+    def test_osv_delta_scan_scans_products_out_of_time_first_after_bulk_update(self):
+        self._put_state(self.t0)
+        rows = [(f"PyPI/GHSA-{i}", self.t1) for i in range(501)]
+        self.mock_read.return_value = (rows, self.t1)
+        self._match_both_products()
+
+        # Every scan takes longer than the time limit of a run
+        with patch(
+            f"{TASKS}.timezone.now", side_effect=lambda: self.now + timedelta(minutes=46) * self.mock_scan.call_count
+        ):
+            task_osv_delta_scan()
+            task_osv_delta_scan()
+
+        self.assertEqual(
+            [self.delta_product_1, self.delta_product_2], [call.args[0] for call in self.mock_scan.call_args_list]
+        )
+        self.assertEqual(501, len(self.mock_match.call_args.args[0]))
+
+    def test_osv_delta_scan_scans_longest_waiting_product_first(self):
+        delta_product_3 = _create_product("delta_3", vulnerablecode=False)
+        self.mock_match.return_value = {self.delta_product_1.pk, self.delta_product_2.pk, delta_product_3.pk}
+
+        # Every scan takes longer than the time limit of a run, and all products have new changes in every run
+        with patch(
+            f"{TASKS}.timezone.now", side_effect=lambda: self.now + timedelta(minutes=46) * self.mock_scan.call_count
+        ):
+            for _ in range(4):
+                task_osv_delta_scan()
+
+        self.assertEqual(
+            [self.delta_product_1, self.delta_product_2, delta_product_3, self.delta_product_1],
+            [call.args[0] for call in self.mock_scan.call_args_list],
+        )
+        self.assertEqual((self.delta_product_2.pk, delta_product_3.pk), self._state()[2])
+
+    @patch(f"{TASKS}.OSV_DELTA_SCAN_MAX_STORED_PRODUCTS", 1)
+    def test_osv_delta_scan_leaves_products_above_limit_to_nightly(self):
+        self._put_state(self.t0, pending=(self.delta_product_2.pk,))
+
+        task_osv_delta_scan()
+
+        self.assertEqual([self.delta_product_2], [call.args[0] for call in self.mock_scan.call_args_list])
+        self.assertEqual((), self._state()[2])
+        self.assertEqual(
+            "Read 1 changed OSV records, scanned 1 products. Left 1 products to the nightly scan.",
+            self._get_task().message,
+        )
+
+    def test_osv_delta_scan_keeps_product_out_of_time_after_first_transient_error(self):
+        self._put_state(self.t0, pending=(self.delta_product_1.pk, self.delta_product_2.pk))
+        self.mock_match.return_value = set()
+        self.mock_scan.side_effect = [(0, 0, 0), requests.ConnectionError("read timeout")]
+
+        task_osv_delta_scan()
+
+        self.assertEqual((self.delta_product_2.pk,), self._state()[2])
+        self.assertEqual(frozenset({self.delta_product_2.pk}), self._state()[3])
+
+    def test_osv_delta_scan_product_failing_first_does_not_block_the_others(self):
+        self._match_both_products()
+
+        def scan(product, **kwargs):
+            if product == self.delta_product_1:
+                raise requests.ConnectionError("read timeout")
+            return 0, 0, 0
+
+        self.mock_scan.side_effect = scan
+        task_osv_delta_scan()
+
+        self.mock_match.return_value = set()
+        task_osv_delta_scan()
+
+        self.assertEqual(
+            [self.delta_product_1, self.delta_product_2, self.delta_product_1],
+            [call.args[0] for call in self.mock_scan.call_args_list],
+        )
+        self.assertEqual((), self._state()[2])
+        self.assertEqual(frozenset(), self._state()[3])
+
+    def test_osv_delta_scan_product_killing_the_process_does_not_block_the_others(self):
+        self._match_both_products()
+
+        def scan(product, **kwargs):
+            if product == self.delta_product_1:
+                raise SystemExit
+            return 0, 0, 0
+
+        self.mock_scan.side_effect = scan
+        with self.assertRaises(SystemExit):
+            task_osv_delta_scan()
+        self.assertEqual((self.delta_product_1.pk, self.delta_product_2.pk), self._state()[2])
+        self.assertEqual(frozenset({self.delta_product_1.pk}), self._state()[3])
+
+        self.mock_match.return_value = set()
+        with self.assertRaises(SystemExit):
+            task_osv_delta_scan()
+
+        self.assertEqual(
+            [self.delta_product_1, self.delta_product_2, self.delta_product_1],
+            [call.args[0] for call in self.mock_scan.call_args_list],
+        )
+        self.assertEqual((), self._state()[2])
+        self.assertEqual(frozenset(), self._state()[3])
+
+    def test_osv_delta_scan_reads_state_of_older_version(self):
+        HUEY.put(OSV_DELTA_SCAN_KEY, (self.t0, frozenset(), frozenset({self.delta_product_2.pk})))
+
+        task_osv_delta_scan()
+
+        self.assertEqual(
+            [self.delta_product_2, self.delta_product_1],
+            [call.args[0] for call in self.mock_scan.call_args_list],
+        )
+        self.assertEqual(4, len(self._state()))
+
+    def test_osv_delta_scan_skips_product_disabled_during_run(self):
+        self._match_both_products()
+
+        def scan(product, **kwargs):
+            Product.objects.filter(pk=self.delta_product_2.pk).update(osv_enabled=False)
+            return 0, 0, 0
+
+        self.mock_scan.side_effect = scan
+        task_osv_delta_scan()
+
+        self.assertEqual([self.delta_product_1], [call.args[0] for call in self.mock_scan.call_args_list])
+        self.assertEqual((), self._state()[2])
+        self.assertEqual("Read 1 changed OSV records, scanned 1 products.", self._get_task().message)
 
     def test_osv_delta_scan_continues_after_failed_product(self):
         self._put_state(self.t0)
