@@ -329,6 +329,9 @@ class Settings(Model, DirtyFieldsMixin):
         validators=[MinValueValidator(0), MaxValueValidator(1200)],
         help_text="Months before audit events are deleted, 0 means keep forever",
     )
+    feature_uploaded_file_archive = BooleanField(
+        default=False, help_text="Keep the original files of uploads in the object storage"
+    )
     uploaded_file_retention_months = IntegerField(
         default=0,
         validators=[MinValueValidator(0), MaxValueValidator(1200)],

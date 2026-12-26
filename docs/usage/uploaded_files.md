@@ -1,12 +1,12 @@
 # Uploaded files
 
-SecObserve can keep the original file of every upload of observations or SBOMs in an S3-compatible object storage, for audits and to compare the observations with the report they came from. The archive is switched off by default, see [Configuration](#configuration).
+SecObserve can keep the original file of every upload of observations or SBOMs in an S3-compatible object storage, for audits and to compare the observations with the report they came from. The archive is disabled by default, see [Configuration](#configuration).
 
 Every successful upload gets its own entry with the unchanged file, a later upload with the same file name does not replace it. These files are not kept:
 
 * Results of [API imports](../integrations/api_import.md) and ScanCode.io, there is no uploaded file.
 * Uploads that were rejected, e.g. because no parser was found.
-* Uploads from before the archive was switched on.
+* Uploads from before the archive was enabled or while it is disabled.
 
 ## List and download
 
@@ -48,7 +48,12 @@ The setting **Uploaded files retention (months)** defines after how many months 
 !!! warning
     Reports of secret scanners contain the found secrets in plaintext. SecObserve redacts them in its database, but the archive keeps the original file. Everyone who can read the bucket or the volume with the local copies can read these secrets.
 
-The storage is configured with [environment variables](../getting_started/configuration.md#backend), the archive is active as soon as `S3_BUCKET` is set. All variables have to be set for the `api` and the `background` containers.
+The archive needs two steps:
+
+1. Configure the storage with the `S3_` [environment variables](../getting_started/configuration.md#backend). All variables have to be set for the `api` and the `background` containers.
+2. Activate `Enable archive of uploaded files` in the `Features` section of the [Settings](../getting_started/configuration.md#administration-in-secobserve).
+
+If the archive is disabled again, new uploads are not kept and the list of uploaded files is hidden in the user interface. Files that are already in the archive stay there until the end of their retention, and transfers that have failed are still retried.
 
 Any storage service can be used that supports the S3 API with signature version 4. Services other than AWS need `S3_ENDPOINT_URL`, the region name of the service in `S3_REGION` and in most cases `path` as `S3_ADDRESSING_STYLE`. If the service uses a certificate of an internal CA, set `AWS_CA_BUNDLE` to the path of a file with the CA certificates.
 
@@ -74,6 +79,6 @@ The files can be found in the bucket without SecObserve, sorted by Product and d
 ### Requirements for the bucket
 
 * The credentials need the permissions `s3:PutObject`, `s3:GetObject` and `s3:DeleteObject`. With AWS also `s3:ListBucket`, otherwise the download of a file that is missing in the bucket fails with an internal error instead of `404`.
-* Encryption has to be enabled on the bucket before the archive is switched on. SecObserve does not send an encryption header and does not check the bucket. AWS encrypts new objects by default.
+* Encryption has to be enabled on the bucket before the archive is enabled. SecObserve does not send an encryption header and does not check the bucket. AWS encrypts new objects by default.
 * Object Lock and bucket policies that deny uploads without an encryption header are not supported.
 * With versioning, deleted files stay in the bucket as noncurrent versions, a lifecycle rule has to remove them. No lifecycle rule should delete files before the retention ends.

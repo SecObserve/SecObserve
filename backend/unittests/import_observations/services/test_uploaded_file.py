@@ -85,12 +85,18 @@ class UploadedFileTestCase(BaseTestCase):
         self.product = Product(id=4711, name="product")
         self.file = SimpleUploadedFile("report.json", CONTENT)
         self.file.read()  # detect_parser() has read the file to its end
+        self._enable_archive(True)
 
         patcher = patch(f"{SERVICE}._get_client")
         self.mock_get_client = patcher.start()
         self.addCleanup(patcher.stop)
         self.put_object = self.mock_get_client.return_value.put_object
         self.delete_object = self.mock_get_client.return_value.delete_object
+
+    def _enable_archive(self, enabled: bool) -> None:
+        settings = Settings.load()
+        settings.feature_uploaded_file_archive = enabled
+        settings.save()
 
     def _use_local_dir(self) -> None:
         directory = TemporaryDirectory()
@@ -183,14 +189,16 @@ class TestArchiveUploadedFile(UploadedFileTestCase):
         self.assertFalse(Uploaded_File.objects.exists())
         self.put_object.assert_not_called()
 
-    @override_settings(S3_BUCKET="")
-    def test_disabled_without_bucket(self) -> None:
-        with self.captureOnCommitCallbacks(execute=True) as callbacks:
-            archive_uploaded_file(self.product, None, None, self.file, "report.json", "")
+    def test_needs_bucket_and_setting(self) -> None:
+        for bucket, enabled in (("", True), ("bucket", False)):
+            with self.subTest(bucket=bucket, enabled=enabled), override_settings(S3_BUCKET=bucket):
+                self._enable_archive(enabled)
+                with self.captureOnCommitCallbacks(execute=True) as callbacks:
+                    archive_uploaded_file(self.product, None, None, self.file, "report.json", "")
 
-        self.assertEqual([], callbacks)
-        self.assertFalse(Uploaded_File.objects.exists())
-        self.mock_get_client.assert_not_called()
+                self.assertEqual([], callbacks)
+                self.assertFalse(Uploaded_File.objects.exists())
+                self.mock_get_client.assert_not_called()
 
     def test_same_file_twice(self) -> None:
         self.assertNotEqual(self._archive().object_key, self._archive().object_key)
@@ -478,6 +486,14 @@ class TestRetryUploadedFiles(UploadedFileTestCase):
         for state, uploaded_file in zip(states, uploaded_files):
             self._assert_state(state, uploaded_file)
 
+    def test_retry_after_archive_is_disabled(self) -> None:
+        uploaded_file = self._create_local()
+        self._enable_archive(False)
+
+        retry_uploaded_files()
+
+        self._assert_state(Storage_State.STORAGE_STATE_STORED, uploaded_file)
+
     def test_retry_without_directory_or_bucket(self) -> None:
         uploaded_file = self._create_local(days=8)
 
@@ -513,6 +529,12 @@ class TestHousekeeping(UploadedFileTestCase):
         # Not the configured bucket, there the object is missing and would count as deleted
         self.delete_object.assert_called_once_with(Bucket="old-bucket", Key=old.object_key)
         self.assertEqual([recent], list(Uploaded_File.objects.all()))
+
+    def test_delete_after_archive_is_disabled(self) -> None:
+        self._create_old()
+        self._enable_archive(False)
+
+        self.assertEqual(1, delete_old_uploaded_files())
 
     def test_keep_forever(self) -> None:
         self._set_retention(0)

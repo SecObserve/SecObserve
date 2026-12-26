@@ -57,7 +57,8 @@ def _get_client(quick: bool) -> Any:
 def archive_uploaded_file(  # pylint: disable=too-many-positional-arguments
     product: Product, branch: Optional[Branch], service: Optional[Service], file: File, filename: str, scanner: str
 ) -> None:
-    if not django_settings.S3_BUCKET:
+    # Files that are already in the archive stay under control of the retry and the retention when it is disabled
+    if not django_settings.S3_BUCKET or not Settings.load().feature_uploaded_file_archive:
         return
 
     sha256 = hashlib.sha256()

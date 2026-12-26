@@ -314,6 +314,15 @@ export const FeaturesInputs = () => (
 
         <FeatureGroup label="Uploaded files" />
         <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
+                <Stack spacing={2}>
+                    <BooleanInput
+                        source="feature_uploaded_file_archive"
+                        label="Enable archive of uploaded files"
+                        helperText="Keep the original files of uploads, needs an object storage (S3_BUCKET)"
+                    />
+                </Stack>
+            </Grid>
             <Grid size={3}>
                 <Stack spacing={2}>
                     <NumberInput
@@ -568,6 +577,13 @@ export const FeaturesFields = () => {
 
             <FeatureGroup label="Uploaded files" />
             <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        <Labeled label="Enable archive of uploaded files">
+                            <BooleanField source="feature_uploaded_file_archive" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
                 <Grid size={3}>
                     <Stack spacing={2}>
                         <Labeled label="Uploaded files retention (months)">

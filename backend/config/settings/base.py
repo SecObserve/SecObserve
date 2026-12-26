@@ -536,7 +536,7 @@ WEBHOOK_ALLOWED_NETWORKS = [
     if network.strip()
 ]
 
-# Archive of the uploaded files on S3, switched off without a bucket
+# S3-compatible object storage, used by the archive of uploaded files
 S3_BUCKET = env.str("S3_BUCKET", "")
 S3_ENDPOINT_URL = env.str("S3_ENDPOINT_URL", "")
 S3_REGION = env.str("S3_REGION", "us-east-1")

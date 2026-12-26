@@ -11,6 +11,13 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddField(
             model_name="settings",
+            name="feature_uploaded_file_archive",
+            field=models.BooleanField(
+                default=False, help_text="Keep the original files of uploads in the object storage"
+            ),
+        ),
+        migrations.AddField(
+            model_name="settings",
             name="uploaded_file_retention_months",
             field=models.IntegerField(
                 default=0,
