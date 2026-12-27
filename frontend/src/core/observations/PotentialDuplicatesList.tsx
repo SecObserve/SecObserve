@@ -41,7 +41,7 @@ const PotentialDuplicatesList = ({ observation }: PotentialDuplicatesListProps) 
         resource: "potential_duplicates",
         sort: { field: "potential_duplicate_observation.current_severity", order: "ASC" },
         disableSyncWithLocation: false,
-        storeKey: "potential_duplicates",
+        storeKey: false,
     });
 
     if (listContext.isLoading) {

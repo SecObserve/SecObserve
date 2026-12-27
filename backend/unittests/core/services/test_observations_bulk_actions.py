@@ -388,6 +388,21 @@ class TestObservationsBulkActionsPotentialDuplicates(BaseTestCase):
         self.assertEqual("Some potential duplicates do not exist", e.exception.detail[0])
         self._assert_observations(observations, Status.STATUS_OPEN, True)
 
+    def test_mark_duplicates_potential_duplicate_of_another_observation(self):
+        observations = self._create_group(3)
+        own = Potential_Duplicate.objects.get(
+            observation=observations[0], potential_duplicate_observation=observations[1]
+        )
+        foreign = Potential_Duplicate.objects.get(
+            observation=observations[1], potential_duplicate_observation=observations[2]
+        )
+
+        with self.assertRaises(ValidationError) as e:
+            observations_bulk_mark_duplicates(self.product, observations[0].pk, [own.pk, foreign.pk])
+
+        self.assertEqual("Some potential duplicates do not exist", e.exception.detail[0])
+        self._assert_observations(observations, Status.STATUS_OPEN, True)
+
     @patch("application.core.services.observations_bulk_actions.user_is_allowed_assessment_approver", return_value=True)
     @patch("application.core.services.observations_bulk_actions.user_has_permission", return_value=True)
     @patch("application.core.services.observations_bulk_actions.get_current_user")
