@@ -1110,6 +1110,18 @@ class TestOSVParserCoveredAdvisories(BaseTestCase):
             aliases,
         )
 
+    def test_ids_of_advisories_with_the_same_cve(self):
+        # They all have the CVE as title, the import keeps only the first of them
+        aliases = self._get_aliases(
+            [
+                self._create_vulnerability("UBUNTU-CVE-2026-1", upstream=["CVE-2026-1"]),
+                self._create_vulnerability("USN-1-1", upstream=["CVE-2026-1"]),
+                self._create_vulnerability("USN-2-1", upstream=["CVE-2026-1"]),
+            ]
+        )
+
+        self.assertEqual([("CVE-2026-1", "UBUNTU-CVE-2026-1, USN-1-1, USN-2-1")] * 3, aliases)
+
     def test_id_not_added_to_aliases_of_other_component(self):
         cves = [self._create_vulnerability("CVE-2026-1"), self._create_vulnerability("CVE-2026-2")]
         advisory = self._create_vulnerability("USN-1-1", upstream=["CVE-2026-1", "CVE-2026-2"])

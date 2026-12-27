@@ -272,33 +272,36 @@ class OSVParser(BaseParser):
         """
         Leaves out advisories without a CVE as title, if all of their CVEs are reported for the component as well.
         Their IDs are added to the aliases of these CVEs, an advisory whose ID doesn't fit there is still reported.
+
+        All observations with the same title get the same aliases, because the import keeps only the first of them.
+        Otherwise the IDs of the others would be lost, e.g. of advisories with a single CVE, which is their title.
         """
-        observations_by_title: dict[str, list[Observation]] = {}
+        aliases_by_title: dict[str, set[str]] = {}
         for observation, _ in component_observations:
-            observations_by_title.setdefault(observation.title, []).append(observation)
+            aliases_by_title.setdefault(observation.title, set()).update(
+                get_comma_separated_as_list(observation.vulnerability_id_aliases)
+            )
 
         observations = []
         for observation, cves in component_observations:
-            if observation.title.startswith("CVE-") or not cves or not cves <= observations_by_title.keys():
+            if (
+                not observation.title.startswith("CVE-")
+                and cves
+                and cves <= aliases_by_title.keys()
+                and all(
+                    len(", ".join(aliases_by_title[cve] | {observation.title})) <= VULNERABILITY_ID_ALIASES_MAX_LENGTH
+                    for cve in cves
+                )
+            ):
+                for cve in cves:
+                    aliases_by_title[cve].add(observation.title)
+            else:
                 observations.append(observation)
-                continue
 
-            cve_observations = [cve_observation for cve in cves for cve_observation in observations_by_title[cve]]
-            aliases = [
-                self._add_alias(cve_observation.vulnerability_id_aliases, observation.title)
-                for cve_observation in cve_observations
-            ]
-            if max(map(len, aliases)) > VULNERABILITY_ID_ALIASES_MAX_LENGTH:
-                observations.append(observation)
-                continue
-
-            for cve_observation, cve_aliases in zip(cve_observations, aliases):
-                cve_observation.vulnerability_id_aliases = cve_aliases
+        for observation in observations:
+            observation.vulnerability_id_aliases = ", ".join(sorted(aliases_by_title[observation.title]))
 
         return observations
-
-    def _add_alias(self, aliases: str, alias: str) -> str:
-        return ", ".join(sorted({*get_comma_separated_as_list(aliases), alias}))
 
     def _get_cves(self, osv_vulnerability: dict) -> set[str]:
         ids = [*osv_vulnerability.get("aliases", []), *osv_vulnerability.get("upstream", [])]
