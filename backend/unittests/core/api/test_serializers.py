@@ -422,7 +422,8 @@ class TestBranchSerializer(BaseTestCase):
 
         self.assertEqual("https://example.com", validated_data["repository_prefix"])
 
-    def test_validate_notification_msteams_slack_invalid(self):
+    @patch("application.core.api.serializers_product.user_has_permission", return_value=True)
+    def test_validate_notification_msteams_slack_invalid(self, mock_permissions):
         product = Product()
         product.name = "Test Product"
         product.notification_ms_teams_webhook = "invalid_url"
