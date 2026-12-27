@@ -61,7 +61,7 @@ class TestAuthorizationBase(BaseTestCase):
 
         api_client = APIClient()
         if data.method.lower() == "delete":
-            response = api_client.delete(data.url)
+            response = api_client.delete(data.url, data.post_data, format="json")
         elif data.method.lower() == "get":
             response = api_client.get(data.url)
         elif data.method.lower() == "head":

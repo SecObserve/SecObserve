@@ -375,9 +375,12 @@ class ObservationLogViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
         result = Observation_Log.objects.filter(
             id__in=request_serializer.validated_data.get("observation_logs"),
             user=get_current_user(),
+            assessment_status=Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL,
         ).delete()
         if result[0] == 0:
-            raise ValidationError("No assessments were deleted. You can only delete your own assessments.")
+            raise ValidationError(
+                "No assessments were deleted. You can only delete your own assessments that still need approval."
+            )
 
         return Response({"count": result[0]}, status=HTTP_200_OK)
 
