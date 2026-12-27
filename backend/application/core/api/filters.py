@@ -249,6 +249,7 @@ class ServiceFilter(FilterSet):
 
 class ObservationFilter(FilterSet):
     title = CharFilter(field_name="title", lookup_expr="icontains")
+    vulnerability_id = CharFilter(method="get_vulnerability_id")
     current_severity = MultipleChoiceFilter(field_name="current_severity", choices=Severity.SEVERITY_CHOICES)
     current_status = MultipleChoiceFilter(field_name="current_status", choices=Status.STATUS_CHOICES)
     branch_name = CharFilter(field_name="branch__name", lookup_expr="icontains")
@@ -375,6 +376,15 @@ class ObservationFilter(FilterSet):
             return queryset
 
         return queryset.filter(**{f"{name}__gte": get_start_of_day(days)})
+
+    def get_vulnerability_id(
+        self,
+        queryset: QuerySet,
+        name: Any,  # pylint: disable=unused-argument
+        value: str,
+    ) -> QuerySet:
+        # name is used as a positional argument
+        return queryset.filter(Q(vulnerability_id__icontains=value) | Q(vulnerability_id_aliases__icontains=value))
 
     def get_cve_known_exploited(
         self,

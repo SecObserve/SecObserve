@@ -53,7 +53,7 @@ For Red Hat, SUSE and openSUSE only the beginning of the version needs to be set
 
 TuxCare provides extended support for Linux distributions that have reached their end of life. Its packages are only found if the version contains the original distribution and its release, e.g. `CentOS:7`, `CentOS-Stream:8`, `AlmaLinux:9.2`, `OracleLinux:7`, `RHEL:8`, `Debian:10` or `Ubuntu:20.04`.
 
-An advisory that covers several CVEs, e.g. an Ubuntu Security Notice, is not reported for a component if all of its CVEs are reported for the same component. It is still reported if at least one of its CVEs is missing. The ID of an advisory that is not reported is added to the vulnerability ID aliases of the observations for its CVEs, where the [full text search](../usage/full_text_search.md) finds it.
+An advisory that covers several CVEs, e.g. an Ubuntu Security Notice, is not reported for a component if all of its CVEs are reported for the same component. It is still reported if at least one of its CVEs is missing. The ID of an advisory that is not reported is added to the vulnerability ID aliases of the observations for its CVEs, so the filter `Vulnerability ID` of the lists of observations finds these CVEs by the ID of the advisory.
 
 
 ## Internal components

@@ -46,6 +46,23 @@ class TestAssessedFilter(BaseTestCase):
                 self.assertEqual(expected, [observation.pk for observation in observations])
 
 
+class TestVulnerabilityIdFilter(BaseTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
+        Observation.objects.filter(pk=1).update(vulnerability_id="CVE-2026-1", vulnerability_id_aliases="USN-1-1")
+        Observation.objects.filter(pk=2).update(vulnerability_id="USN-1-1", vulnerability_id_aliases="CVE-2026-2")
+        Observation.objects.filter(pk=3).update(title="USN-1-1", vulnerability_id="", vulnerability_id_aliases="")
+
+    def test_vulnerability_id(self) -> None:
+        for value, expected in [("usn-1-1", [1, 2]), ("CVE-2026-1", [1]), ("CVE-2026", [1, 2]), ("CVE-2026-3", [])]:
+            with self.subTest(vulnerability_id=value):
+                observations = ObservationFilter(
+                    {"vulnerability_id": value}, queryset=Observation.objects.order_by("id")
+                ).qs
+                self.assertEqual(expected, [observation.pk for observation in observations])
+
+
 class TestLastAssessmentStatusFilter(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()

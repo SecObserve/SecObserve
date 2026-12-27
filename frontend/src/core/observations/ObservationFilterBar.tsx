@@ -125,6 +125,7 @@ export function observationFilters(
         });
     }
     if (!product || product.has_component) {
+        secondary.push({ column: TRIAGE, input: <TextInput source="vulnerability_id" label="Vulnerability ID" /> });
         if (feature_exploit_information()) {
             secondary.push({
                 column: TRIAGE,
