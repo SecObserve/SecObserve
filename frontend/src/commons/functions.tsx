@@ -328,8 +328,8 @@ export const feature_crypto_assets = () => has_feature("feature_crypto_assets");
 export const feature_full_text_search = () => has_feature("feature_full_text_search");
 
 export function settings_risk_acceptance_expiry_date(): string | null {
-    const risk_acceptance_expiry_days = get_settings().risk_acceptance_expiry_days ?? null;
-    if (risk_acceptance_expiry_days === null) {
+    const risk_acceptance_expiry_days = get_settings().risk_acceptance_expiry_days;
+    if (!risk_acceptance_expiry_days) {
         return null;
     }
     const date = new Date();

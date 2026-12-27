@@ -55,6 +55,10 @@ const ObservationBulkAssessment = ({ product, storeKey }: ObservationBulkAssessm
     const notify = useNotify();
     const { selectedIds } = useListContext();
     const unselectAll = useUnselectAll("observations", storeKey);
+    // The date of a product already takes the product group and the global setting into account, null means no expiry
+    const default_expiry_date = product
+        ? product.risk_acceptance_expiry_date_calculated
+        : settings_risk_acceptance_expiry_date();
 
     const observationUpdate = async (data: any) => {
         if (comment === "") {
@@ -167,16 +171,11 @@ const ObservationBulkAssessment = ({ product, storeKey }: ObservationBulkAssessm
                             {({ formData }) =>
                                 formData.status &&
                                 formData.status == OBSERVATION_STATUS_RISK_ACCEPTED &&
-                                (formData.risk_acceptance_expiry_date_calculated ||
-                                    settings_risk_acceptance_expiry_date()) && (
+                                default_expiry_date && (
                                     <DateInput
                                         source="risk_acceptance_expiry_date"
                                         label="Risk acceptance expiry date"
-                                        defaultValue={
-                                            formData.risk_acceptance_expiry_date_calculated
-                                                ? formData.risk_acceptance_expiry_date_calculated
-                                                : settings_risk_acceptance_expiry_date()
-                                        }
+                                        defaultValue={default_expiry_date}
                                         validate={validate_after_today()}
                                     />
                                 )
