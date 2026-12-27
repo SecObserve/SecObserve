@@ -43,6 +43,7 @@ from application.crypto_assets.api.views import CryptoAssetViewSet
 from application.import_observations.api.views import (
     ApiConfigurationViewSet,
     ParserViewSet,
+    UploadedFileViewSet,
     VulnerabilityCheckViewSet,
 )
 from application.licenses.api.views import (
@@ -130,6 +131,7 @@ router.register("product_notifications", ProductNotificationViewSet, basename="p
 router.register("webhooks", WebhookViewSet, basename="webhooks")
 router.register("webhook_deliveries", WebhookDeliveryViewSet, basename="webhook_deliveries")
 router.register("vulnerability_checks", VulnerabilityCheckViewSet, basename="vulnerability_checks")
+router.register("uploaded_files", UploadedFileViewSet, basename="uploaded_files")
 router.register("potential_duplicates", PotentialDuplicateViewSet, basename="potential_duplicates")
 router.register("scancodeio_projects", ScanCodeIOProjectViewSet, basename="scancodeio_projects")
 router.register("vex/csaf", CSAFViewSet, basename="csaf")

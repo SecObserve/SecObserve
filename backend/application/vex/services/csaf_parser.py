@@ -169,7 +169,12 @@ def _process_vulnerabilities(
         if not product_status:
             raise ValidationError("product_status is missing")
 
-        known_affected = product_status.get(CSAF_Status.CSAF_STATUS_AFFECTED, [])
+        known_affected = _get_product_ids(
+            product_status,
+            CSAF_Status.CSAF_STATUS_AFFECTED,
+            CSAF_Status.CSAF_STATUS_FIRST_AFFECTED,
+            CSAF_Status.CSAF_STATUS_LAST_AFFECTED,
+        )
         for product_id in known_affected:
             product_component = _get_product_component(product_id, products, relationships)
             vex_statement = VEX_Statement(
@@ -185,7 +190,7 @@ def _process_vulnerabilities(
             vex_statements.add(vex_statement)
             product_purls.add(product_component.product_purl)
 
-        known_not_affected = product_status.get(CSAF_Status.CSAF_STATUS_NOT_AFFECTED, [])
+        known_not_affected = _get_product_ids(product_status, CSAF_Status.CSAF_STATUS_NOT_AFFECTED)
         for product_id in known_not_affected:
             product_component = _get_product_component(product_id, products, relationships)
             vex_statement = VEX_Statement(
@@ -202,7 +207,7 @@ def _process_vulnerabilities(
             vex_statements.add(vex_statement)
             product_purls.add(product_component.product_purl)
 
-        under_investigation = product_status.get(CSAF_Status.CSAF_STATUS_UNDER_INVESTIGATION, [])
+        under_investigation = _get_product_ids(product_status, CSAF_Status.CSAF_STATUS_UNDER_INVESTIGATION)
         for product_id in under_investigation:
             product_component = _get_product_component(product_id, products, relationships)
             vex_statement = VEX_Statement(
@@ -217,7 +222,13 @@ def _process_vulnerabilities(
             vex_statements.add(vex_statement)
             product_purls.add(product_component.product_purl)
 
-        fixed = product_status.get(CSAF_Status.CSAF_STATUS_FIXED, [])
+        fixed = _get_product_ids(product_status, CSAF_Status.CSAF_STATUS_FIXED, CSAF_Status.CSAF_STATUS_FIRST_FIXED)
+        # Vendors may recommend versions with any other status, even affected ones (CSAF 2.0, 6.1.6), that status wins
+        fixed += [
+            product_id
+            for product_id in _get_product_ids(product_status, CSAF_Status.CSAF_STATUS_RECOMMENDED)
+            if product_id not in {*known_affected, *known_not_affected, *under_investigation, *fixed}
+        ]
         for product_id in fixed:
             product_component = _get_product_component(product_id, products, relationships)
             vex_statement = VEX_Statement(
@@ -233,6 +244,11 @@ def _process_vulnerabilities(
             product_purls.add(product_component.product_purl)
 
     return product_purls, vex_statements
+
+
+def _get_product_ids(product_status: dict, *statuses: str) -> list[str]:
+    # A product can be listed more than once, e.g. as fixed and first_fixed, but shall get only one statement
+    return list(dict.fromkeys(product_id for status in statuses for product_id in product_status.get(status, [])))
 
 
 def _get_product_component(

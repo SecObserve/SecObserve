@@ -1,9 +1,11 @@
+from application.vex.models import VEX_Statement
 from application.vex.services.csaf_parser import (
     _get_impact,
     _get_justification,
     _get_remediation,
     _process_product_groups,
     _resolve_product_ids,
+    parse_csaf_data,
 )
 from unittests.base_test_case import BaseTestCase
 
@@ -64,3 +66,56 @@ class TestCSAFParser(BaseTestCase):
         vulnerability = {"threats": [{"category": "impact", "product_ids": ["PRODUCT-3"], "details": "Impact"}]}
 
         self.assertEqual("Impact", _get_impact(vulnerability, "PRODUCT-3", self.groups))
+
+    def test_product_status_single(self):
+        for csaf_status, vex_status in {
+            "known_affected": "affected",
+            "first_affected": "affected",
+            "last_affected": "affected",
+            "known_not_affected": "not_affected",
+            "under_investigation": "under_investigation",
+            "fixed": "fixed",
+            "first_fixed": "fixed",
+            "recommended": "fixed",
+        }.items():
+            with self.subTest(csaf_status=csaf_status):
+                self.assertEqual([vex_status], self._import_product_status(csaf_status))
+
+    def test_product_status_recommended_does_not_override(self):
+        for csaf_status, vex_status in {
+            "known_affected": "affected",
+            "first_affected": "affected",
+            "last_affected": "affected",
+            "known_not_affected": "not_affected",
+            "under_investigation": "under_investigation",
+        }.items():
+            with self.subTest(csaf_status=csaf_status):
+                self.assertEqual([vex_status], self._import_product_status("recommended", csaf_status))
+
+    def test_product_status_duplicates(self):
+        self.assertEqual(["fixed"], self._import_product_status("fixed", "first_fixed", "recommended"))
+
+    def _import_product_status(self, *csaf_statuses: str) -> list[str]:
+        parse_csaf_data(
+            {
+                "document": {
+                    "publisher": {"category": "vendor", "name": "Example", "namespace": "https://example.com"},
+                    "tracking": {"id": "EXAMPLE-1", "version": "1", "initial_release_date": "2026-12-23T00:00:00Z"},
+                },
+                "product_tree": {
+                    "full_product_names": [
+                        {
+                            "product_id": "PRODUCT-1",
+                            "product_identification_helper": {"purl": "pkg:rpm/suse/perl-base@5.26.1"},
+                        }
+                    ]
+                },
+                "vulnerabilities": [
+                    {
+                        "cve": "CVE-2026-19487",
+                        "product_status": {csaf_status: ["PRODUCT-1"] for csaf_status in csaf_statuses},
+                    }
+                ],
+            }
+        )
+        return list(VEX_Statement.objects.values_list("status", flat=True))

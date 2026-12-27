@@ -27,6 +27,25 @@ export interface VulnerabilityCheck extends RaRecord {
     last_import_observations_updated: number;
     last_import_observations_resolved: number;
 }
+
+export interface UploadedFile extends RaRecord {
+    id: Identifier;
+    created: string;
+    user: number | null;
+    user_full_name: string;
+    product: number;
+    product_name: string;
+    branch_name: string;
+    service_name: string;
+    filename: string;
+    scanner: string;
+    size: number;
+    sha256: string;
+    storage_state: "Pending" | "Stored" | "Local" | "Failed";
+    // Only for superusers
+    storage_error?: string;
+}
+
 export interface Parser extends RaRecord {
     id: Identifier;
     name: string;

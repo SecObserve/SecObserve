@@ -72,7 +72,9 @@ from application.core.services.observations_bulk_actions import (
     observations_bulk_assessment,
 )
 from application.core.services.potential_duplicates import (
+    get_counterpart_ids,
     set_potential_duplicate_both_ways,
+    set_potential_duplicate_both_ways_bulk,
 )
 from application.core.services.security_gate import check_security_gate
 from application.core.types import Assessment_Status, Status
@@ -110,6 +112,8 @@ class ObservationViewSet(ModelViewSet):
 
     def perform_destroy(self, instance: Observation) -> None:
         product = instance.product
+        # The pairs are deleted together with the observation
+        counterpart_ids = get_counterpart_ids([instance.pk])
 
         super().perform_destroy(instance)
         if (instance.branch and instance.branch.is_default_branch) or (
@@ -119,6 +123,8 @@ class ObservationViewSet(ModelViewSet):
 
         product.last_observation_change = timezone.now()
         product.save()
+
+        set_potential_duplicate_both_ways_bulk(counterpart_ids)
 
     @extend_schema(
         methods=["PATCH"],

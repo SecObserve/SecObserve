@@ -6,6 +6,7 @@ from typing import Optional, Tuple
 
 from django.core.files.base import File
 from django.db import transaction
+from django.db.models import QuerySet
 from django.db.models.functions import MD5
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -74,6 +75,9 @@ from application.import_observations.services.import_license_components import (
 from application.import_observations.services.parser_detector import (
     detect_parser,
     instanciate_parser,
+)
+from application.import_observations.services.uploaded_file import (
+    archive_uploaded_file,
 )
 from application.issue_tracker.services.issue_tracker import (
     push_observations_to_issue_tracker,
@@ -165,7 +169,7 @@ def file_upload_observations(
         )
         if not observation_before:
             # The scanner is unknown, it is not set to keep the one of an existing vulnerability check
-            Vulnerability_Check.objects.update_or_create(
+            vulnerability_check = Vulnerability_Check.objects.update_or_create(
                 product=file_upload_parameters.product,
                 branch=file_upload_parameters.branch,
                 service=service,
@@ -176,7 +180,7 @@ def file_upload_observations(
                     "last_import_observations_updated": 0,
                     "last_import_observations_resolved": 0,
                 },
-            )
+            )[0]
             _check_security_gate(file_upload_parameters.product, file_upload_parameters.branch)
             emit_import_event(
                 product=file_upload_parameters.product,
@@ -188,6 +192,15 @@ def file_upload_observations(
                 numbers=(0, 0, 0),
             )
             _set_branch_last_import(file_upload_parameters.branch)
+            # Last, its transfer after the commit must not delay the other on-commit functions
+            archive_uploaded_file(
+                file_upload_parameters.product,
+                file_upload_parameters.branch,
+                service,
+                file_upload_parameters.file,
+                filename,
+                vulnerability_check.scanner,
+            )
             return 0, 0, 0, 0, 0, 0, 0, 0, 0
 
         parser, parser_instance, data = observation_before.parser, instanciate_parser(observation_before.parser), []
@@ -264,6 +277,15 @@ def file_upload_observations(
         numbers_crypto_assets = process_crypto_assets(parser_instance.get_crypto_assets(data), vulnerability_check)
 
     _set_branch_last_import(file_upload_parameters.branch)
+    # Last, its transfer after the commit must not delay the other on-commit functions
+    archive_uploaded_file(
+        file_upload_parameters.product,
+        file_upload_parameters.branch,
+        service,
+        file_upload_parameters.file,
+        filename,
+        vulnerability_check.scanner or parser.name,
+    )
 
     return (
         numbers_observations[0],
@@ -364,16 +386,25 @@ def _check_security_gate(product: Product, branch: Optional[Branch]) -> None:
         check_security_gate(product)
 
 
-def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
-    import_parameters: ImportParameters, settings: Settings
-) -> Tuple[int, int, int]:
-    observations_before_query = get_observations_for_vulnerability_check(
+def _get_observations_of_same_check(import_parameters: ImportParameters) -> QuerySet[Observation]:
+    observations = get_observations_for_vulnerability_check(
         import_parameters.product,
         import_parameters.branch,
         import_parameters.service,
         import_parameters.filename,
         import_parameters.api_configuration_name,
     )
+    if import_parameters.filename or import_parameters.api_configuration_name:
+        return observations
+
+    # The scans of all scanners and the manually created observations have neither of them
+    return observations.filter(parser=import_parameters.parser)
+
+
+def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
+    import_parameters: ImportParameters, settings: Settings
+) -> Tuple[int, int, int]:
+    observations_before_query = _get_observations_of_same_check(import_parameters)
     if not transaction.get_autocommit():
         # The import locks the product (with its change timestamp) and all these observations anyway. Lock them
         # first, the product before the observations by id, in the order of find_potential_duplicates and EPSS.
@@ -414,7 +445,7 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     ]
     epss_scores = get_epss_scores_by_cves(cves)
     exploit_informations = get_exploit_information_by_cves(cves)
-    # Read with the first new observation, an import without new observations doesn't need it
+    # Read with the first new or reappearing observation, other imports don't need it
     cross_scanner_observations: Optional[dict[tuple, set[str]]] = None
     created_webhooks = get_subscribed_webhooks(Webhook_Event_Type.OBSERVATION_CREATED, import_parameters.product)
 
@@ -432,6 +463,14 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
         if imported_observation.identity_hash not in observations_this_run:
             # Check if new observation is already there in the same check
             observation_before = observations_before.get(imported_observation.identity_hash)
+            if not observation_before or observation_before.parser_status == Status.STATUS_RESOLVED:
+                if cross_scanner_observations is None:
+                    # In a transaction, the product lock serializes imports of this product; without one, the
+                    # snapshot can miss observations of concurrent imports
+                    cross_scanner_observations = _get_cross_scanner_observations(import_parameters, settings)
+                if _deduplicate_cross_scanner(imported_observation, cross_scanner_observations):
+                    continue
+
             if observation_before:
                 _process_current_observation(
                     imported_observation, observation_before, settings, epss_scores, exploit_informations
@@ -461,29 +500,22 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
                 observations_this_run.add(imported_observation.identity_hash)
                 vulnerability_check_observations.add(observation_before)
             else:
-                if cross_scanner_observations is None:
-                    # In a transaction, the product lock serializes imports of this product; without one, the
-                    # snapshot can miss observations of concurrent imports
-                    cross_scanner_observations = _get_cross_scanner_observations(
-                        import_parameters.product, import_parameters.branch, settings
+                _process_new_observation(imported_observation, settings, epss_scores, exploit_informations)
+
+                set_propagated_assessment_for_new_observation(imported_observation)
+
+                rule_engine.apply_rules_for_observation(imported_observation)
+                vex_engine.apply_vex_statements_for_observation(imported_observation)
+
+                if imported_observation.current_status in Status.STATUS_ACTIVE:
+                    observations_new += 1
+                    emit_observation_event(
+                        Webhook_Event_Type.OBSERVATION_CREATED, imported_observation, created_webhooks
                     )
-                if not _deduplicate_cross_scanner(imported_observation, cross_scanner_observations):
-                    _process_new_observation(imported_observation, settings, epss_scores, exploit_informations)
 
-                    set_propagated_assessment_for_new_observation(imported_observation)
-
-                    rule_engine.apply_rules_for_observation(imported_observation)
-                    vex_engine.apply_vex_statements_for_observation(imported_observation)
-
-                    if imported_observation.current_status in Status.STATUS_ACTIVE:
-                        observations_new += 1
-                        emit_observation_event(
-                            Webhook_Event_Type.OBSERVATION_CREATED, imported_observation, created_webhooks
-                        )
-
-                    # Add identity_hash to set of observations in this run to detect duplicates in this run
-                    observations_this_run.add(imported_observation.identity_hash)
-                    vulnerability_check_observations.add(imported_observation)
+                # Add identity_hash to set of observations in this run to detect duplicates in this run
+                observations_this_run.add(imported_observation.identity_hash)
+                vulnerability_check_observations.add(imported_observation)
 
     observations_resolved = _resolve_unimported_observations(observations_before)
     vulnerability_check_observations.update(observations_resolved)
@@ -796,19 +828,28 @@ _CROSS_SCANNER_FIELDS = (
 
 
 def _get_cross_scanner_observations(
-    product: Product, branch: Optional[Branch], settings: Settings
+    import_parameters: ImportParameters, settings: Settings
 ) -> Optional[dict[tuple, set[str]]]:
     """
     Reads the observations of the product and branch for the cross scanner deduplication in one query,
-    instead of one query per imported observation. Returns the scanners that found each finding,
-    by the values of _CROSS_SCANNER_FIELDS, or None if the deduplication is disabled.
+    instead of one query per imported observation. Returns the scanners that still find each finding,
+    by the values of _CROSS_SCANNER_FIELDS, or None if the deduplication is disabled. The observations
+    of the same vulnerability check are left out, because this import can still resolve them.
     """
     if not settings.feature_cross_scanner_deduplication:
         return None
 
     cross_scanner_observations: dict[tuple, set[str]] = {}
-    for values in Observation.objects.filter(product=product, branch=branch).values_list(
-        *_CROSS_SCANNER_FIELDS, "scanner"
+    for values in (
+        Observation.objects.filter(product=import_parameters.product, branch=import_parameters.branch)
+        .exclude(parser_status=Status.STATUS_RESOLVED)
+        .exclude(current_status__in=(Status.STATUS_RESOLVED, Status.STATUS_DUPLICATE))
+        .exclude(
+            origin_service=import_parameters.service,
+            upload_filename=import_parameters.filename,
+            api_configuration_name=import_parameters.api_configuration_name,
+        )
+        .values_list(*_CROSS_SCANNER_FIELDS, "scanner")
     ):
         cross_scanner_observations.setdefault(values[:-1], set()).add(values[-1])
     return cross_scanner_observations

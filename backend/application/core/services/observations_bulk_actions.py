@@ -20,8 +20,8 @@ from application.core.services.assessment_approver import (
     user_is_allowed_assessment_approver,
 )
 from application.core.services.potential_duplicates import (
-    set_potential_duplicate,
-    set_potential_duplicate_both_ways,
+    get_counterpart_ids,
+    set_potential_duplicate_both_ways_bulk,
 )
 from application.core.services.security_gate import check_security_gate
 from application.core.types import Assessment_Status, Status
@@ -59,6 +59,9 @@ def observations_bulk_assessment(  # pylint: disable=too-many-arguments
             rule_engine=rule_engine,
         )
 
+    # After the loop, because save_assessment() would overwrite the flags with the values read before it
+    set_potential_duplicate_both_ways_bulk(observation_ids)
+
 
 def observations_bulk_delete(product: Product, observation_ids: list[int]) -> None:
     observations = _check_observations(product, observation_ids)
@@ -66,11 +69,15 @@ def observations_bulk_delete(product: Product, observation_ids: list[int]) -> No
     for observation in observations:
         issue_ids.append(observation.issue_tracker_issue_id)
 
+    # The pairs are deleted together with the observations
+    counterpart_ids = get_counterpart_ids(observation_ids)
     observations.delete()
 
     check_security_gate(product)
     product.last_observation_change = timezone.now()
     product.save()
+
+    set_potential_duplicate_both_ways_bulk(counterpart_ids)
 
 
 def observations_bulk_mark_duplicates(
@@ -102,7 +109,6 @@ def observations_bulk_mark_duplicates(
     rule_engine = Rule_Engine(product)
 
     for duplicate in duplicates:
-        duplicate.has_potential_duplicates = False
         save_assessment(
             observation=duplicate,
             new_severity=None,
@@ -117,7 +123,8 @@ def observations_bulk_mark_duplicates(
             rule_engine=rule_engine,
         )
 
-    set_potential_duplicate(observation)
+    # After the loop, because save_assessment() would overwrite the flags with the values read before it
+    set_potential_duplicate_both_ways_bulk([observation.pk, *observation_ids])
 
 
 def _check_observations(product: Optional[Product], observation_ids: list[int]) -> QuerySet[Observation]:
@@ -161,7 +168,8 @@ def observation_logs_bulk_approval(  # pylint: disable=too-many-positional-argum
             observation_log_vex_justification,
             observation_log_vex_remediations,
         )
-        set_potential_duplicate_both_ways(observation_log.observation)
+
+    set_potential_duplicate_both_ways_bulk([observation_log.observation_id for observation_log in observation_logs])
 
 
 def _check_observation_logs(product: Optional[Product], observation_log_ids: list[int]) -> QuerySet[Observation_Log]:
