@@ -114,7 +114,7 @@ def set_product_flags(product: Product) -> None:
     )
 
     has_endpoint_before = product.has_endpoint
-    product.has_endpoint = Observation.objects.filter(product=product).exclude(origin_endpoint_hostname="").exists()
+    product.has_endpoint = Observation.objects.filter(product=product).exclude(origin_endpoint_url="").exists()
 
     has_kubernetes_resource_before = product.has_kubernetes_resource
     product.has_kubernetes_resource = (

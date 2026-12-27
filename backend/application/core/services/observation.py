@@ -409,7 +409,7 @@ def _normalize_origin_endpoint(observation: Observation) -> None:
 
     if parse_result:
         observation.origin_endpoint_scheme = parse_result.scheme
-        observation.origin_endpoint_hostname = str(parse_result.hostname)
+        observation.origin_endpoint_hostname = parse_result.hostname or ""
         observation.origin_endpoint_port = port
         observation.origin_endpoint_path = parse_result.path
         observation.origin_endpoint_params = parse_result.params

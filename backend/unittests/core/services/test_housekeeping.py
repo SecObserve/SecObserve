@@ -5,11 +5,12 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from application.commons.models import Settings
-from application.core.models import Branch, Component, Product
+from application.core.models import Branch, Component, Observation, Product
 from application.core.services.housekeeping import (
     delete_inactive_branches_for_product,
     delete_orphaned_components,
     housekeeping,
+    set_product_flags,
 )
 from application.licenses.models import License_Component
 from unittests.base_test_case import BaseTestCase
@@ -340,3 +341,12 @@ class TestHousekeeping(BaseTestCase):
 
         self.assertEqual(num_deleted_components, 0)
         self.assertEqual(Component.objects.count(), 4)
+
+    def test_set_product_flags_endpoint_without_host(self):
+        observation = Observation.objects.get(pk=1)
+        observation.origin_endpoint_url = "example.com:8080"
+        observation.save()
+
+        set_product_flags(observation.product)
+
+        self.assertTrue(Product.objects.get(pk=observation.product.pk).has_endpoint)

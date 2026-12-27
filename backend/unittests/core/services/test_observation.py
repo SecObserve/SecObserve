@@ -401,6 +401,15 @@ class TestObservation(BaseTestCase):
         self.assertEqual("", observation.origin_endpoint_hostname)
         self.assertIsNone(observation.origin_endpoint_port)
 
+    def test_normalize_observation_fields_origin_endpoint_without_host(self):
+        for url in ["example.com:8080", "/path", "https://:99999/x"]:
+            with self.subTest(url):
+                observation = Observation(title="without host", origin_endpoint_url=url)
+
+                normalize_observation_fields(observation)
+
+                self.assertEqual("", observation.origin_endpoint_hostname)
+
     def test_normalize_observation_fields_cvss_scores(self):
         for score, expected in [
             (9.8, Decimal("9.8")),
