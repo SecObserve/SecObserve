@@ -848,11 +848,7 @@ def _get_unresolved_observations_of_other_checks(import_parameters: ImportParame
         Observation.objects.filter(product=import_parameters.product, branch=import_parameters.branch)
         .exclude(parser_status=Status.STATUS_RESOLVED)
         .exclude(current_status__in=(Status.STATUS_RESOLVED, Status.STATUS_DUPLICATE))
-        .exclude(
-            origin_service=import_parameters.service,
-            upload_filename=import_parameters.filename,
-            api_configuration_name=import_parameters.api_configuration_name,
-        )
+        .exclude(pk__in=_get_observations_of_same_check(import_parameters).values("pk"))
     )
 
 

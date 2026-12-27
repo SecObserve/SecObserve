@@ -3075,7 +3075,12 @@ class TestImportCrossScannerDeduplication(BaseTestCase):
         self.assertEqual([(1, 0, 0), (0, 0, 0)], numbers)
 
     def _import_findings(
-        self, filename: str, *docker_images: str, purls: Optional[list[str]] = None, **kwargs: str
+        self,
+        filename: str,
+        *docker_images: str,
+        purls: Optional[list[str]] = None,
+        parser: Optional[Parser] = None,
+        **kwargs: str,
     ) -> tuple:
         observations = [
             Observation(
@@ -3097,7 +3102,7 @@ class TestImportCrossScannerDeduplication(BaseTestCase):
             product=self.product,
             branch=self.branch,
             service=None,
-            parser=Parser.objects.first(),
+            parser=parser or Parser.objects.first(),
             filename=filename,
             api_configuration_name="",
             docker_image_name_tag="",
@@ -3171,6 +3176,17 @@ class TestImportCrossScannerDeduplication(BaseTestCase):
         self._import_findings("scan.json", "app:1")
 
         self.assertEqual((1, 0, 1), self._import_findings("scan.json", ""))
+
+    def test_findings_of_scans_with_other_parsers(self):
+        # Scans have no filename, those of another parser are not the same check
+        scan_1, scan_2, scan_3 = Parser.objects.order_by("id")[:3]
+        self._import_findings("", "app:1", parser=scan_1, scanner="scanner_1")
+
+        self.assertEqual((0, 0, 0), self._import_findings("", "", parser=scan_2, scanner="scanner_2"))
+        self.assertEqual((0, 0, 0), self._import_findings("", "app:1", parser=scan_3, scanner="scanner_3"))
+        self.assertEqual((1, 0, 1), self._import_findings("", "", parser=scan_1, scanner="scanner_1"))
+
+        self.assertEqual({scan_1}, {observation.parser for observation in Observation.objects.all()})
 
     def test_finding_with_docker_image_marked_as_duplicate(self):
         self._import_findings("sbom.json", "")
