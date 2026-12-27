@@ -272,9 +272,12 @@ class ProductCoreSerializer(ModelSerializer):
     def to_representation(self, instance: Product) -> dict[str, Any]:
         data = super().to_representation(instance)
 
-        # Only users who can edit a product are allowed to see the issue tracker API key
+        # Only users who can edit a product are allowed to see its secrets,
+        # whoever has a webhook URL can post to the channel
         if not user_has_permission(instance, Permissions.Product_Edit):
             data.pop("issue_tracker_api_key", None)
+            data.pop("notification_ms_teams_webhook", None)
+            data.pop("notification_slack_webhook", None)
 
         data["observation_notification_status_list"] = (
             instance.observation_notification_statuses.split(",") if instance.observation_notification_statuses else []
@@ -725,6 +728,8 @@ class NestedProductSerializer(ModelSerializer):
             "assessment_approvers",
             "assessment_approver_authorization_groups",
             "issue_tracker_api_key",
+            "notification_ms_teams_webhook",
+            "notification_slack_webhook",
         ]
 
     def get_permissions(self, product: Product) -> Optional[set[Permissions]]:
@@ -762,6 +767,8 @@ class NestedProductListSerializer(ModelSerializer):
             "assessment_approver_authorization_groups",
             "is_product_group",
             "issue_tracker_api_key",
+            "notification_ms_teams_webhook",
+            "notification_slack_webhook",
             "new_observations_in_review",
         ]
 

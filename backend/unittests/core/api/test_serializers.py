@@ -21,7 +21,9 @@ from application.core.api.serializers_product import (
     NestedProductListSerializer,
     NestedProductSerializer,
     ProductAuthorizationGroupMemberSerializer,
+    ProductGroupListSerializer,
     ProductGroupSerializer,
+    ProductListSerializer,
     ProductMemberSerializer,
     ProductSerializer,
 )
@@ -42,32 +44,50 @@ from unittests.base_test_case import BaseTestCase
 
 
 class TestProductSerializer(BaseTestCase):
+    SECRETS = {
+        "issue_tracker_api_key": "secret-token",
+        "notification_ms_teams_webhook": "https://msteams.example.com/secret",
+        "notification_slack_webhook": "https://slack.example.com/secret",
+    }
+
+    def _set_secrets(self, product):
+        for field, value in self.SECRETS.items():
+            setattr(product, field, value)
+        product.repository_default_branch = None
+        product.save()
+
     @patch("application.core.api.serializers_product.user_has_permission")
-    def test_issue_tracker_api_key_hidden_without_edit(self, mock_permissions):
-        self.product_1.issue_tracker_api_key = "secret-token"
-        self.product_1.repository_default_branch = None
-        self.product_1.save()
+    def test_secrets_hidden_without_edit(self, mock_permissions):
+        self._set_secrets(self.product_1)
 
         mock_permissions.return_value = False
-        data = ProductSerializer(self.product_1).data
-        self.assertNotIn("issue_tracker_api_key", data)
+        for serializer in (
+            ProductSerializer,
+            ProductListSerializer,
+            ProductGroupSerializer,
+            ProductGroupListSerializer,
+        ):
+            with self.subTest(serializer=serializer.__name__):
+                self.assertFalse(self.SECRETS.keys() & serializer(self.product_1).data.keys())
 
         mock_permissions.return_value = True
         data = ProductSerializer(self.product_1).data
-        self.assertEqual("secret-token", data["issue_tracker_api_key"])
-        mock_permissions.assert_has_calls(
-            [call(self.product_1, Permissions.Product_Edit), call(self.product_1, Permissions.Product_Edit)]
-        )
+        self.assertEqual(self.SECRETS, {field: data[field] for field in self.SECRETS})
+        data = ProductGroupSerializer(self.product_1).data
+        self.assertEqual("https://msteams.example.com/secret", data["notification_ms_teams_webhook"])
+        self.assertEqual("https://slack.example.com/secret", data["notification_slack_webhook"])
+
+        for permission_call in mock_permissions.call_args_list:
+            self.assertEqual(call(self.product_1, Permissions.Product_Edit), permission_call)
 
     @patch("application.core.api.serializers_product.get_product_permissions_for_user")
-    def test_issue_tracker_api_key_hidden_in_nested_serializers(self, mock_permissions):
+    def test_secrets_hidden_in_nested_serializers(self, mock_permissions):
         mock_permissions.return_value = {Permissions.Product_View, Permissions.Product_Edit}
-        self.product_1.issue_tracker_api_key = "secret-token"
-        self.product_1.repository_default_branch = None
-        self.product_1.save()
+        self._set_secrets(self.product_1)
 
-        self.assertNotIn("issue_tracker_api_key", NestedProductSerializer(self.product_1).data)
-        self.assertNotIn("issue_tracker_api_key", NestedProductListSerializer(self.product_1).data)
+        for serializer in (NestedProductSerializer, NestedProductListSerializer):
+            with self.subTest(serializer=serializer.__name__):
+                self.assertFalse(self.SECRETS.keys() & serializer(self.product_1).data.keys())
 
     @patch("application.core.api.serializers_product.user_has_permission")
     def test_update_keeps_change_timestamps(self, mock_permissions):
@@ -403,7 +423,9 @@ class TestBranchSerializer(BaseTestCase):
 
         self.assertEqual("https://example.com", validated_data["repository_prefix"])
 
-    def test_validate_notification_msteams_slack_invalid(self):
+    @patch("application.core.api.serializers_product.user_has_permission")
+    def test_validate_notification_msteams_slack_invalid(self, mock_permissions):
+        mock_permissions.return_value = True
         product = Product()
         product.name = "Test Product"
         product.notification_ms_teams_webhook = "invalid_url"
