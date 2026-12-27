@@ -67,7 +67,7 @@ class Rule_Engine:
             product_group_parser_rules = Rule.objects.filter(
                 product=product.product_group,
                 enabled=True,
-            )
+            ).order_by("pk")
             if product.product_group.product_rules_need_approval:
                 product_group_parser_rules = product_group_parser_rules.filter(
                     approval_status__in=[
