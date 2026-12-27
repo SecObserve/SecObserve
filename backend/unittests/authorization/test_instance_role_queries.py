@@ -71,6 +71,7 @@ LIST_FUNCTIONS = [
     get_services,
     get_api_configurations,
     get_vulnerability_checks,
+    get_crypto_assets,
     get_concluded_licenses,
     get_license_components,
     get_license_component_evidences,
@@ -124,6 +125,7 @@ class TestInstanceRoleQueries(BaseTestCase):
             username="sa_instance_role", is_service_account=True, instance_role=Roles.Reader
         )
         # There are no fixtures for these models
+        Crypto_Asset.objects.create(product_id=1, name="asset", identity_hash="hash")
         Product_Authorization_Group_Member.objects.create(
             product_id=1, authorization_group=Authorization_Group.objects.first(), role=Roles.Reader
         )
@@ -254,8 +256,7 @@ class TestInstanceRoleQueries(BaseTestCase):
 
     def test_members_see_only_their_products(self):
         # Product 1 belongs to product group 3, product 2 has no product group
-        for product_id in (1, 2):
-            Crypto_Asset.objects.create(product_id=product_id, name="asset", identity_hash=f"hash_{product_id}")
+        Crypto_Asset.objects.create(product_id=2, name="asset", identity_hash="hash_2")
         ScanCodeIO_Project.objects.create(
             product_id=2,
             project_uuid="b7a3c1de-0000-4000-8000-000000000002",
