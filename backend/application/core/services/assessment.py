@@ -68,6 +68,7 @@ def save_assessment(  # pylint: disable=too-many-arguments, too-many-locals
     new_risk_acceptance_expiry_date: Optional[date],
     propagated_from: Optional[Observation_Log] = None,
     rule_engine: Optional[Rule_Engine] = None,
+    defer_security_gate: bool = False,
 ) -> None:
 
     log_severity = new_severity if new_severity and new_severity != observation.current_severity else ""
@@ -151,10 +152,12 @@ def save_assessment(  # pylint: disable=too-many-arguments, too-many-locals
             rule_engine = Rule_Engine(observation.product)
         rule_engine.apply_rules_for_observation(observation)
 
-        check_security_gate(observation.product)
         push_observation_to_issue_tracker(observation, get_current_user())
         if not propagated_from:
             propagate_assessment(observation_log)
+            # Once for all propagated assessments, an import checks the security gate at its end
+            if not defer_security_gate:
+                check_security_gate(observation.product)
     else:
         observation_log = create_observation_log(
             observation=observation,
@@ -302,11 +305,12 @@ def remove_assessment(
             propagated_from=propagated_from,
         )
 
-        check_security_gate(observation.product)
         push_observation_to_issue_tracker(observation, get_current_user())
 
         if assessment_origin_id:
             propagate_assessment_removal(observation_log, assessment_origin_id)
+        if not propagated_from:
+            check_security_gate(observation.product)
 
         return observation_log
 
@@ -320,6 +324,7 @@ def assessment_approval(  # pylint: disable=too-many-positional-arguments
     observation_log_comment: Optional[str],
     observation_log_vex_justification: Optional[str],
     observation_log_vex_remediations: Optional[list[dict]],
+    defer_security_gate: bool = False,
 ) -> None:
     if observation_log.assessment_status != Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL:
         raise ValidationError("Observation log does not need approval")
@@ -365,7 +370,6 @@ def assessment_approval(  # pylint: disable=too-many-positional-arguments
         product.last_observation_change = timezone.now()
         product.save()
 
-        check_security_gate(observation_log.observation.product)
         push_observation_to_issue_tracker(observation_log.observation, get_current_user())
 
         send_observation_notification(observation_log.observation)
@@ -380,6 +384,8 @@ def assessment_approval(  # pylint: disable=too-many-positional-arguments
             emit_observation_event(Webhook_Event_Type.OBSERVATION_REVIEW_REQUESTED, observation_log.observation)
 
         propagate_assessment(observation_log)
+        if not defer_security_gate:
+            check_security_gate(product)
 
     observation_log.approval_user = approval_user
     observation_log.rejection_remark = rejection_remark if rejection_remark else ""
