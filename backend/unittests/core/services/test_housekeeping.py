@@ -350,3 +350,16 @@ class TestHousekeeping(BaseTestCase):
         set_product_flags(observation.product)
 
         self.assertTrue(Product.objects.get(pk=observation.product.pk).has_endpoint)
+
+    def test_set_product_flags_keeps_product_settings_changed_meanwhile(self):
+        Observation.objects.filter(pk=1).update(origin_source_file="source.py")
+        Product.objects.update(has_source=False)
+        product = Observation.objects.get(pk=1).product
+        Product.objects.filter(pk=product.pk).update(description="changed", security_gate_threshold_high=42)
+
+        set_product_flags(product)
+
+        product = Product.objects.get(pk=product.pk)
+        self.assertTrue(product.has_source)
+        self.assertEqual("changed", product.description)
+        self.assertEqual(42, product.security_gate_threshold_high)

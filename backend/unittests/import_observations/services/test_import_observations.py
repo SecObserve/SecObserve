@@ -2634,6 +2634,17 @@ class TestProcessLicenseComponentsServices(BaseTestCase):
         self.assertEqual(self._component_names(service_1), ["b"])
         self.assertEqual(self._component_names(service_2), ["b", "c"])
 
+    def test_import_keeps_product_settings_changed_meanwhile(self):
+        last_license_change = self.product.last_license_change
+        Product.objects.filter(pk=self.product.pk).update(description="changed", security_gate_threshold_high=42)
+
+        self.assertEqual(self._import(None, ["a"]), (1, 0, 0))
+
+        product = Product.objects.get(pk=self.product.pk)
+        self.assertEqual("changed", product.description)
+        self.assertEqual(42, product.security_gate_threshold_high)
+        self.assertGreater(product.last_license_change, last_license_change)
+
     def test_without_service_does_not_touch_components_of_services(self):
         service_1 = Service.objects.get(id=1)
 

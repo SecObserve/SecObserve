@@ -414,14 +414,14 @@ class ProductGroupSerializer(ProductGroupListSerializer):
     def create(self, validated_data: dict) -> Product:
         product_group = super().create(validated_data)
         product_group.is_product_group = True
-        product_group.save()
+        product_group.save(update_fields=["is_product_group"])
         return product_group
 
     def update(self, instance: Product, validated_data: dict) -> Product:
         product_group = super().update(instance, validated_data)
         if product_group.is_product_group is False:
             product_group.is_product_group = True
-            product_group.save()
+            product_group.save(update_fields=["is_product_group"])
         return product_group
 
 

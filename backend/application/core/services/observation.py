@@ -630,38 +630,38 @@ def _parse_version(version: str) -> tuple[int, ...]:
 
 
 def set_product_flags(observation: Observation) -> None:
-    product_changed = False
+    changed_flags: list[str] = []
 
     if observation.origin_cloud_qualified_resource and not observation.product.has_cloud_resource:
         observation.product.has_cloud_resource = True
-        product_changed = True
+        changed_flags.append("has_cloud_resource")
 
     if observation.origin_component_name_version and not observation.product.has_component:
         observation.product.has_component = True
-        product_changed = True
+        changed_flags.append("has_component")
 
     if observation.origin_docker_image_name_tag and not observation.product.has_docker_image:
         observation.product.has_docker_image = True
-        product_changed = True
+        changed_flags.append("has_docker_image")
 
     if observation.origin_endpoint_url and not observation.product.has_endpoint:
         observation.product.has_endpoint = True
-        product_changed = True
+        changed_flags.append("has_endpoint")
 
     if observation.origin_kubernetes_qualified_resource and not observation.product.has_kubernetes_resource:
         observation.product.has_kubernetes_resource = True
-        product_changed = True
+        changed_flags.append("has_kubernetes_resource")
 
     if observation.origin_source_file and not observation.product.has_source:
         observation.product.has_source = True
-        product_changed = True
+        changed_flags.append("has_source")
 
     if observation.has_potential_duplicates and not observation.product.has_potential_duplicates:
         observation.product.has_potential_duplicates = True
-        product_changed = True
+        changed_flags.append("has_potential_duplicates")
 
-    if product_changed:
-        observation.product.save()
+    if changed_flags:
+        observation.product.save(update_fields=changed_flags)
 
 
 def get_field_values(observation: Observation) -> dict[str, Any]:

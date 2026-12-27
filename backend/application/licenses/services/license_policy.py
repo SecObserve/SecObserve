@@ -218,7 +218,7 @@ def apply_license_policy_product(
 
     if evaluation_result_changed:
         product.last_license_change = timezone.now()
-        product.save()
+        product.save(update_fields=["last_license_change"])
 
 
 def apply_license_policy_to_component(

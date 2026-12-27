@@ -6,7 +6,7 @@ from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from application.core.models import Component, Observation, Service
+from application.core.models import Component, Observation, Product, Service
 from application.core.services.observation import (
     _get_string_to_hash,
     _normalize_update_impact_score_and_fix_available,
@@ -833,3 +833,23 @@ class TestSaveChangedFields(BaseTestCase):
         ]
         self.assertEqual([], observation_updates)
         self.assertEqual(Decimal("9.3"), observation.cvss4_score)
+
+
+class TestSetProductFlags(BaseTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
+
+    def test_keeps_product_settings_changed_meanwhile(self):
+        Product.objects.update(has_source=False)
+        observation = Observation.objects.select_related("product").get(id=1)
+        Product.objects.filter(pk=observation.product_id).update(description="changed", security_gate_threshold_high=42)
+
+        observation.origin_source_file = "source.py"
+        observation.save()
+
+        product = Product.objects.get(pk=observation.product_id)
+        self.assertTrue(product.has_source)
+        self.assertEqual("changed", product.description)
+        self.assertEqual(42, product.security_gate_threshold_high)

@@ -382,7 +382,7 @@ class ObservationUpdateSerializer(ModelSerializer):
         elif actual_branch != observation.branch:
             # The metrics count the observations of the default branch
             observation.product.last_observation_change = timezone.now()
-            observation.product.save()
+            observation.product.save(update_fields=["last_observation_change"])
 
         check_security_gate_observation(observation)
         push_observation_to_issue_tracker(observation, get_current_user())
