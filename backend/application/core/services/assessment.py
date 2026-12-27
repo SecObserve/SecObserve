@@ -152,11 +152,12 @@ def save_assessment(  # pylint: disable=too-many-arguments, too-many-locals
             rule_engine = Rule_Engine(observation.product)
         rule_engine.apply_rules_for_observation(observation)
 
-        if not defer_security_gate:
-            check_security_gate(observation.product)
         push_observation_to_issue_tracker(observation, get_current_user())
         if not propagated_from:
-            propagate_assessment(observation_log, defer_security_gate)
+            propagate_assessment(observation_log)
+            # Once for all propagated assessments, an import checks the security gate at its end
+            if not defer_security_gate:
+                check_security_gate(observation.product)
     else:
         observation_log = create_observation_log(
             observation=observation,
@@ -304,11 +305,12 @@ def remove_assessment(
             propagated_from=propagated_from,
         )
 
-        check_security_gate(observation.product)
         push_observation_to_issue_tracker(observation, get_current_user())
 
         if assessment_origin_id:
             propagate_assessment_removal(observation_log, assessment_origin_id)
+        if not propagated_from:
+            check_security_gate(observation.product)
 
         return observation_log
 
@@ -368,8 +370,6 @@ def assessment_approval(  # pylint: disable=too-many-positional-arguments
         product.last_observation_change = timezone.now()
         product.save()
 
-        if not defer_security_gate:
-            check_security_gate(observation_log.observation.product)
         push_observation_to_issue_tracker(observation_log.observation, get_current_user())
 
         send_observation_notification(observation_log.observation)
@@ -383,7 +383,9 @@ def assessment_approval(  # pylint: disable=too-many-positional-arguments
             send_observation_review_notification(observation_log.observation)
             emit_observation_event(Webhook_Event_Type.OBSERVATION_REVIEW_REQUESTED, observation_log.observation)
 
-        propagate_assessment(observation_log, defer_security_gate)
+        propagate_assessment(observation_log)
+        if not defer_security_gate:
+            check_security_gate(product)
 
     observation_log.approval_user = approval_user
     observation_log.rejection_remark = rejection_remark if rejection_remark else ""
@@ -405,7 +407,7 @@ def assessment_approval(  # pylint: disable=too-many-positional-arguments
     emit_assessment_event(Webhook_Event_Type.ASSESSMENT_APPROVAL_DECIDED, observation_log)
 
 
-def propagate_assessment(observation_log: Observation_Log, defer_security_gate: bool = False) -> None:
+def propagate_assessment(observation_log: Observation_Log) -> None:
     for target_observation in _get_propagation_targets(observation_log.observation):
         save_assessment(
             observation=target_observation,
@@ -418,7 +420,6 @@ def propagate_assessment(observation_log: Observation_Log, defer_security_gate: 
             new_vex_remediations=observation_log.vex_remediations,
             new_risk_acceptance_expiry_date=observation_log.risk_acceptance_expiry_date,
             propagated_from=observation_log,
-            defer_security_gate=defer_security_gate,
         )
 
 
@@ -548,8 +549,6 @@ def set_propagated_assessment_for_new_observation(observation: Observation) -> N
             new_vex_remediations=newest_observation_log.vex_remediations,
             new_risk_acceptance_expiry_date=newest_observation_log.risk_acceptance_expiry_date,
             propagated_from=newest_observation_log,
-            # The import checks the security gate at the end, in between the observations are incomplete
-            defer_security_gate=True,
         )
 
 
