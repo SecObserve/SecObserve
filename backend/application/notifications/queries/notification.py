@@ -4,7 +4,7 @@ from django.db.models import Q
 from django.db.models.query import QuerySet
 
 from application.access_control.services.current_user import get_current_user
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 from application.notifications.models import Notification
 
 
@@ -26,7 +26,7 @@ def get_notifications() -> QuerySet[Notification]:
     if user.can_access_all_products and not user.is_superuser:
         notifications = notifications.filter(product__isnull=False)
     elif not user.is_superuser:
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         notifications = notifications.filter(product_id__in=product_ids)
 
     if not user.is_superuser:

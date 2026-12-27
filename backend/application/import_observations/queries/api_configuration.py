@@ -6,7 +6,7 @@ from application.access_control.services.current_user import get_current_user
 from application.core.models import (
     Product,
 )
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 from application.import_observations.models import Api_Configuration
 
 
@@ -35,7 +35,7 @@ def get_api_configurations() -> QuerySet[Api_Configuration]:
     api_configurations = Api_Configuration.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         api_configurations = api_configurations.filter(product_id__in=product_ids)
 
     return api_configurations

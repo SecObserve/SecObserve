@@ -6,7 +6,7 @@ from application.access_control.services.current_user import get_current_user
 from application.core.models import (
     Product,
 )
-from application.core.queries.product import get_latest_metrics_pks, get_products
+from application.core.queries.product import get_latest_metrics_pks, get_product_ids
 from application.metrics.models import Product_Metrics
 
 
@@ -19,7 +19,7 @@ def get_product_metrics() -> QuerySet[Product_Metrics]:
     product_metrics = Product_Metrics.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        product_ids = list(get_products(is_product_group=False).values_list("id", flat=True))
+        product_ids = get_product_ids(is_product_group=False)
         product_metrics = product_metrics.filter(product_id__in=product_ids)
 
     return product_metrics

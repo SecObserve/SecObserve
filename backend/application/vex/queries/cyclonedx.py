@@ -4,7 +4,7 @@ from django.db.models import Q
 from django.db.models.query import QuerySet
 
 from application.access_control.services.current_user import get_current_user
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 from application.vex.models import CycloneDX, CycloneDX_Branch, CycloneDX_Vulnerability
 
 
@@ -19,7 +19,7 @@ def get_cyclonedx_s() -> QuerySet[CycloneDX]:
     if user.can_access_all_products and not user.is_superuser:
         cyclonedx_s = cyclonedx_s.filter(Q(product__isnull=False) | Q(user=user))
     elif not user.is_superuser:
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         cyclonedx_s = cyclonedx_s.filter(Q(product_id__in=product_ids) | Q(product__isnull=True, user=user))
 
     return cyclonedx_s

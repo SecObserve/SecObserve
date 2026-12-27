@@ -3,7 +3,7 @@ from typing import Optional
 from django.db.models.query import QuerySet
 
 from application.access_control.services.current_user import get_current_user
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 from application.rules.models import Rule
 
 
@@ -27,7 +27,7 @@ def get_product_rules() -> QuerySet[Rule]:
     product_rules = Rule.objects.filter(product__isnull=False).order_by("id")
 
     if not user.can_access_all_products:
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         product_rules = product_rules.filter(product_id__in=product_ids)
 
     return product_rules

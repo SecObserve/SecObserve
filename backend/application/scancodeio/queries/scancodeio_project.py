@@ -8,7 +8,7 @@ from application.core.models import (
     Product,
     Service,
 )
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 from application.scancodeio.models import ScanCodeIO_Project
 
 
@@ -37,7 +37,7 @@ def get_scancodeio_projects() -> QuerySet[ScanCodeIO_Project]:
     scancodeio_projects = ScanCodeIO_Project.objects.select_related("branch", "service").order_by("id")
 
     if not user.can_access_all_products:
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         scancodeio_projects = scancodeio_projects.filter(product_id__in=product_ids)
 
     return scancodeio_projects

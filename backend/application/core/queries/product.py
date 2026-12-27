@@ -109,6 +109,13 @@ def get_products(is_product_group: Optional[bool] = None) -> QuerySet[Product]:
     return products
 
 
+def get_product_ids(is_product_group: Optional[bool] = None) -> list[int]:
+    # Checking the authorization once per product instead of once per row of a product's data is much faster,
+    # because there are typically far more rows than products. Returning the ids as values instead of a
+    # subquery lets the database estimate how many rows will match.
+    return list(get_products(is_product_group).values_list("id", flat=True))
+
+
 def populate_product_count_annotations(
     products: Sequence[Product],
     is_product_group: bool,

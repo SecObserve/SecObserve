@@ -8,7 +8,7 @@ from application.core.models import (
     Branch,
     Product,
 )
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 from application.licenses.models import License_Component
 
 
@@ -28,7 +28,7 @@ def get_license_components() -> QuerySet[License_Component]:
     components = License_Component.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         components = components.filter(product_id__in=product_ids)
 
     return components

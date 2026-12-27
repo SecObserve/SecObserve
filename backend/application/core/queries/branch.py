@@ -10,7 +10,7 @@ from application.core.models import (
     Observation,
     Product,
 )
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 from application.core.types import Severity, Status
 from application.licenses.models import License_Component
 from application.licenses.types import License_Policy_Evaluation_Result
@@ -33,7 +33,7 @@ def get_branches(with_annotations: bool = False) -> QuerySet[Branch]:
     branches = _add_annotations(branches, with_annotations)
 
     if not user.can_access_all_products:
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         branches = branches.filter(product_id__in=product_ids)
 
     return branches

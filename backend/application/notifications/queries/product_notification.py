@@ -4,7 +4,7 @@ from django.db.models import Q
 from django.db.models.query import QuerySet
 
 from application.access_control.services.current_user import get_current_user
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 from application.notifications.models import Product_Notification
 
 
@@ -27,6 +27,6 @@ def get_product_notifications() -> QuerySet[Product_Notification]:
         return product_notifications
 
     # Rows for products and product groups the user cannot see are hidden instead of being deleted
-    product_ids = list(get_products().values_list("pk", flat=True))
+    product_ids = get_product_ids()
 
     return product_notifications.filter(user=user).filter(Q(product__isnull=True) | Q(product_id__in=product_ids))

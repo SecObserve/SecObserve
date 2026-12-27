@@ -15,7 +15,7 @@ from application.core.models import (
     Product,
     Service,
 )
-from application.core.queries.product import get_default_branch_filter, get_products
+from application.core.queries.product import get_default_branch_filter, get_product_ids
 from application.core.types import Observation_Log_Comment, Status
 
 
@@ -35,7 +35,7 @@ def get_observations() -> QuerySet[Observation]:
     observations = Observation.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         observations = observations.filter(product_id__in=product_ids)
 
     return observations
@@ -89,7 +89,7 @@ def get_evidences() -> QuerySet[Evidence]:
     evidences = Evidence.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         evidences = evidences.filter(observation__product_id__in=product_ids)
 
     return evidences
@@ -104,7 +104,7 @@ def get_potential_duplicates() -> QuerySet[Potential_Duplicate]:
     potential_duplicates = Potential_Duplicate.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         potential_duplicates = potential_duplicates.filter(observation__product_id__in=product_ids)
 
     return potential_duplicates
@@ -126,10 +126,7 @@ def get_observation_logs() -> QuerySet[Observation_Log]:
     observation_logs = Observation_Log.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        # Checking the authorization once per product instead of once per observation log is much faster,
-        # because there are typically far more observation logs than products. Passing the product ids as
-        # values instead of a subquery lets the database estimate how many observation logs will match.
-        product_ids = list(get_products().values_list("id", flat=True))
+        product_ids = get_product_ids()
         observation_logs = observation_logs.filter(observation__product_id__in=product_ids)
 
     return observation_logs
