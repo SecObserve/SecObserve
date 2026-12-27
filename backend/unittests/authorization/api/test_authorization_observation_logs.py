@@ -1,3 +1,5 @@
+from application.core.models import Observation_Log
+from application.core.types import Assessment_Status
 from unittests.authorization.api.test_authorization import (
     APITest,
     TestAuthorizationBase,
@@ -44,3 +46,20 @@ class TestAuthorizationObservationLogs(TestAuthorizationBase):
         )
 
         self._test_api(APITest("db_internal_write", "get", "/api/observation_logs/3/", None, 404, None))
+
+    def test_bulk_delete_only_own_assessments_that_need_approval(self):
+        url = "/api/observation_logs/bulk_delete/"
+        Observation_Log.objects.filter(pk=1).update(assessment_status=Assessment_Status.ASSESSMENT_STATUS_APPROVED)
+        Observation_Log.objects.filter(pk__in=[2, 3]).update(
+            assessment_status=Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL
+        )
+
+        expected_data = "{'message': 'No assessments were deleted. You can only delete your own assessments that still need approval.'}"
+        self._test_api(APITest("db_internal_write", "delete", url, {"observation_logs": [1]}, 400, expected_data))
+        self.assertTrue(Observation_Log.objects.filter(pk=1).exists())
+
+        # 1 is already approved and 3 belongs to another user
+        self._test_api(
+            APITest("db_internal_write", "delete", url, {"observation_logs": [1, 2, 3]}, 200, "{'count': 1}")
+        )
+        self.assertEqual({1, 3}, set(Observation_Log.objects.filter(pk__in=[1, 2, 3]).values_list("pk", flat=True)))
