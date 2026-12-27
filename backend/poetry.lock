@@ -2456,14 +2456,14 @@ re2 = ["google-re2 (>=1.1)"]
 
 [[package]]
 name = "peewee"
-version = "4.5.3"
+version = "4.5.4"
 description = "a little orm"
 optional = false
 python-versions = ">=3.8"
 groups = ["main"]
 files = [
-    {file = "peewee-4.5.3-py3-none-any.whl", hash = "sha256:4c5db9d2a3c4ae9a5725b229c29af51dbd063193f3a6c03b837974a90e44548c"},
-    {file = "peewee-4.5.3.tar.gz", hash = "sha256:434576afaf806428a01f84af74c42fde59372c4f6a6eba26d9b5372113344a8a"},
+    {file = "peewee-4.5.4-py3-none-any.whl", hash = "sha256:813a5241a495cdc6fbd55b169d381491cd0062cdc82ccda05a9d8f51f69607d0"},
+    {file = "peewee-4.5.4.tar.gz", hash = "sha256:253ecdbb820bf1c5627d93310046c0664c7cd71c28b663059d9017287a329e46"},
 ]
 
 [package.extras]
@@ -4082,4 +4082,4 @@ unittests = ["coverage", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "06d9885a040c3325810ec5d9e0da9c4e45ca5aefb1e9d1c570872a6c1a8059a0"
+content-hash = "bfd30f03081faf49e751954423d0f1b2e0b839c10cc9c90e1813ffdc1bee75eb"
