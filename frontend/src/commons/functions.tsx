@@ -281,13 +281,16 @@ export function useSettingsSnapshot(): string {
     );
 }
 
-function has_feature(name: string): boolean {
+function get_settings(): Record<string, any> {
     try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        return (settings.features ?? []).includes(name);
+        return JSON.parse(localStorage.getItem("settings") ?? "{}") ?? {};
     } catch {
-        return false;
+        return {};
     }
+}
+
+function has_feature(name: string): boolean {
+    return (get_settings().features ?? []).includes(name);
 }
 
 export const feature_disable_user_login = () => has_feature("feature_disable_user_login");
@@ -296,41 +299,50 @@ export const feature_email = () => has_feature("feature_email");
 
 export const feature_vex_enabled = () => has_feature("feature_vex");
 
+export const feature_general_rules_need_approval_enabled = () => has_feature("feature_general_rules_need_approval");
+
+export const feature_license_management = () => has_feature("feature_license_management");
+
+export const feature_automatic_api_import = () => has_feature("feature_automatic_api_import");
+
+export const feature_automatic_osv_scanning = () => has_feature("feature_automatic_osv_scanning");
+
+export const feature_automatic_vulnerablecode_scanning = () => has_feature("feature_automatic_vulnerablecode_scanning");
+
+export const vulnerablecode_base_url_is_set = () => has_feature("vulnerablecode_base_url_is_set");
+
+export const feature_scancodeio_integration = () => has_feature("feature_scancodeio_integration");
+
+export const feature_exploit_information = () => has_feature("feature_exploit_information");
+
+export const feature_show_product_header_chips = () => has_feature("feature_show_product_header_chips");
+
+export const feature_email_invitations = () => has_feature("feature_email_invitations");
+
+export const feature_audit_trail = () => has_feature("feature_audit_trail");
+
+export const feature_uploaded_file_archive = () => has_feature("feature_uploaded_file_archive");
+
+export const feature_crypto_assets = () => has_feature("feature_crypto_assets");
+
+export const feature_full_text_search = () => has_feature("feature_full_text_search");
+
 export function settings_risk_acceptance_expiry_date(): string | null {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const risk_acceptance_expiry_days = settings.risk_acceptance_expiry_days ?? null;
-        if (risk_acceptance_expiry_days === null) {
-            return null;
-        }
-        const date = new Date();
-        date.setDate(date.getDate() + risk_acceptance_expiry_days);
-        return date.toISOString().split("T")[0];
-    } catch {
+    const risk_acceptance_expiry_days = get_settings().risk_acceptance_expiry_days ?? null;
+    if (risk_acceptance_expiry_days === null) {
         return null;
     }
+    const date = new Date();
+    date.setDate(date.getDate() + risk_acceptance_expiry_days);
+    return date.toISOString().split("T")[0];
 }
 
 export function settings_background_tasks_time_zone(): string {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        return settings.background_tasks_time_zone ?? "UTC";
-    } catch {
-        return "UTC";
-    }
+    return get_settings().background_tasks_time_zone ?? "UTC";
 }
 
 export function settings_vex_justification_style(): string | null {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const vex_justification_style = settings.vex_justification_style ?? null;
-        if (vex_justification_style === null) {
-            return null;
-        }
-        return vex_justification_style;
-    } catch {
-        return null;
-    }
+    return get_settings().vex_justification_style ?? null;
 }
 
 // DateField calls this for every row and column of a list, so cache the parsed value per raw settings
@@ -342,14 +354,7 @@ export function settings_date_format(): string {
         return settings_date_format_cache.value;
     }
 
-    let value: string;
-    try {
-        const settings = JSON.parse(raw ?? "{}");
-        value = settings.date_format ?? DATE_FORMAT_BROWSER;
-    } catch {
-        value = DATE_FORMAT_BROWSER;
-    }
-
+    const value: string = get_settings().date_format ?? DATE_FORMAT_BROWSER;
     settings_date_format_cache = { raw: raw, value: value };
     return value;
 }
@@ -388,34 +393,6 @@ export function format_time(value: string | number | Date): string {
     const date = value instanceof Date ? value : new Date(value);
     return date.toLocaleTimeString(date_format_locales(settings_date_format()), { hour: "2-digit", minute: "2-digit" });
 }
-
-export const feature_general_rules_need_approval_enabled = () => has_feature("feature_general_rules_need_approval");
-
-export const feature_license_management = () => has_feature("feature_license_management");
-
-export const feature_automatic_api_import = () => has_feature("feature_automatic_api_import");
-
-export const feature_automatic_osv_scanning = () => has_feature("feature_automatic_osv_scanning");
-
-export const feature_automatic_vulnerablecode_scanning = () => has_feature("feature_automatic_vulnerablecode_scanning");
-
-export const vulnerablecode_base_url_is_set = () => has_feature("vulnerablecode_base_url_is_set");
-
-export const feature_scancodeio_integration = () => has_feature("feature_scancodeio_integration");
-
-export const feature_exploit_information = () => has_feature("feature_exploit_information");
-
-export const feature_show_product_header_chips = () => has_feature("feature_show_product_header_chips");
-
-export const feature_email_invitations = () => has_feature("feature_email_invitations");
-
-export const feature_audit_trail = () => has_feature("feature_audit_trail");
-
-export const feature_uploaded_file_archive = () => has_feature("feature_uploaded_file_archive");
-
-export const feature_crypto_assets = () => has_feature("feature_crypto_assets");
-
-export const feature_full_text_search = () => has_feature("feature_full_text_search");
 
 export const justificationIsEnabledForStatus = (status: string) => {
     const vex_enabled = feature_vex_enabled();
