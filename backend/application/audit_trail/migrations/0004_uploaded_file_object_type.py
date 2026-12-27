@@ -1,0 +1,87 @@
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+
+    dependencies = [
+        ("audit_trail", "0003_instance_audit_event"),
+    ]
+
+    operations = [
+        migrations.AlterField(
+            model_name="instance_audit_event",
+            name="object_type",
+            field=models.CharField(
+                choices=[
+                    ("Product", "Product"),
+                    ("Branch", "Branch"),
+                    ("Service", "Service"),
+                    ("Product rule", "Product rule"),
+                    ("API configuration", "API configuration"),
+                    ("Product member", "Product member"),
+                    ("Product authorization group member", "Product authorization group member"),
+                    ("ScanCode.io project", "ScanCode.io project"),
+                    ("Webhook", "Webhook"),
+                    ("Assessment", "Assessment"),
+                    ("Uploaded file", "Uploaded file"),
+                    ("API token", "API token"),
+                    ("User", "User"),
+                    ("Authorization group", "Authorization group"),
+                    ("Authorization group member", "Authorization group member"),
+                    ("Instance permission", "Instance permission"),
+                    ("JWT secret", "JWT secret"),
+                    ("License group", "License group"),
+                    ("License group member", "License group member"),
+                    ("License group authorization group member", "License group authorization group member"),
+                    ("License policy", "License policy"),
+                    ("License policy item", "License policy item"),
+                    ("License policy member", "License policy member"),
+                    ("License policy authorization group member", "License policy authorization group member"),
+                    ("General rule", "General rule"),
+                    ("Global webhook", "Global webhook"),
+                    ("Imported VEX document", "Imported VEX document"),
+                    ("VEX counter", "VEX counter"),
+                    ("Settings", "Settings"),
+                ],
+                max_length=50,
+            ),
+        ),
+        migrations.AlterField(
+            model_name="product_audit_event",
+            name="object_type",
+            field=models.CharField(
+                choices=[
+                    ("Product", "Product"),
+                    ("Branch", "Branch"),
+                    ("Service", "Service"),
+                    ("Product rule", "Product rule"),
+                    ("API configuration", "API configuration"),
+                    ("Product member", "Product member"),
+                    ("Product authorization group member", "Product authorization group member"),
+                    ("ScanCode.io project", "ScanCode.io project"),
+                    ("Webhook", "Webhook"),
+                    ("Assessment", "Assessment"),
+                    ("Uploaded file", "Uploaded file"),
+                    ("API token", "API token"),
+                    ("User", "User"),
+                    ("Authorization group", "Authorization group"),
+                    ("Authorization group member", "Authorization group member"),
+                    ("Instance permission", "Instance permission"),
+                    ("JWT secret", "JWT secret"),
+                    ("License group", "License group"),
+                    ("License group member", "License group member"),
+                    ("License group authorization group member", "License group authorization group member"),
+                    ("License policy", "License policy"),
+                    ("License policy item", "License policy item"),
+                    ("License policy member", "License policy member"),
+                    ("License policy authorization group member", "License policy authorization group member"),
+                    ("General rule", "General rule"),
+                    ("Global webhook", "Global webhook"),
+                    ("Imported VEX document", "Imported VEX document"),
+                    ("VEX counter", "VEX counter"),
+                    ("Settings", "Settings"),
+                ],
+                max_length=50,
+            ),
+        ),
+    ]

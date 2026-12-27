@@ -526,6 +526,16 @@ export const feature_audit_trail = () => {
     }
 };
 
+export const feature_uploaded_file_archive = () => {
+    try {
+        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
+        const features = settings.features ?? [];
+        return features.indexOf("feature_uploaded_file_archive") !== -1;
+    } catch {
+        return false;
+    }
+};
+
 export const feature_crypto_assets = () => {
     try {
         const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");

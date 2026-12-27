@@ -6,7 +6,9 @@ from django_filters import (
     BooleanFilter,
     CharFilter,
     ChoiceFilter,
+    DateTimeFilter,
     FilterSet,
+    NumberFilter,
     OrderingFilter,
 )
 
@@ -14,6 +16,7 @@ from application.commons.api.extended_ordering_filter import ExtendedOrderingFil
 from application.import_observations.models import (
     Api_Configuration,
     Parser,
+    Uploaded_File,
     Vulnerability_Check,
 )
 from application.import_observations.types import Parser_Source, Parser_Type
@@ -92,6 +95,34 @@ class VulnerabilityCheckFilter(FilterSet):
     class Meta:
         model = Vulnerability_Check
         fields = ["product", "branch", "service", "scanner", "filename", "api_configuration_name"]
+
+
+class UploadedFileFilter(FilterSet):
+    # Not a model choice, the product may have been deleted
+    product = NumberFilter(field_name="product_id")
+    branch_name = CharFilter(field_name="branch_name", lookup_expr="icontains")
+    service_name = CharFilter(field_name="service_name", lookup_expr="icontains")
+    filename = CharFilter(field_name="filename", lookup_expr="icontains")
+    scanner = CharFilter(field_name="scanner", lookup_expr="icontains")
+    created_after = DateTimeFilter(field_name="created", lookup_expr="gte")
+    created_before = DateTimeFilter(field_name="created", lookup_expr="lt")
+
+    ordering = OrderingFilter(
+        fields=(
+            ("created", "created"),
+            ("branch_name", "branch_name"),
+            ("service_name", "service_name"),
+            ("filename", "filename"),
+            ("scanner", "scanner"),
+            ("size", "size"),
+            ("user_full_name", "user_full_name"),
+            ("storage_state", "storage_state"),
+        ),
+    )
+
+    class Meta:
+        model = Uploaded_File
+        fields = ["storage_state", "sha256"]
 
 
 class ParserFilter(FilterSet):

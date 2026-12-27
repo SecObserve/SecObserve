@@ -18,6 +18,7 @@ import {
     validate_255,
     validate_2048,
     validate_required_0_001_100,
+    validate_required_1_99,
     validate_required_255,
 } from "../../custom_validators";
 import { TextInputWide } from "../../layout/themes";
@@ -310,6 +311,43 @@ export const FeaturesInputs = () => (
                 </Stack>
             </Grid>
         </Grid>
+
+        <FeatureGroup label="Uploaded files" />
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={4}>
+                <Stack spacing={2}>
+                    <BooleanInput
+                        source="feature_uploaded_file_archive"
+                        label="Enable archive of uploaded files"
+                        helperText="Keep the original files of uploads, needs an object storage (S3_BUCKET)"
+                    />
+                </Stack>
+            </Grid>
+            <Grid size={3}>
+                <Stack spacing={2}>
+                    <NumberInput
+                        source="uploaded_file_retention_months"
+                        label="Uploaded files retention (months)"
+                        min={0}
+                        step={1}
+                        validate={validate_0_1200}
+                        helperText="Months before uploaded files are deleted from the archive, 0 means keep forever"
+                    />
+                </Stack>
+            </Grid>
+            <Grid size={3}>
+                <Stack spacing={2}>
+                    <NumberInput
+                        source="uploaded_file_local_copy_days"
+                        label="Local copies of uploaded files (days)"
+                        min={1}
+                        step={1}
+                        validate={validate_required_1_99}
+                        helperText="Days an uploaded file is kept locally and its transfer is retried while the storage fails"
+                    />
+                </Stack>
+            </Grid>
+        </Grid>
     </>
 );
 
@@ -532,6 +570,31 @@ export const FeaturesFields = () => {
                     <Stack spacing={2}>
                         <Labeled label="Audit trail retention (months)">
                             <NumberField source="audit_trail_retention_months" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
+            </Grid>
+
+            <FeatureGroup label="Uploaded files" />
+            <Grid container spacing={2} sx={{ width: "100%", marginBottom: 2 }}>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        <Labeled label="Enable archive of uploaded files">
+                            <BooleanField source="feature_uploaded_file_archive" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        <Labeled label="Uploaded files retention (months)">
+                            <NumberField source="uploaded_file_retention_months" />
+                        </Labeled>
+                    </Stack>
+                </Grid>
+                <Grid size={3}>
+                    <Stack spacing={2}>
+                        <Labeled label="Local copies of uploaded files (days)">
+                            <NumberField source="uploaded_file_local_copy_days" />
                         </Labeled>
                     </Stack>
                 </Grid>

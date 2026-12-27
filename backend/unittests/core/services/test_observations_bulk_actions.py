@@ -1,16 +1,22 @@
 from datetime import date
+from itertools import permutations
 from unittest.mock import call, patch
 
 from django.core.management import call_command
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from application.core.models import Observation, Product
+from application.access_control.models import User
+from application.core.models import Observation, Potential_Duplicate, Product
 from application.core.services.observations_bulk_actions import (
     _check_observations,
     observations_bulk_assessment,
     observations_bulk_delete,
 )
 from application.core.types import Severity, Status, VEX_Justification
+from application.import_observations.models import Parser
 from unittests.base_test_case import BaseTestCase
 
 
@@ -153,3 +159,134 @@ class TestObservationsBulkActions(BaseTestCase):
 
         self.assertEqual(len(observations), 1)
         self.assertEqual(observations[0], Observation.objects.get(pk=1))
+
+
+class TestObservationsBulkAssessmentPotentialDuplicates(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.parser = Parser.objects.create(name="parser_for_bulk_assessment", type="SCA", source="File")
+        self.product = Product.objects.create(name="product_for_bulk_assessment")
+
+        # User of the observation logs, as there is no request
+        self.user = User.objects.create(username="bulk_assessment@example.com", is_superuser=True)
+
+    def _create_group(self, size, product=None, assessment_status="", has_potential_duplicates=True):
+        """Observations that are all potential duplicates of each other"""
+        observations = [
+            Observation.objects.create(
+                product=product or self.product,
+                parser=self.parser,
+                title="CVE-1",
+                origin_component_name=f"component_{number}",
+                parser_status=Status.STATUS_OPEN,
+                assessment_status=assessment_status,
+                has_potential_duplicates=has_potential_duplicates,
+                import_last_seen=timezone.now(),
+            )
+            for number in range(size)
+        ]
+        Potential_Duplicate.objects.bulk_create(
+            Potential_Duplicate(
+                observation=observation,
+                potential_duplicate_observation=potential_duplicate_observation,
+                type=Potential_Duplicate.POTENTIAL_DUPLICATE_TYPE_COMPONENT,
+            )
+            for observation, potential_duplicate_observation in permutations(observations, 2)
+        )
+        return observations
+
+    def _assess(self, observations, new_status, product=None):
+        observations_bulk_assessment(
+            product=product,
+            new_severity=None,
+            new_status=new_status,
+            new_priority=None,
+            new_priority_changed=False,
+            comment="comment",
+            observation_ids=[observation.pk for observation in observations],
+            new_vex_justification="",
+            new_vex_remediations=None,
+            new_risk_acceptance_expiry_date=None,
+        )
+
+    def _assert_observations(self, observations, status, has_potential_duplicates):
+        for observation in observations:
+            observation.refresh_from_db()
+            self.assertEqual(status, observation.current_status)
+            self.assertEqual(has_potential_duplicates, observation.has_potential_duplicates)
+
+    def test_counterpart_loses_flag(self):
+        assessed, counterpart = self._create_group(2)
+
+        self._assess([assessed], Status.STATUS_FALSE_POSITIVE, self.product)
+
+        self._assert_observations([assessed], Status.STATUS_FALSE_POSITIVE, False)
+        self._assert_observations([counterpart], Status.STATUS_OPEN, False)
+
+    def test_counterparts_with_another_active_counterpart_keep_flag(self):
+        assessed, *counterparts = self._create_group(3)
+
+        self._assess([assessed], Status.STATUS_FALSE_POSITIVE, self.product)
+
+        self._assert_observations([assessed], Status.STATUS_FALSE_POSITIVE, False)
+        self._assert_observations(counterparts, Status.STATUS_OPEN, True)
+
+    def test_whole_group_loses_flag(self):
+        observations = self._create_group(3)
+
+        self._assess(observations, Status.STATUS_FALSE_POSITIVE, self.product)
+
+        self._assert_observations(observations, Status.STATUS_FALSE_POSITIVE, False)
+
+    def test_reopening_sets_flag(self):
+        *reopened, counterpart = self._create_group(
+            3, assessment_status=Status.STATUS_FALSE_POSITIVE, has_potential_duplicates=False
+        )
+        counterpart.assessment_status = ""
+        counterpart.save()
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.has_potential_duplicates)
+
+        self._assess(reopened, Status.STATUS_OPEN, self.product)
+
+        self._assert_observations([*reopened, counterpart], Status.STATUS_OPEN, True)
+        self.product.refresh_from_db()
+        self.assertTrue(self.product.has_potential_duplicates)
+
+    @patch("application.authorization.services.authorization.get_current_user")
+    def test_several_products(self, current_user_mock):
+        current_user_mock.return_value = self.user
+        product_2 = Product.objects.create(name="product_2_for_bulk_assessment")
+        closed, former_duplicate = self._create_group(2)
+        closed_2, *still_duplicates = self._create_group(3, product=product_2)
+
+        self._assess([closed, closed_2], Status.STATUS_FALSE_POSITIVE)
+
+        self._assert_observations([closed, closed_2], Status.STATUS_FALSE_POSITIVE, False)
+        self._assert_observations([former_duplicate], Status.STATUS_OPEN, False)
+        self._assert_observations(still_duplicates, Status.STATUS_OPEN, True)
+
+    def test_approval_required_keeps_flags(self):
+        self.product.assessments_need_approval = True
+        self.product.save()
+        assessed, counterpart = self._create_group(2)
+
+        self._assess([assessed], Status.STATUS_FALSE_POSITIVE, self.product)
+
+        self._assert_observations([assessed, counterpart], Status.STATUS_OPEN, True)
+
+    def test_number_of_queries_is_independent_of_the_number_of_pairs(self):
+        # The first assessment of a product needs additional queries
+        self._assess(self._create_group(1), Status.STATUS_FALSE_POSITIVE, self.product)
+
+        number_of_queries = []
+        for size in (3, 30):
+            assessed, *counterparts = self._create_group(size)
+
+            with CaptureQueriesContext(connection) as queries:
+                self._assess([assessed], Status.STATUS_FALSE_POSITIVE, self.product)
+
+            self._assert_observations(counterparts, Status.STATUS_OPEN, True)
+            number_of_queries.append(len(queries))
+
+        self.assertEqual(number_of_queries[0], number_of_queries[1])

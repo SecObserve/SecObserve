@@ -19,12 +19,13 @@ Events are recorded when one of these objects of a Product or Product Group is c
 | ScanCode.io project | Only created and deleted |
 | Webhook | |
 | Assessment | Only approvals |
+| Uploaded file | Only downloads |
 
 Each event shows:
 
 * **Created**: Date and time of the event.
 * **Object type** and **Name** of the object.
-* **Action**: `Created`, `Changed` or `Deleted`. For approvals it is the decision: `Approved`, `Approved with edits` or `Rejected`.
+* **Action**: `Created`, `Changed` or `Deleted`. For approvals it is the decision: `Approved`, `Approved with edits` or `Rejected`. Downloads of uploaded files are recorded as `Downloaded`.
 * **User**: The user who made the change. It is empty for changes made by background tasks. The name is kept when the user is deleted later, e.g. when an API token is revoked.
 
 Clicking on an event with details expands it:
