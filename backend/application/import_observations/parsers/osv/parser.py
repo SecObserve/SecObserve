@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from itertools import batched
 from json import dumps, loads
-from typing import Callable, Optional
+from typing import Callable, Optional, cast
 
 import environ
 import requests
@@ -13,6 +13,7 @@ from packageurl import PackageURL
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from application.commons.services.functions import get_comma_separated_as_list
 from application.core.models import Branch, Observation, Product
 from application.core.types import OSVLinuxDistribution
 from application.import_observations.models import OSV_Cache
@@ -30,6 +31,8 @@ OSV_REQUEST_TIMEOUT = 60
 OSV_MAX_RETRIES = 5
 OSV_BACKOFF_FACTOR = 1.0
 OSV_CACHE_BATCH_SIZE = 1000
+
+VULNERABILITY_ID_ALIASES_MAX_LENGTH = cast(int, Observation._meta.get_field("vulnerability_id_aliases").max_length)
 
 
 @dataclass(frozen=True)
@@ -266,13 +269,36 @@ class OSVParser(BaseParser):
     def _leave_out_covered_advisories(
         self, component_observations: list[tuple[Observation, set[str]]]
     ) -> list[Observation]:
-        """Leaves out advisories without a CVE as title, if all of their CVEs are reported for the component as well."""
-        titles = {observation.title for observation, _ in component_observations}
-        return [
-            observation
-            for observation, cves in component_observations
-            if observation.title.startswith("CVE-") or not cves or not cves <= titles
-        ]
+        """
+        Leaves out advisories without a CVE as title, if all of their CVEs are reported for the component as well.
+        Their IDs are added to the aliases of these CVEs, an advisory whose ID doesn't fit there is still reported.
+        """
+        observations_by_title: dict[str, list[Observation]] = {}
+        for observation, _ in component_observations:
+            observations_by_title.setdefault(observation.title, []).append(observation)
+
+        observations = []
+        for observation, cves in component_observations:
+            if observation.title.startswith("CVE-") or not cves or not cves <= observations_by_title.keys():
+                observations.append(observation)
+                continue
+
+            cve_observations = [cve_observation for cve in cves for cve_observation in observations_by_title[cve]]
+            aliases = [
+                self._add_alias(cve_observation.vulnerability_id_aliases, observation.title)
+                for cve_observation in cve_observations
+            ]
+            if max(map(len, aliases)) > VULNERABILITY_ID_ALIASES_MAX_LENGTH:
+                observations.append(observation)
+                continue
+
+            for cve_observation, cve_aliases in zip(cve_observations, aliases):
+                cve_observation.vulnerability_id_aliases = cve_aliases
+
+        return observations
+
+    def _add_alias(self, aliases: str, alias: str) -> str:
+        return ", ".join(sorted({*get_comma_separated_as_list(aliases), alias}))
 
     def _get_cves(self, osv_vulnerability: dict) -> set[str]:
         ids = [*osv_vulnerability.get("aliases", []), *osv_vulnerability.get("upstream", [])]

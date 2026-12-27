@@ -5,7 +5,7 @@ from unittest.mock import patch
 from django.core.management import call_command
 from packageurl import PackageURL
 
-from application.core.models import Branch, Product
+from application.core.models import Branch, Observation, Product
 from application.import_observations.models import OSV_Cache
 from application.import_observations.parsers.osv.parser import (
     Event,
@@ -993,7 +993,7 @@ class TestOSVParserCoveredAdvisories(BaseTestCase):
         )
         return OSV_Vulnerability(id=osv_id, modified=modified)
 
-    def _get_titles(self, *components: list[OSV_Vulnerability]) -> list[str]:
+    def _get_observations(self, *components: list[OSV_Vulnerability]) -> list[Observation]:
         osv_components = [
             OSV_Component(
                 license_component=License_Component(
@@ -1006,7 +1006,16 @@ class TestOSVParserCoveredAdvisories(BaseTestCase):
             for i, vulnerabilities in enumerate(components)
         ]
         observations, _ = OSVParser().get_observations(osv_components, self.product_1, self.branch_1)
-        return [observation.title for observation in observations]
+        return observations
+
+    def _get_titles(self, *components: list[OSV_Vulnerability]) -> list[str]:
+        return [observation.title for observation in self._get_observations(*components)]
+
+    def _get_aliases(self, *components: list[OSV_Vulnerability]) -> list[tuple[str, str]]:
+        return [
+            (observation.title, observation.vulnerability_id_aliases)
+            for observation in self._get_observations(*components)
+        ]
 
     def test_all_cves_reported(self):
         titles = self._get_titles(
@@ -1078,3 +1087,58 @@ class TestOSVParserCoveredAdvisories(BaseTestCase):
         )
 
         self.assertEqual(cves[:-1] + ["USN-1-1"], titles)
+
+    def test_id_added_to_aliases_of_cves(self):
+        aliases = self._get_aliases(
+            [
+                self._create_vulnerability("USN-1-1", upstream=["CVE-2026-1", "CVE-2026-2"]),
+                self._create_vulnerability("USN-2-1", upstream=["CVE-2026-2", "CVE-2026-3"]),
+                self._create_vulnerability("CVE-2026-1"),
+                self._create_vulnerability("UBUNTU-CVE-2026-2", upstream=["CVE-2026-2"]),
+                self._create_vulnerability("CVE-2026-3", aliases=["USN-2-1"]),
+                self._create_vulnerability("CVE-2026-4"),
+            ]
+        )
+
+        self.assertEqual(
+            [
+                ("CVE-2026-1", "USN-1-1"),
+                ("CVE-2026-3", "USN-2-1"),
+                ("CVE-2026-4", ""),
+                ("CVE-2026-2", "UBUNTU-CVE-2026-2, USN-1-1, USN-2-1"),
+            ],
+            aliases,
+        )
+
+    def test_id_not_added_to_aliases_of_other_component(self):
+        cves = [self._create_vulnerability("CVE-2026-1"), self._create_vulnerability("CVE-2026-2")]
+        advisory = self._create_vulnerability("USN-1-1", upstream=["CVE-2026-1", "CVE-2026-2"])
+        aliases = self._get_aliases([advisory, *cves], cves)
+
+        self.assertEqual(
+            [("CVE-2026-1", "USN-1-1"), ("CVE-2026-2", "USN-1-1"), ("CVE-2026-1", ""), ("CVE-2026-2", "")], aliases
+        )
+
+    def test_id_of_reported_advisory_not_added_to_aliases(self):
+        aliases = self._get_aliases(
+            [
+                self._create_vulnerability("USN-1-1", upstream=["CVE-2026-1", "CVE-2026-2"]),
+                self._create_vulnerability("CVE-2026-1"),
+            ]
+        )
+
+        self.assertEqual([("CVE-2026-1", ""), ("USN-1-1", "CVE-2026-1, CVE-2026-2")], aliases)
+
+    def test_id_does_not_fit_into_aliases(self):
+        long_alias = "GHSA-" + "x" * 500
+        aliases = self._get_aliases(
+            [
+                self._create_vulnerability("USN-1-1", upstream=["CVE-2026-1", "CVE-2026-2"]),
+                self._create_vulnerability("CVE-2026-1"),
+                self._create_vulnerability("CVE-2026-2", aliases=[long_alias]),
+            ]
+        )
+
+        self.assertEqual(
+            [("CVE-2026-1", ""), ("CVE-2026-2", long_alias), ("USN-1-1", "CVE-2026-1, CVE-2026-2")], aliases
+        )
