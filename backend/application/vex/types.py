@@ -61,7 +61,11 @@ class CSAF_Publisher_Category:
 class CSAF_Status:
     CSAF_STATUS_NOT_AFFECTED = "known_not_affected"
     CSAF_STATUS_AFFECTED = "known_affected"
+    CSAF_STATUS_FIRST_AFFECTED = "first_affected"
+    CSAF_STATUS_LAST_AFFECTED = "last_affected"
     CSAF_STATUS_FIXED = "fixed"
+    CSAF_STATUS_FIRST_FIXED = "first_fixed"
+    CSAF_STATUS_RECOMMENDED = "recommended"
     CSAF_STATUS_UNDER_INVESTIGATION = "under_investigation"
 
 
