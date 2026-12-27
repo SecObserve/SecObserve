@@ -210,6 +210,40 @@ def set_potential_duplicate_both_ways(observation: Observation) -> None:
         set_potential_duplicate(potential_duplicate_observation.observation)
 
 
+def set_potential_duplicate_both_ways_bulk(observation_ids: list[int]) -> None:
+    """For many observations at once, the number of queries doesn't grow with the number of pairs."""
+    affected_ids = set(observation_ids)
+    affected_ids.update(
+        Potential_Duplicate.objects.filter(potential_duplicate_observation__in=observation_ids)
+        .values_list("observation_id", flat=True)
+        .distinct()
+    )
+
+    for affected_ids_batch in batched(affected_ids, BULK_BATCH_SIZE):
+        ids_with_duplicates = set(
+            Potential_Duplicate.objects.filter(
+                observation__in=affected_ids_batch,
+                observation__current_status__in=Status.STATUS_ACTIVE,
+                potential_duplicate_observation__current_status__in=Status.STATUS_ACTIVE,
+            )
+            .values_list("observation_id", flat=True)
+            .distinct()
+        )
+        flagged_ids = set(
+            Observation.objects.filter(id__in=affected_ids_batch, has_potential_duplicates=True).values_list(
+                "id", flat=True
+            )
+        )
+
+        _update_has_potential_duplicates(ids_with_duplicates - flagged_ids, True)
+        _update_has_potential_duplicates(flagged_ids - ids_with_duplicates, False)
+
+        # Not set by set_product_flags(), because the observations are updated without save()
+        Product.objects.filter(observation__in=ids_with_duplicates, has_potential_duplicates=False).update(
+            has_potential_duplicates=True
+        )
+
+
 def set_potential_duplicate(observation: Observation) -> None:
     initial_has_potential_duplicates = observation.has_potential_duplicates
 
