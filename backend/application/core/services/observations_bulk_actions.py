@@ -94,9 +94,13 @@ def observations_bulk_mark_duplicates(
         # The DoesNotExist exception itself is not relevant and must not be re-raised
 
     observation_ids = []
-    for potential_duplicate_id in potential_duplicate_ids:
-        potential_duplicate = Potential_Duplicate.objects.get(id=potential_duplicate_id)
-        observation_ids.append(potential_duplicate.potential_duplicate_observation.id)
+    try:
+        for potential_duplicate_id in potential_duplicate_ids:
+            potential_duplicate = Potential_Duplicate.objects.get(id=potential_duplicate_id)
+            observation_ids.append(potential_duplicate.potential_duplicate_observation.id)
+    except Potential_Duplicate.DoesNotExist:
+        raise ValidationError("Some potential duplicates do not exist")  # pylint: disable=raise-missing-from
+        # The DoesNotExist exception itself is not relevant and must not be re-raised
     duplicates = _check_observations(product, observation_ids)
 
     if potential_duplicate.type == Potential_Duplicate.POTENTIAL_DUPLICATE_TYPE_COMPONENT:

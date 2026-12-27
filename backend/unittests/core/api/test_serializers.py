@@ -8,6 +8,7 @@ from application.access_control.models import Authorization_Group, User
 from application.authorization.services.roles_permissions import Permissions, Roles
 from application.commons.models import Settings
 from application.core.api.serializers_observation import (
+    ObservationBulkMarkDuplicatesSerializer,
     ObservationCreateSerializer,
     ObservationLogApprovalBaseSerializer,
     ObservationLogApprovalSerializer,
@@ -1054,6 +1055,14 @@ class TestObservationLogBulkApprovalSerializer(BaseTestCase):
                     "observation_logs": [1],
                 }
                 self.assertEqual(valid, ObservationLogBulkApprovalSerializer(data=data).is_valid())
+
+
+class TestObservationBulkMarkDuplicatesSerializer(BaseTestCase):
+    def test_potential_duplicates_must_not_be_empty(self):
+        for potential_duplicates, valid in [([], False), ([1], True)]:
+            with self.subTest(potential_duplicates=potential_duplicates):
+                data = {"observation_id": 1, "potential_duplicates": potential_duplicates}
+                self.assertEqual(valid, ObservationBulkMarkDuplicatesSerializer(data=data).is_valid())
 
 
 class TestObservationLogApprovalBaseSerializer(BaseTestCase):
