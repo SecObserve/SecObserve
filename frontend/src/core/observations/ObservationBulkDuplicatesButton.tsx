@@ -1,6 +1,6 @@
 import PlaylistAddCheckIcon from "@mui/icons-material/PlaylistAddCheck";
 import { useState } from "react";
-import { Confirm, useListContext, useNotify, useRefresh, useUnselectAll } from "react-admin";
+import { Confirm, useListContext, useNotify, useRefresh } from "react-admin";
 
 import SmallButton from "../../commons/custom_fields/SmallButton";
 import { Spinner } from "../../commons/custom_fields/Spinner";
@@ -12,11 +12,10 @@ type ObservationBulkDuplicatesButtonProps = {
 
 const ObservationBulkDuplicatesButton = (props: ObservationBulkDuplicatesButtonProps) => {
     const [open, setOpen] = useState(false);
-    const { selectedIds } = useListContext();
+    const { selectedIds, onUnselectItems } = useListContext();
     const refresh = useRefresh();
     const [loading, setLoading] = useState(false);
     const notify = useNotify();
-    const unselectAll = useUnselectAll("potential_duplicates");
     const handleClick = () => setOpen(true);
     const handleDialogClose = () => setOpen(false);
 
@@ -40,7 +39,7 @@ const ObservationBulkDuplicatesButton = (props: ObservationBulkDuplicatesButtonP
                 refresh();
                 setOpen(false);
                 setLoading(false);
-                unselectAll();
+                onUnselectItems();
                 notify("Observations marked as duplicates", {
                     type: "success",
                 });

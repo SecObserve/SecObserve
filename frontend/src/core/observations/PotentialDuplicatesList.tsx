@@ -41,16 +41,22 @@ const PotentialDuplicatesList = ({ observation }: PotentialDuplicatesListProps) 
         resource: "potential_duplicates",
         sort: { field: "potential_duplicate_observation.current_severity", order: "ASC" },
         disableSyncWithLocation: false,
-        storeKey: "potential_duplicates",
+        storeKey: false,
     });
 
     if (listContext.isLoading) {
         return <div>Loading...</div>;
     }
 
+    // With storeKey: false, the onSelectAll of react-admin writes to a separate state and doesn't change the selection
+    const onSelectAll = async () => {
+        const potentialDuplicates = (await listContext.getData?.({ maxResults: 250 })) ?? [];
+        listContext.onSelect(potentialDuplicates.map(({ id }) => id));
+    };
+
     return (
         <ResourceContextProvider value="potential_duplicates">
-            <ListContextProvider value={listContext}>
+            <ListContextProvider value={{ ...listContext, onSelectAll }}>
                 <WithListContext
                     render={({ data, sort }) => (
                         <Datagrid

@@ -93,15 +93,19 @@ def observations_bulk_mark_duplicates(
         raise ValidationError("Observation does not exist")  # pylint: disable=raise-missing-from
         # The DoesNotExist exception itself is not relevant and must not be re-raised
 
-    observation_ids = []
-    for potential_duplicate_id in potential_duplicate_ids:
-        potential_duplicate = Potential_Duplicate.objects.get(id=potential_duplicate_id)
-        observation_ids.append(potential_duplicate.potential_duplicate_observation.id)
+    potential_duplicates = Potential_Duplicate.objects.filter(observation=observation, id__in=potential_duplicate_ids)
+    if len(potential_duplicates) != len(potential_duplicate_ids):
+        raise ValidationError("Some potential duplicates do not exist")
+
+    observation_ids = [
+        potential_duplicate.potential_duplicate_observation_id for potential_duplicate in potential_duplicates
+    ]
     duplicates = _check_observations(product, observation_ids)
 
-    if potential_duplicate.type == Potential_Duplicate.POTENTIAL_DUPLICATE_TYPE_COMPONENT:
+    duplicate_type = potential_duplicates[0].type
+    if duplicate_type == Potential_Duplicate.POTENTIAL_DUPLICATE_TYPE_COMPONENT:
         comment = f"Duplicate of {observation.origin_component_name_version}"
-    elif potential_duplicate.type == Potential_Duplicate.POTENTIAL_DUPLICATE_TYPE_SOURCE:
+    elif duplicate_type == Potential_Duplicate.POTENTIAL_DUPLICATE_TYPE_SOURCE:
         comment = f"Duplicate of {observation.title} from scanner {observation.scanner}"
     else:
         raise ValidationError("Invalid potential duplicate type")

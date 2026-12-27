@@ -262,7 +262,7 @@ const ObservationShowComponent = () => {
                             <Typography variant="h6" sx={{ paddingBottom: 1, marginBottom: 1 }}>
                                 Potential Duplicates
                             </Typography>
-                            <PotentialDuplicatesList observation={observation} />
+                            <PotentialDuplicatesList key={observation.id} observation={observation} />
                         </Paper>
                     )}
                 </Box>
