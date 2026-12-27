@@ -53,7 +53,7 @@ class Rule_Engine:
         product_parser_rules = Rule.objects.filter(
             product=product,
             enabled=True,
-        )
+        ).order_by("pk")
         if product_rules_need_approval:
             product_parser_rules = product_parser_rules.filter(
                 approval_status__in=[
@@ -81,7 +81,7 @@ class Rule_Engine:
             general_rules = Rule.objects.filter(
                 product__isnull=True,
                 enabled=True,
-            )
+            ).order_by("pk")
             settings = Settings.load()
             if settings.feature_general_rules_need_approval:
                 general_rules = general_rules.filter(

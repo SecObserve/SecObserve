@@ -19,6 +19,8 @@ A rule itself can be defined in two ways:
 * **[Field rules](#field-rules)** use a set of fields to specify the outcome of the rule and for which observations the rule will be applied.
 * **[Rego rules](#rego-rules)** use the [OPA policy language Rego](https://www.openpolicyagent.org/docs/policy-language) to specify the content of the rule.
 
+For each observation, only the first matching field rule and the first matching Rego rule are applied. Product rules are checked first, then the rules of the product group, then general rules, and within each of these groups the oldest rule comes first.
+
 
 ## Field rules
 
