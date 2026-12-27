@@ -2,7 +2,7 @@ import re
 from collections.abc import Sequence
 from typing import Optional, cast
 
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Q
 from django.db.models.query import QuerySet
 
 from application.access_control.services.current_user import get_current_user
@@ -13,8 +13,6 @@ from application.core.models import (
     Observation_Log,
     Potential_Duplicate,
     Product,
-    Product_Authorization_Group_Member,
-    Product_Member,
     Service,
 )
 from application.core.queries.product import get_default_branch_filter, get_products
@@ -37,32 +35,8 @@ def get_observations() -> QuerySet[Observation]:
     observations = Observation.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        product_members = Product_Member.objects.filter(product=OuterRef("product_id"), user=user)
-        product_group_members = Product_Member.objects.filter(product=OuterRef("product__product_group"), user=user)
-
-        product_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("product_id"),
-            authorization_group__users=user,
-        )
-
-        product_group_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("product__product_group"),
-            authorization_group__users=user,
-        )
-
-        observations = observations.annotate(
-            product__member=Exists(product_members),
-            product__product_group__member=Exists(product_group_members),
-            authorization_group_member=Exists(product_authorization_group_members),
-            product_group_authorization_group_member=Exists(product_group_authorization_group_members),
-        )
-
-        observations = observations.filter(
-            Q(product__member=True)
-            | Q(product__product_group__member=True)
-            | Q(authorization_group_member=True)
-            | Q(product_group_authorization_group_member=True)
-        )
+        product_ids = list(get_products().values_list("id", flat=True))
+        observations = observations.filter(product_id__in=product_ids)
 
     return observations
 
@@ -115,36 +89,8 @@ def get_evidences() -> QuerySet[Evidence]:
     evidences = Evidence.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        product_members = Product_Member.objects.filter(product=OuterRef("observation__product_id"), user=user)
-        product_group_members = Product_Member.objects.filter(
-            product=OuterRef("observation__product__product_group"), user=user
-        )
-
-        product_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("observation__product_id"),
-            authorization_group__users=user,
-        )
-
-        product_group_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("observation__product__product_group"),
-            authorization_group__users=user,
-        )
-
-        evidences = evidences.annotate(
-            observation__product__member=Exists(product_members),
-            observation__product__product_group__member=Exists(product_group_members),
-            observation__product__authorization_group_member=Exists(product_authorization_group_members),
-            observation__product__product_group_authorization_group_member=Exists(
-                product_group_authorization_group_members
-            ),
-        )
-
-        evidences = evidences.filter(
-            Q(observation__product__member=True)
-            | Q(observation__product__product_group__member=True)
-            | Q(observation__product__authorization_group_member=True)
-            | Q(observation__product__product_group_authorization_group_member=True)
-        )
+        product_ids = list(get_products().values_list("id", flat=True))
+        evidences = evidences.filter(observation__product_id__in=product_ids)
 
     return evidences
 
@@ -158,36 +104,8 @@ def get_potential_duplicates() -> QuerySet[Potential_Duplicate]:
     potential_duplicates = Potential_Duplicate.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        product_members = Product_Member.objects.filter(product=OuterRef("observation__product_id"), user=user)
-        product_group_members = Product_Member.objects.filter(
-            product=OuterRef("observation__product__product_group"), user=user
-        )
-
-        product_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("observation__product_id"),
-            authorization_group__users=user,
-        )
-
-        product_group_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("observation__product__product_group"),
-            authorization_group__users=user,
-        )
-
-        potential_duplicates = potential_duplicates.annotate(
-            observation__product__member=Exists(product_members),
-            observation__product__product_group__member=Exists(product_group_members),
-            observation__product__authorization_group_member=Exists(product_authorization_group_members),
-            observation__product__product_group_authorization_group_member=Exists(
-                product_group_authorization_group_members
-            ),
-        )
-
-        potential_duplicates = potential_duplicates.filter(
-            Q(observation__product__member=True)
-            | Q(observation__product__product_group__member=True)
-            | Q(observation__product__authorization_group_member=True)
-            | Q(observation__product__product_group_authorization_group_member=True)
-        )
+        product_ids = list(get_products().values_list("id", flat=True))
+        potential_duplicates = potential_duplicates.filter(observation__product_id__in=product_ids)
 
     return potential_duplicates
 
