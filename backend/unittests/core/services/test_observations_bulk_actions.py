@@ -463,6 +463,63 @@ class TestObservationsBulkActionsPotentialDuplicates(BaseTestCase):
         self._assert_observations([assessed], Status.STATUS_FALSE_POSITIVE, False)
         self._assert_observations([counterpart], Status.STATUS_OPEN, False)
 
+    def _create_group_with_failed_security_gate(self):
+        observations = self._create_group(4)
+        self.product.security_gate_active = True
+        self.product.security_gate_threshold_unknown = 2
+        self.product.save()
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.security_gate_passed)
+        return observations
+
+    def _assert_security_gate_passed_with_one_notification(self, notification_mock):
+        self.assertEqual(1, notification_mock.call_count)
+        self.product.refresh_from_db()
+        self.assertTrue(self.product.security_gate_passed)
+
+    def test_mark_duplicates_checks_security_gate_once(self):
+        # The gate passes after the second of three duplicates
+        observation, *_ = self._create_group_with_failed_security_gate()
+        potential_duplicate_ids = list(
+            Potential_Duplicate.objects.filter(observation=observation).values_list("pk", flat=True)
+        )
+
+        with patch(
+            "application.core.services.security_gate.send_product_security_gate_notification"
+        ) as notification_mock:
+            observations_bulk_mark_duplicates(self.product, observation.pk, potential_duplicate_ids)
+
+        self._assert_security_gate_passed_with_one_notification(notification_mock)
+
+    @patch("application.core.services.observations_bulk_actions.user_is_allowed_assessment_approver", return_value=True)
+    @patch("application.core.services.observations_bulk_actions.user_has_permission", return_value=True)
+    @patch("application.core.services.observations_bulk_actions.get_current_user")
+    @patch("application.core.services.assessment.get_current_user")
+    def test_bulk_approval_checks_security_gate_once(
+        self, assessment_user_mock, bulk_user_mock, _permission_mock, _approver_mock
+    ):
+        self.product.assessments_need_approval = True
+        # The gate passes after the second of three approvals
+        _, *assessed = self._create_group_with_failed_security_gate()
+        self._assess(assessed, Status.STATUS_FALSE_POSITIVE, self.product)
+        approver = User.objects.create(username="bulk_approver@example.com", is_superuser=True)
+        assessment_user_mock.return_value = approver
+        bulk_user_mock.return_value = approver
+
+        with patch(
+            "application.core.services.security_gate.send_product_security_gate_notification"
+        ) as notification_mock:
+            observation_logs_bulk_approval(
+                Assessment_Status.ASSESSMENT_STATUS_APPROVED,
+                "",
+                None,
+                None,
+                None,
+                list(Observation_Log.objects.filter(observation__in=assessed).values_list("pk", flat=True)),
+            )
+
+        self._assert_security_gate_passed_with_one_notification(notification_mock)
+
     def test_bulk_delete(self):
         for size, still_flagged in ((2, False), (3, True)):
             with self.subTest(size=size):
