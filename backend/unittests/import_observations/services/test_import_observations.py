@@ -591,6 +591,54 @@ class TestFileUploadObservations(BaseTestCase):
             self.assertEqual("app:2.0", observation.origin_docker_image_name_tag_short)
 
     @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_observations_docker_image_registry_port(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        product = Product.objects.get(id=1)
+
+        self._import_file(product, "unittests/fixtures/data_1/bandit.sarif", "registry:5000/app:1.0")
+        observation_ids = set(Observation.objects.filter(product=product).values_list("pk", flat=True))
+        numbers = self._import_file(product, "unittests/fixtures/data_1/bandit.sarif", "registry:5000/app:2.0")
+
+        self.assertEqual((0, 2, 0), numbers[:3])
+        self.assertEqual(
+            {(pk, "registry:5000/app", "2.0") for pk in observation_ids},
+            set(
+                Observation.objects.filter(product=product).values_list(
+                    "pk", "origin_docker_image_name", "origin_docker_image_tag"
+                )
+            ),
+        )
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_observations_same_identity_hash(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        product = Product.objects.get(id=1)
+
+        self._import_file(product, "unittests/fixtures/data_1/bandit.sarif", "registry:5000/app:1.0")
+        observation = Observation.objects.filter(product=product, current_status=Status.STATUS_OPEN).first()
+        copies = []
+        for parser_status in (Status.STATUS_OPEN, Status.STATUS_RESOLVED):
+            copy = Observation.objects.get(pk=observation.pk)
+            copy.pk = None
+            copy.parser_status = parser_status
+            copy.save()
+            self.assertEqual(observation.identity_hash, copy.identity_hash)
+            copies.append(copy)
+        newest_open, resolved = copies
+
+        numbers = self._import_file(product, "unittests/fixtures/data_1/bandit.sarif", "registry:5000/app:2.0")
+
+        self.assertEqual((0, 2, 1), numbers[:3])
+        for expected_observation, status, tag in (
+            (newest_open, Status.STATUS_OPEN, "2.0"),
+            (observation, Status.STATUS_RESOLVED, "1.0"),
+            (resolved, Status.STATUS_RESOLVED, "1.0"),
+        ):
+            expected_observation.refresh_from_db()
+            self.assertEqual(status, expected_observation.current_status)
+            self.assertEqual(tag, expected_observation.origin_docker_image_tag)
+
+    @patch("application.commons.services.global_request.get_current_request")
     @patch("application.import_observations.services.import_observations.check_security_gate")
     @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
     @patch("application.import_observations.services.import_observations.apply_epss")
@@ -636,7 +684,7 @@ class TestFileUploadObservations(BaseTestCase):
     @patch("application.import_observations.services.import_observations._deduplicate_cross_scanner")
     @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
     @patch("application.import_observations.parsers.sarif.parser.SARIFParser.get_observations")
-    def test_file_upload_observations_docker_image_tag_changes_identity_hash(
+    def test_file_upload_observations_docker_image_tag_with_colon(
         self,
         mock_get_observations,
         mock_apply_vex_statements_for_observation,
@@ -665,7 +713,7 @@ class TestFileUploadObservations(BaseTestCase):
         mock_get_observations.side_effect = [imported_observations("1.0"), imported_observations("sha256:abc")]
 
         self._import_file(product, "unittests/fixtures/data_1/bandit.sarif", "")
-        # A tag with a colon becomes part of the name when the observation is saved and changes its identity hash
+        # A tag with a colon doesn't become part of the name and the identity hash
         numbers = self._import_file(product, "unittests/fixtures/data_1/bandit.sarif", "")
 
         self.assertEqual((0, 1, 0), numbers[:3])

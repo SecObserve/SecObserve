@@ -350,11 +350,21 @@ def _normalize_origin_component(observation: Observation) -> None:  # pylint: di
 
 def _normalize_origin_docker(observation: Observation) -> None:
     if not observation.origin_docker_image_name_tag:
-        _normalize_origin_docker_image_name(observation)
-    else:
-        _normalize_origin_docker_image_name_tag(observation)
+        observation.origin_docker_image_name_tag = observation.origin_docker_image_name
+        if observation.origin_docker_image_name and observation.origin_docker_image_tag:
+            observation.origin_docker_image_name_tag += ":" + observation.origin_docker_image_tag
 
     if observation.origin_docker_image_name_tag:
+        name_tag, _, digest = observation.origin_docker_image_name_tag.partition("@")
+        # A colon before the last slash belongs to the port of the registry
+        path, slash, image = name_tag.rpartition("/")
+        image, _, tag = image.partition(":")
+        observation.origin_docker_image_name = path + slash + image
+        if tag:
+            observation.origin_docker_image_tag = tag
+        if digest:
+            observation.origin_docker_image_digest = digest
+
         origin_docker_image_name_tag_parts = observation.origin_docker_image_name_tag.split("/")
         observation.origin_docker_image_name_tag_short = origin_docker_image_name_tag_parts[
             len(origin_docker_image_name_tag_parts) - 1
@@ -370,30 +380,6 @@ def _normalize_origin_docker(observation: Observation) -> None:
         observation.origin_docker_image_tag = ""
     if observation.origin_docker_image_digest is None:
         observation.origin_docker_image_digest = ""
-
-
-def _normalize_origin_docker_image_name(observation: Observation) -> None:
-    if observation.origin_docker_image_name and not observation.origin_docker_image_tag:
-        docker_image_parts = observation.origin_docker_image_name.split(":")
-        if len(docker_image_parts) == 2:
-            observation.origin_docker_image_name = docker_image_parts[0]
-            observation.origin_docker_image_tag = docker_image_parts[1]
-
-    if observation.origin_docker_image_name and observation.origin_docker_image_tag:
-        observation.origin_docker_image_name_tag = (
-            observation.origin_docker_image_name + ":" + observation.origin_docker_image_tag
-        )
-    else:
-        observation.origin_docker_image_name_tag = observation.origin_docker_image_name
-
-
-def _normalize_origin_docker_image_name_tag(observation: Observation) -> None:
-    docker_image_parts = observation.origin_docker_image_name_tag.split(":")
-    if len(docker_image_parts) == 2:
-        observation.origin_docker_image_name = docker_image_parts[0]
-        observation.origin_docker_image_tag = docker_image_parts[1]
-    else:
-        observation.origin_docker_image_name = observation.origin_docker_image_name_tag
 
 
 def _normalize_origin_endpoint(observation: Observation) -> None:

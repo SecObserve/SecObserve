@@ -611,6 +611,38 @@ class TestObservation(BaseTestCase):
         normalize_observation_fields(after_observation)
         self.assertEqual(before_observation, after_observation)
 
+    def test_normalize_observation_fields_origin_docker_image_split(self):
+        cases = [
+            # delivered name_tag, name and tag, expected name, tag and digest
+            ("registry:5000/app:1.2", "", "", "registry:5000/app", "1.2", ""),
+            ("registry:5000/app", "", "", "registry:5000/app", "", ""),
+            ("app:1.2@sha256:abc", "", "", "app", "1.2", "sha256:abc"),
+            ("app@sha256:abc", "", "", "app", "", "sha256:abc"),
+            ("localhost:5000/team/app:1.2@sha256:abc", "", "", "localhost:5000/team/app", "1.2", "sha256:abc"),
+            ("", "registry:5000/app", "1.2", "registry:5000/app", "1.2", ""),
+            ("", "registry:5000/app:1.2", "", "registry:5000/app", "1.2", ""),
+        ]
+        for name_tag, name, tag, *expected in cases:
+            with self.subTest(name_tag=name_tag, name=name, tag=tag):
+                observation = Observation(
+                    title="image",
+                    origin_docker_image_name_tag=name_tag,
+                    origin_docker_image_name=name,
+                    origin_docker_image_tag=tag,
+                )
+                # The import normalizes the observation, saving it does it again
+                for _ in range(2):
+                    normalize_observation_fields(observation)
+                    self.assertEqual(
+                        expected,
+                        [
+                            observation.origin_docker_image_name,
+                            observation.origin_docker_image_tag,
+                            observation.origin_docker_image_digest,
+                        ],
+                    )
+                    self.assertEqual(f"image{expected[0]}", _get_string_to_hash(observation))
+
     # --- update_impact_score and fix_available ---
 
     def test_no_origin_component_name(self):

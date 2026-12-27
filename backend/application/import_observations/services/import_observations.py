@@ -419,12 +419,20 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
 
     # Read current observations for the same vulnerability check, to find updated and resolved observations
     observations_before: dict[str, Observation] = {}
-    for observation_before_for_dict in observations_before_query:
+    # Several observations can have the same identity_hash, e.g. of different versions of a Docker image after
+    # migration 0109. The newest open one comes last and is updated, the others get a key that is not found.
+    for observation_before_for_dict in sorted(
+        observations_before_query,
+        key=lambda observation: (observation.parser_status != Status.STATUS_RESOLVED, observation.pk),
+    ):
         # One product instance for all observations, it collects the change timestamp of all their logs
         observation_before_for_dict.product = import_parameters.product
         # The query filters by this branch, setting it saves reading it per observation, e.g. for Rego rules
         observation_before_for_dict.branch = import_parameters.branch
-        observations_before[observation_before_for_dict.identity_hash] = observation_before_for_dict
+        identity_hash = observation_before_for_dict.identity_hash
+        if older_observation := observations_before.get(identity_hash):
+            observations_before[f"{identity_hash}-{older_observation.pk}"] = older_observation
+        observations_before[identity_hash] = observation_before_for_dict
 
     references_by_observation, evidences_by_observation = _get_references_and_evidences(
         list(observations_before.values())
