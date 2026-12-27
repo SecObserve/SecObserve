@@ -68,6 +68,7 @@ def save_assessment(  # pylint: disable=too-many-arguments, too-many-locals
     new_risk_acceptance_expiry_date: Optional[date],
     propagated_from: Optional[Observation_Log] = None,
     rule_engine: Optional[Rule_Engine] = None,
+    defer_security_gate: bool = False,
 ) -> None:
 
     log_severity = new_severity if new_severity and new_severity != observation.current_severity else ""
@@ -151,10 +152,11 @@ def save_assessment(  # pylint: disable=too-many-arguments, too-many-locals
             rule_engine = Rule_Engine(observation.product)
         rule_engine.apply_rules_for_observation(observation)
 
-        check_security_gate(observation.product)
+        if not defer_security_gate:
+            check_security_gate(observation.product)
         push_observation_to_issue_tracker(observation, get_current_user())
         if not propagated_from:
-            propagate_assessment(observation_log)
+            propagate_assessment(observation_log, defer_security_gate)
     else:
         observation_log = create_observation_log(
             observation=observation,
@@ -401,7 +403,7 @@ def assessment_approval(  # pylint: disable=too-many-positional-arguments
     emit_assessment_event(Webhook_Event_Type.ASSESSMENT_APPROVAL_DECIDED, observation_log)
 
 
-def propagate_assessment(observation_log: Observation_Log) -> None:
+def propagate_assessment(observation_log: Observation_Log, defer_security_gate: bool = False) -> None:
     for target_observation in _get_propagation_targets(observation_log.observation):
         save_assessment(
             observation=target_observation,
@@ -414,6 +416,7 @@ def propagate_assessment(observation_log: Observation_Log) -> None:
             new_vex_remediations=observation_log.vex_remediations,
             new_risk_acceptance_expiry_date=observation_log.risk_acceptance_expiry_date,
             propagated_from=observation_log,
+            defer_security_gate=defer_security_gate,
         )
 
 

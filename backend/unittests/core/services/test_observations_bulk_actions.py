@@ -29,6 +29,7 @@ from application.core.services.observations_bulk_actions import (
 from application.core.services.potential_duplicates import (
     set_potential_duplicate_both_ways,
 )
+from application.core.services.security_gate import check_security_gates
 from application.core.types import (
     Assessment_Status,
     Severity,
@@ -80,6 +81,7 @@ class TestObservationsBulkActions(BaseTestCase):
                 new_risk_acceptance_expiry_date=date(2024, 7, 1),
                 propagated_from=None,
                 rule_engine=rule_engine,
+                defer_security_gate=True,
             ),
             call(
                 observation=observation_2,
@@ -93,6 +95,7 @@ class TestObservationsBulkActions(BaseTestCase):
                 new_risk_acceptance_expiry_date=date(2024, 7, 1),
                 propagated_from=None,
                 rule_engine=rule_engine,
+                defer_security_gate=True,
             ),
         ]
         save_mock.assert_has_calls(expected_calls, any_order=False)
@@ -285,6 +288,38 @@ class TestObservationsBulkActionsPotentialDuplicates(BaseTestCase):
         self._assert_observations([closed, closed_2], Status.STATUS_FALSE_POSITIVE, False)
         self._assert_observations([former_duplicate], Status.STATUS_OPEN, False)
         self._assert_observations(still_duplicates, Status.STATUS_OPEN, True)
+
+    @patch("application.core.services.security_gate.send_product_security_gate_notification")
+    @patch("application.authorization.services.authorization.get_current_user")
+    def test_security_gate_is_checked_once_per_product(self, current_user_mock, notification_mock):
+        current_user_mock.return_value = self.user
+        product_2 = Product.objects.create(name="product_2_for_bulk_assessment")
+        products = [self.product, product_2]
+        observations = []
+        for product in products:
+            product.security_gate_active = True
+            product.security_gate_threshold_unknown = 0
+            product.propagate_branches = [{"propagate_to": "b.*"}]
+            product.save()
+            default_branch = Branch.objects.create(product=product, name="b1", is_default_branch=True)
+            other_branch = Branch.objects.create(product=product, name="b2")
+            # Only the propagated assessments change the observations of the default branch
+            self._create_group(2, product=product, branch=default_branch)
+            observations += self._create_group(2, product=product, branch=other_branch)
+        check_security_gates(Product.objects.filter(pk__in=[product.pk for product in products]))
+        for product in products:
+            product.refresh_from_db()
+            self.assertFalse(product.security_gate_passed)
+        notification_mock.reset_mock()
+
+        with patch("application.core.services.assessment.check_security_gate") as check_mock:
+            self._assess(observations, Status.STATUS_FALSE_POSITIVE)
+
+        check_mock.assert_not_called()
+        self.assertEqual(2, notification_mock.call_count)
+        for product in products:
+            product.refresh_from_db()
+            self.assertTrue(product.security_gate_passed)
 
     def test_approval_required_keeps_flags(self):
         self.product.assessments_need_approval = True

@@ -213,6 +213,7 @@ class TestPropagateAssessment(BasePropagationTestCase):
             new_vex_remediations=None,
             new_risk_acceptance_expiry_date=None,
             propagated_from=source_log,
+            defer_security_gate=False,
         )
 
     @patch("application.core.services.assessment.save_assessment")
@@ -377,6 +378,7 @@ class TestPropagateAssessment(BasePropagationTestCase):
             new_vex_remediations=None,
             new_risk_acceptance_expiry_date=None,
             propagated_from=source_log,
+            defer_security_gate=False,
         )
 
     @patch("application.core.services.assessment.save_assessment")

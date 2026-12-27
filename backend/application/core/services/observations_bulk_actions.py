@@ -23,7 +23,10 @@ from application.core.services.potential_duplicates import (
     get_counterpart_ids,
     set_potential_duplicate_both_ways_bulk,
 )
-from application.core.services.security_gate import check_security_gate
+from application.core.services.security_gate import (
+    check_security_gate,
+    check_security_gates,
+)
 from application.core.types import Assessment_Status, Status
 from application.rules.services.rule_engine import Rule_Engine
 
@@ -57,7 +60,10 @@ def observations_bulk_assessment(  # pylint: disable=too-many-arguments
             new_risk_acceptance_expiry_date=new_risk_acceptance_expiry_date,
             propagated_from=None,
             rule_engine=rule_engine,
+            defer_security_gate=True,
         )
+
+    check_security_gates(Product.objects.filter(pk__in={observation.product_id for observation in observations}))
 
     # After the loop, because save_assessment() would overwrite the flags with the values read before it
     set_potential_duplicate_both_ways_bulk(observation_ids)
