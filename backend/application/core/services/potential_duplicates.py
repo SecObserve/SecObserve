@@ -1,6 +1,6 @@
 import logging
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from itertools import batched, combinations
 from typing import NamedTuple, Optional
 
@@ -11,6 +11,7 @@ from huey.contrib.djhuey import on_commit_task
 from application.core.models import (
     Branch,
     Observation,
+    Observation_Log,
     Potential_Duplicate,
     Product,
     Service,
@@ -203,21 +204,27 @@ def _update_has_potential_duplicates(observation_ids: set[int], has_potential_du
 
 
 def set_potential_duplicate_both_ways(observation: Observation) -> None:
-    set_potential_duplicate(observation)
-
-    potential_duplicate_observations = Potential_Duplicate.objects.filter(potential_duplicate_observation=observation)
-    for potential_duplicate_observation in potential_duplicate_observations:
-        set_potential_duplicate(potential_duplicate_observation.observation)
+    set_potential_duplicate_both_ways_bulk([observation.pk])
 
 
-def set_potential_duplicate_both_ways_bulk(observation_ids: list[int]) -> None:
-    """For many observations at once, the number of queries doesn't grow with the number of pairs."""
-    affected_ids = set(observation_ids)
-    affected_ids.update(
+def get_counterpart_ids(observation_ids: Iterable[int]) -> set[int]:
+    return set(
         Potential_Duplicate.objects.filter(potential_duplicate_observation__in=observation_ids)
         .values_list("observation_id", flat=True)
         .distinct()
     )
+
+
+def set_potential_duplicate_both_ways_bulk(observation_ids: Iterable[int]) -> None:
+    """For many observations at once, the number of queries doesn't grow with the number of pairs."""
+    changed_ids = set(observation_ids)
+    # Assessments and their removals are propagated to the same observation on other branches
+    changed_ids.update(
+        Observation_Log.objects.filter(propagated_from__observation__in=observation_ids).values_list(
+            "observation_id", flat=True
+        )
+    )
+    affected_ids = changed_ids | get_counterpart_ids(changed_ids)
 
     for affected_ids_batch in batched(affected_ids, BULK_BATCH_SIZE):
         ids_with_duplicates = set(
@@ -242,22 +249,3 @@ def set_potential_duplicate_both_ways_bulk(observation_ids: list[int]) -> None:
         Product.objects.filter(observation__in=ids_with_duplicates, has_potential_duplicates=False).update(
             has_potential_duplicates=True
         )
-
-
-def set_potential_duplicate(observation: Observation) -> None:
-    initial_has_potential_duplicates = observation.has_potential_duplicates
-
-    if observation.current_status in Status.STATUS_ACTIVE:
-        open_potential_duplicates = Potential_Duplicate.objects.filter(
-            observation=observation,
-            potential_duplicate_observation__current_status__in=Status.STATUS_ACTIVE,
-        ).count()
-        if open_potential_duplicates == 0:
-            observation.has_potential_duplicates = False
-        else:
-            observation.has_potential_duplicates = True
-    else:
-        observation.has_potential_duplicates = False
-
-    if initial_has_potential_duplicates != observation.has_potential_duplicates:
-        observation.save(update_fields=["has_potential_duplicates", "modified"])

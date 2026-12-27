@@ -7,15 +7,34 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
+from rest_framework.test import APIClient
 
 from application.access_control.models import User
-from application.core.models import Observation, Potential_Duplicate, Product
+from application.commons.services import global_request
+from application.core.models import (
+    Branch,
+    Observation,
+    Observation_Log,
+    Potential_Duplicate,
+    Product,
+)
+from application.core.services.assessment import save_assessment
 from application.core.services.observations_bulk_actions import (
     _check_observations,
+    observation_logs_bulk_approval,
     observations_bulk_assessment,
     observations_bulk_delete,
+    observations_bulk_mark_duplicates,
 )
-from application.core.types import Severity, Status, VEX_Justification
+from application.core.services.potential_duplicates import (
+    set_potential_duplicate_both_ways,
+)
+from application.core.types import (
+    Assessment_Status,
+    Severity,
+    Status,
+    VEX_Justification,
+)
 from application.import_observations.models import Parser
 from unittests.base_test_case import BaseTestCase
 
@@ -161,7 +180,7 @@ class TestObservationsBulkActions(BaseTestCase):
         self.assertEqual(observations[0], Observation.objects.get(pk=1))
 
 
-class TestObservationsBulkAssessmentPotentialDuplicates(BaseTestCase):
+class TestObservationsBulkActionsPotentialDuplicates(BaseTestCase):
     def setUp(self):
         super().setUp()
         self.parser = Parser.objects.create(name="parser_for_bulk_assessment", type="SCA", source="File")
@@ -170,11 +189,12 @@ class TestObservationsBulkAssessmentPotentialDuplicates(BaseTestCase):
         # User of the observation logs, as there is no request
         self.user = User.objects.create(username="bulk_assessment@example.com", is_superuser=True)
 
-    def _create_group(self, size, product=None, assessment_status="", has_potential_duplicates=True):
+    def _create_group(self, size, product=None, assessment_status="", has_potential_duplicates=True, branch=None):
         """Observations that are all potential duplicates of each other"""
         observations = [
             Observation.objects.create(
                 product=product or self.product,
+                branch=branch,
                 parser=self.parser,
                 title="CVE-1",
                 origin_component_name=f"component_{number}",
@@ -290,3 +310,113 @@ class TestObservationsBulkAssessmentPotentialDuplicates(BaseTestCase):
             number_of_queries.append(len(queries))
 
         self.assertEqual(number_of_queries[0], number_of_queries[1])
+
+    def _create_groups_on_two_branches(self):
+        self.product.propagate_branches = [{"propagate_to": "b.*"}]
+        self.product.save()
+        return [
+            self._create_group(2, branch=Branch.objects.create(product=self.product, name=name))
+            for name in ("b1", "b2")
+        ]
+
+    def _assert_propagated_and_not_flagged(self, groups):
+        for closed, counterpart in groups:
+            self._assert_observations([closed], Status.STATUS_FALSE_POSITIVE, False)
+            self._assert_observations([counterpart], Status.STATUS_OPEN, False)
+
+    def test_propagated_bulk_assessment(self):
+        groups = self._create_groups_on_two_branches()
+
+        self._assess([groups[0][0]], Status.STATUS_FALSE_POSITIVE, self.product)
+
+        self._assert_propagated_and_not_flagged(groups)
+
+    def test_propagated_single_assessment(self):
+        groups = self._create_groups_on_two_branches()
+        assessed = groups[0][0]
+
+        save_assessment(
+            observation=assessed,
+            new_severity=None,
+            new_status=Status.STATUS_FALSE_POSITIVE,
+            new_priority=None,
+            new_priority_changed=False,
+            comment="comment",
+            new_vex_justification="",
+            new_vex_remediations=None,
+            new_risk_acceptance_expiry_date=None,
+        )
+        set_potential_duplicate_both_ways(assessed)
+
+        self._assert_propagated_and_not_flagged(groups)
+
+    def _mark_as_duplicate(self, observation, duplicate):
+        potential_duplicate = Potential_Duplicate.objects.get(
+            observation=observation, potential_duplicate_observation=duplicate
+        )
+        observations_bulk_mark_duplicates(self.product, observation.pk, [potential_duplicate.pk])
+
+    def test_mark_duplicates_updates_other_counterparts(self):
+        observation, duplicate, other_counterpart = self._create_group(3)
+        # Only the duplicate is paired with the other counterpart
+        pair = [observation, other_counterpart]
+        Potential_Duplicate.objects.filter(observation__in=pair, potential_duplicate_observation__in=pair).delete()
+
+        self._mark_as_duplicate(observation, duplicate)
+
+        self._assert_observations([duplicate], Status.STATUS_DUPLICATE, False)
+        self._assert_observations(pair, Status.STATUS_OPEN, False)
+
+    def test_mark_duplicates_approval_required_keeps_flags(self):
+        self.product.assessments_need_approval = True
+        self.product.save()
+        observation, duplicate = self._create_group(2)
+
+        self._mark_as_duplicate(observation, duplicate)
+
+        self._assert_observations([observation, duplicate], Status.STATUS_OPEN, True)
+
+    @patch("application.core.services.observations_bulk_actions.user_is_allowed_assessment_approver", return_value=True)
+    @patch("application.core.services.observations_bulk_actions.user_has_permission", return_value=True)
+    @patch("application.core.services.observations_bulk_actions.get_current_user")
+    @patch("application.core.services.assessment.get_current_user")
+    def test_bulk_approval(self, assessment_user_mock, bulk_user_mock, _permission_mock, _approver_mock):
+        self.product.assessments_need_approval = True
+        self.product.save()
+        assessed, counterpart = self._create_group(2)
+        self._assess([assessed], Status.STATUS_FALSE_POSITIVE, self.product)
+        approver = User.objects.create(username="bulk_approver@example.com", is_superuser=True)
+        assessment_user_mock.return_value = approver
+        bulk_user_mock.return_value = approver
+
+        observation_logs_bulk_approval(
+            Assessment_Status.ASSESSMENT_STATUS_APPROVED,
+            "",
+            None,
+            None,
+            None,
+            [Observation_Log.objects.get(observation=assessed).pk],
+        )
+
+        self._assert_observations([assessed], Status.STATUS_FALSE_POSITIVE, False)
+        self._assert_observations([counterpart], Status.STATUS_OPEN, False)
+
+    def test_bulk_delete(self):
+        for size, still_flagged in ((2, False), (3, True)):
+            with self.subTest(size=size):
+                deleted, *counterparts = self._create_group(size)
+
+                observations_bulk_delete(self.product, [deleted.pk])
+
+                self._assert_observations(counterparts, Status.STATUS_OPEN, still_flagged)
+
+    def test_single_delete(self):
+        self.addCleanup(global_request._requests.clear)
+        deleted, counterpart = self._create_group(2)
+        api_client = APIClient()
+        api_client.force_authenticate(user=self.user)
+
+        response = api_client.delete(f"/api/observations/{deleted.pk}/")
+
+        self.assertEqual(204, response.status_code)
+        self._assert_observations([counterpart], Status.STATUS_OPEN, False)
