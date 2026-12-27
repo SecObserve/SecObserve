@@ -548,6 +548,8 @@ def set_propagated_assessment_for_new_observation(observation: Observation) -> N
             new_vex_remediations=newest_observation_log.vex_remediations,
             new_risk_acceptance_expiry_date=newest_observation_log.risk_acceptance_expiry_date,
             propagated_from=newest_observation_log,
+            # The import checks the security gate at the end, in between the observations are incomplete
+            defer_security_gate=True,
         )
 
 

@@ -564,6 +564,7 @@ class TestSetPropagatedAssessmentForNewObservation(BasePropagationTestCase):
             new_vex_remediations=None,
             new_risk_acceptance_expiry_date=None,
             propagated_from=candidate_log,
+            defer_security_gate=True,
         )
 
     @patch("application.core.services.assessment.save_assessment")
@@ -824,6 +825,7 @@ class TestSetPropagatedAssessmentForNewObservation(BasePropagationTestCase):
             new_vex_remediations=None,
             new_risk_acceptance_expiry_date=None,
             propagated_from=candidate_log,
+            defer_security_gate=True,
         )
 
     @patch("application.core.services.assessment.save_assessment")
@@ -951,6 +953,9 @@ class TestPropagationEndToEnd(BasePropagationTestCase):
         new_log = new_logs.first()
         self.assertEqual(candidate_log, new_log.propagated_from)
         self.assertEqual(Assessment_Status.ASSESSMENT_STATUS_AUTO_APPROVED, new_log.assessment_status)
+
+        # the import checks the security gate at the end
+        check_security_gate_mock.assert_not_called()
 
     @patch("application.core.services.observation_log.send_observation_title_notification")
     @patch("application.core.services.observation_log.send_observation_notification")
