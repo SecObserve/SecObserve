@@ -383,6 +383,24 @@ class TestObservation(BaseTestCase):
         normalize_observation_fields(after_observation)
         self.assertEqual(before_observation, after_observation)
 
+    def test_normalize_observation_fields_origin_endpoint_invalid_port(self):
+        observation = Observation(title="invalid port", origin_endpoint_url="https://host:99999/x")
+
+        normalize_observation_fields(observation)
+
+        self.assertEqual("https://host:99999/x", observation.origin_endpoint_url)
+        self.assertEqual("host", observation.origin_endpoint_hostname)
+        self.assertIsNone(observation.origin_endpoint_port)
+
+    def test_normalize_observation_fields_origin_endpoint_invalid_host(self):
+        observation = Observation(title="invalid host", origin_endpoint_url="https://[foo/x")
+
+        normalize_observation_fields(observation)
+
+        self.assertEqual("https://[foo/x", observation.origin_endpoint_url)
+        self.assertEqual("", observation.origin_endpoint_hostname)
+        self.assertIsNone(observation.origin_endpoint_port)
+
     def test_normalize_observation_fields_cvss_scores(self):
         for score, expected in [
             (9.8, Decimal("9.8")),
@@ -695,6 +713,31 @@ class TestObservation(BaseTestCase):
 
         self.assertTrue(self.observation.fix_available)
         self.assertEqual(self.observation.update_impact_score, 200)  # 8 major versions diff
+
+    def test_fix_available_true_component_name_with_regex_characters(self):
+        """Test when the component name is not a valid regular expression"""
+        self.observation.origin_component_name = "Foo (x64"
+        self.observation.recommendation = "Upgrade Foo (x64 to version 2.0.0 or upgrade to version 3.0.0"
+        self.observation.origin_component_version = "1.0.0"
+
+        _normalize_update_impact_score_and_fix_available(self.observation)
+
+        self.assertTrue(self.observation.fix_available)
+        self.assertEqual(self.observation.update_impact_score, 100)  # 1 major version diff
+
+    def test_update_impact_score_limited_to_maximum(self):
+        """Test when a version contains a timestamp, its diff doesn't fit into an integer column of PostgreSQL"""
+        self.observation.origin_component_name = "test-component"
+        self.observation.origin_component_version = "1.0.1"
+
+        for version in ["20240115100000.0.0", "1.20240115100000.0", "1.0.20240115100000"]:
+            with self.subTest(version=version):
+                self.observation.recommendation = f"Upgrade to version {version}"
+
+                _normalize_update_impact_score_and_fix_available(self.observation)
+
+                self.assertTrue(self.observation.fix_available)
+                self.assertEqual(self.observation.update_impact_score, 999999)  # Maximum of the model field
 
 
 def _observation_equal(expected_observation, actual_observation, msg=None):

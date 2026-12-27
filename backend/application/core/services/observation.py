@@ -397,11 +397,20 @@ def _normalize_origin_docker_image_name_tag(observation: Observation) -> None:
 
 
 def _normalize_origin_endpoint(observation: Observation) -> None:
+    parse_result = None
+    port = None
     if observation.origin_endpoint_url:
-        parse_result = urlparse(observation.origin_endpoint_url)
+        try:
+            parse_result = urlparse(observation.origin_endpoint_url)
+            port = parse_result.port
+        except ValueError:
+            # With an invalid port the other parts are still used, with an invalid host there are none
+            pass
+
+    if parse_result:
         observation.origin_endpoint_scheme = parse_result.scheme
         observation.origin_endpoint_hostname = str(parse_result.hostname)
-        observation.origin_endpoint_port = parse_result.port
+        observation.origin_endpoint_port = port
         observation.origin_endpoint_path = parse_result.path
         observation.origin_endpoint_params = parse_result.params
         observation.origin_endpoint_query = parse_result.query
@@ -589,7 +598,7 @@ def _normalize_update_impact_score_and_fix_available(observation: Observation) -
         recommendation_version = _parse_version(recommendation_matches[0])
     else:
         component_name = re.sub(r":\d+", "", observation.origin_component_name)
-        search_prefix = rf"(?:Upgrade (?:\S+:)?{component_name} to version)"
+        search_prefix = rf"(?:Upgrade (?:\S+:)?{re.escape(component_name)} to version)"
         match = re.findall(rf"{search_prefix}{VERSION_REGEX}", observation.recommendation)
         if match:
             recommendation_version = _parse_version(match[0])
@@ -601,11 +610,13 @@ def _normalize_update_impact_score_and_fix_available(observation: Observation) -
         patch_diff = max(recommendation_version[2] - component_version[2], 0)
 
         if major_diff > 0:
-            observation.update_impact_score = major_diff * 100
+            update_impact_score = major_diff * 100
         elif minor_diff > 0:
-            observation.update_impact_score = minor_diff * 10
+            update_impact_score = minor_diff * 10
         else:
-            observation.update_impact_score = patch_diff
+            update_impact_score = patch_diff
+        # Versions can contain timestamps, limit the score to the maximum of the model field
+        observation.update_impact_score = min(update_impact_score, 999999)
 
 
 def _parse_version(version: str) -> tuple[int, ...]:

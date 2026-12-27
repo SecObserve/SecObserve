@@ -1164,6 +1164,46 @@ class TestFileUploadObservations(BaseTestCase):
         with self.assertRaises(ValidationError):
             self._import_empty_list("sbom.json", sbom=True)
 
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_odd_observation_does_not_stop_import(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        register_parser("secobserve", "SecObserveParser")
+
+        # The too large update_impact_score is only rejected by PostgreSQL, not by the SQLite of the unit tests.
+        # It is tested in unittests.core.services.test_observation.
+        for name, odd_fields in {
+            "invalid_port": {"origin_endpoint_url": "https://host:99999/x"},
+            "component_name": {
+                "origin_component_name": "Foo (x64",
+                "origin_component_version": "1.0.0",
+                "recommendation": "Upgrade Foo (x64 to version 2.0.0 or upgrade to version 3.0.0",
+            },
+        }.items():
+            with self.subTest(name):
+                data = {
+                    "format": "SecObserve",
+                    "observations": [{"title": f"{name} odd", **odd_fields}, {"title": f"{name} good"}],
+                }
+
+                numbers = file_upload_observations(
+                    FileUploadParameters(
+                        product=Product.objects.get(id=1),
+                        branch=Branch.objects.get(id=1),
+                        file=ContentFile(json.dumps(data).encode(), name=f"{name}.json"),
+                        service_name="",
+                        docker_image_name_tag="",
+                        endpoint_url="",
+                        kubernetes_cluster="",
+                        kubernetes_namespace="",
+                        kubernetes_resource_type="",
+                        kubernetes_resource_name="",
+                        suppress_licenses=False,
+                        sbom=False,
+                    )
+                )
+
+                self.assertEqual((2, 0, 0), numbers[:3])
+
     def _import_file(self, product, file_name, docker_image_name_tag="test_docker_image_name_tag"):
         with open(file_name, "r") as file:
             return file_upload_observations(
