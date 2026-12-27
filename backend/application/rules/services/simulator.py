@@ -2,7 +2,7 @@ from django.core.paginator import Paginator
 from django.db.models import QuerySet
 
 from application.core.models import Observation
-from application.core.queries.product import get_products
+from application.core.queries.observation import get_observations
 from application.rules.models import Rule
 from application.rules.services.rule_engine import Rule_Engine
 
@@ -45,7 +45,7 @@ def _get_observations(rule: Rule) -> QuerySet:
         else:
             observations = Observation.objects.filter(product=rule.product)
     else:
-        observations = Observation.objects.filter(product__in=get_products(), product__apply_general_rules=True)
+        observations = get_observations().filter(product__apply_general_rules=True)
 
     if rule.parser:
         observations = observations.filter(parser=rule.parser)
