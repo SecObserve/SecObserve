@@ -41,32 +41,52 @@ from unittests.base_test_case import BaseTestCase
 
 
 class TestProductSerializer(BaseTestCase):
-    @patch("application.core.api.serializers_product.user_has_permission")
-    def test_issue_tracker_api_key_hidden_without_edit(self, mock_permissions):
-        self.product_1.issue_tracker_api_key = "secret-token"
+    PRODUCT_GROUP_SECRETS = {
+        "notification_ms_teams_webhook": "https://example.com/ms_teams",
+        "notification_slack_webhook": "https://example.com/slack",
+    }
+    PRODUCT_SECRETS = {"issue_tracker_api_key": "secret-token", **PRODUCT_GROUP_SECRETS}
+
+    def _set_secrets(self):
+        for field, value in self.PRODUCT_SECRETS.items():
+            setattr(self.product_1, field, value)
         self.product_1.repository_default_branch = None
         self.product_1.save()
 
-        mock_permissions.return_value = False
-        data = ProductSerializer(self.product_1).data
-        self.assertNotIn("issue_tracker_api_key", data)
+    @patch("application.core.api.serializers_product.user_has_permission")
+    def test_secrets_hidden_without_edit(self, mock_permissions):
+        self._set_secrets()
 
-        mock_permissions.return_value = True
-        data = ProductSerializer(self.product_1).data
-        self.assertEqual("secret-token", data["issue_tracker_api_key"])
-        mock_permissions.assert_has_calls(
-            [call(self.product_1, Permissions.Product_Edit), call(self.product_1, Permissions.Product_Edit)]
-        )
+        for serializer, secrets in (
+            (ProductSerializer, self.PRODUCT_SECRETS),
+            (ProductGroupSerializer, self.PRODUCT_GROUP_SECRETS),
+        ):
+            with self.subTest(serializer=serializer.__name__):
+                mock_permissions.reset_mock()
+
+                mock_permissions.return_value = False
+                data = serializer(self.product_1).data
+                for field in secrets:
+                    self.assertNotIn(field, data)
+
+                mock_permissions.return_value = True
+                data = serializer(self.product_1).data
+                for field, value in secrets.items():
+                    self.assertEqual(value, data[field])
+
+                mock_permissions.assert_has_calls(
+                    [call(self.product_1, Permissions.Product_Edit), call(self.product_1, Permissions.Product_Edit)]
+                )
 
     @patch("application.core.api.serializers_product.get_product_permissions_for_user")
-    def test_issue_tracker_api_key_hidden_in_nested_serializers(self, mock_permissions):
+    def test_secrets_hidden_in_nested_serializers(self, mock_permissions):
         mock_permissions.return_value = {Permissions.Product_View, Permissions.Product_Edit}
-        self.product_1.issue_tracker_api_key = "secret-token"
-        self.product_1.repository_default_branch = None
-        self.product_1.save()
+        self._set_secrets()
 
-        self.assertNotIn("issue_tracker_api_key", NestedProductSerializer(self.product_1).data)
-        self.assertNotIn("issue_tracker_api_key", NestedProductListSerializer(self.product_1).data)
+        for serializer in (NestedProductSerializer, NestedProductListSerializer):
+            data = serializer(self.product_1).data
+            for field in self.PRODUCT_SECRETS:
+                self.assertNotIn(field, data)
 
     @patch("application.core.api.serializers_product.user_has_permission")
     def test_update_keeps_change_timestamps(self, mock_permissions):
