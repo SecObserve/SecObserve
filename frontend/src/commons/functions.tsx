@@ -281,37 +281,20 @@ export function useSettingsSnapshot(): string {
     );
 }
 
-export const feature_disable_user_login = () => {
+function has_feature(name: string): boolean {
     try {
         const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        return features.indexOf("feature_disable_user_login") !== -1;
+        return (settings.features ?? []).includes(name);
     } catch {
         return false;
     }
-};
+}
 
-export const feature_email = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_vex_position = features.indexOf("feature_email");
-        return feature_vex_position !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_disable_user_login = () => has_feature("feature_disable_user_login");
 
-export const feature_vex_enabled = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_vex_position = features.indexOf("feature_vex");
-        return feature_vex_position !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_email = () => has_feature("feature_email");
+
+export const feature_vex_enabled = () => has_feature("feature_vex");
 
 export function settings_risk_acceptance_expiry_date(): string | null {
     try {
@@ -406,156 +389,33 @@ export function format_time(value: string | number | Date): string {
     return date.toLocaleTimeString(date_format_locales(settings_date_format()), { hour: "2-digit", minute: "2-digit" });
 }
 
-export const feature_general_rules_need_approval_enabled = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_general_rules_need_approval = features.indexOf("feature_general_rules_need_approval");
-        return feature_general_rules_need_approval !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_general_rules_need_approval_enabled = () => has_feature("feature_general_rules_need_approval");
 
-export const feature_license_management = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_vex_position = features.indexOf("feature_license_management");
-        return feature_vex_position !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_license_management = () => has_feature("feature_license_management");
 
-export const feature_automatic_api_import = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_vex_position = features.indexOf("feature_automatic_api_import");
-        return feature_vex_position !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_automatic_api_import = () => has_feature("feature_automatic_api_import");
 
-export const feature_automatic_osv_scanning = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_automatic_osv_scanning = features.indexOf("feature_automatic_osv_scanning");
-        return feature_automatic_osv_scanning !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_automatic_osv_scanning = () => has_feature("feature_automatic_osv_scanning");
 
-export const feature_automatic_vulnerablecode_scanning = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_automatic_vulnerablecode_scanning = features.indexOf("feature_automatic_vulnerablecode_scanning");
-        return feature_automatic_vulnerablecode_scanning !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_automatic_vulnerablecode_scanning = () => has_feature("feature_automatic_vulnerablecode_scanning");
 
-export const vulnerablecode_base_url_is_set = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const vulnerablecode_base_url_is_set = features.indexOf("vulnerablecode_base_url_is_set");
-        return vulnerablecode_base_url_is_set !== -1;
-    } catch {
-        return false;
-    }
-};
+export const vulnerablecode_base_url_is_set = () => has_feature("vulnerablecode_base_url_is_set");
 
-export const feature_scancodeio_integration = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_scancodeio_integration = features.indexOf("feature_scancodeio_integration");
-        return feature_scancodeio_integration !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_scancodeio_integration = () => has_feature("feature_scancodeio_integration");
 
-export const feature_exploit_information = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_vex_position = features.indexOf("feature_exploit_information");
-        return feature_vex_position !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_exploit_information = () => has_feature("feature_exploit_information");
 
-export const feature_show_product_header_chips = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_show_product_header_chips = features.indexOf("feature_show_product_header_chips");
-        return feature_show_product_header_chips !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_show_product_header_chips = () => has_feature("feature_show_product_header_chips");
 
-export const feature_email_invitations = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_email_invitations = features.indexOf("feature_email_invitations");
-        return feature_email_invitations !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_email_invitations = () => has_feature("feature_email_invitations");
 
-export const feature_audit_trail = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        return features.indexOf("feature_audit_trail") !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_audit_trail = () => has_feature("feature_audit_trail");
 
-export const feature_uploaded_file_archive = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        return features.indexOf("feature_uploaded_file_archive") !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_uploaded_file_archive = () => has_feature("feature_uploaded_file_archive");
 
-export const feature_crypto_assets = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        return features.indexOf("feature_crypto_assets") !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_crypto_assets = () => has_feature("feature_crypto_assets");
 
-export const feature_full_text_search = () => {
-    try {
-        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
-        const features = settings.features ?? [];
-        const feature_full_text_search = features.indexOf("feature_full_text_search");
-        return feature_full_text_search !== -1;
-    } catch {
-        return false;
-    }
-};
+export const feature_full_text_search = () => has_feature("feature_full_text_search");
 
 export const justificationIsEnabledForStatus = (status: string) => {
     const vex_enabled = feature_vex_enabled();
