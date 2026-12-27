@@ -225,7 +225,7 @@ STATICFILES_FINDERS = [
 
 
 def whitenoise_security_headers(headers: dict, path: str, url: str) -> None:
-    headers["Permissions-Policy"] = "geolocation=() camera=(), microphone=()"
+    headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
 
 
 # https://whitenoise.evans.io/en/stable/django.html#WHITENOISE_ADD_HEADERS_FUNCTION
