@@ -315,6 +315,39 @@ class TestIssueTracker(BaseTestCase):
         ]
         factory_mock.assert_has_calls(expected_calls, any_order=False)
 
+    @patch("application.issue_tracker.services.issue_tracker.issue_tracker_factory")
+    @patch("application.core.models.Observation.save")
+    def test_push_observation_to_issue_tracker_lower_than_minimum_after_reopen(self, observation_mock, factory_mock):
+        issue = Issue(id=1, title="title", description="description", labels="labels")
+
+        for name, reopened_issue in (("existing issue", issue), ("deleted issue", None)):
+            with self.subTest(name):
+                observation_mock.reset_mock()
+                factory_mock.reset_mock()
+
+                observation = Observation.objects.get(pk=1)
+                observation.product.issue_tracker_active = True
+                observation.product.issue_tracker_minimum_severity = Severity.SEVERITY_HIGH
+                observation.current_status = Status.STATUS_OPEN
+                observation.numerical_severity = Severity.NUMERICAL_SEVERITIES[Severity.SEVERITY_HIGH]
+                observation.issue_tracker_issue_id = "123"
+                observation.issue_tracker_issue_closed = True
+
+                factory_mock.return_value.get_issue.return_value = reopened_issue
+                with self.captureOnCommitCallbacks(execute=True):
+                    push_observation_to_issue_tracker(observation, None)
+
+                self.assertFalse(observation.issue_tracker_issue_closed)
+                observation_mock.assert_called_with(update_fields=["issue_tracker_issue_closed", "modified"])
+
+                observation.numerical_severity = Severity.NUMERICAL_SEVERITIES[Severity.SEVERITY_MEDIUM]
+                factory_mock.return_value.get_issue.return_value = issue
+                with self.captureOnCommitCallbacks(execute=True):
+                    push_observation_to_issue_tracker(observation, None)
+
+                factory_mock.return_value.close_issue.assert_called_once_with(observation, issue)
+                self.assertTrue(observation.issue_tracker_issue_closed)
+
     # --- push_deleted_observation_to_issue_tracker ---
 
     @patch("application.issue_tracker.services.issue_tracker.issue_tracker_factory")

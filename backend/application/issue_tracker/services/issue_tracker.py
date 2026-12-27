@@ -61,6 +61,11 @@ def _push_observation_to_issue_tracker_background(observation: Observation, user
                     issue_id = issue_tracker.create_issue(observation)
                     observation.issue_tracker_issue_id = issue_id
                     observation.save(update_fields=["issue_tracker_issue_id", "modified"])
+
+                # The issue is open now, it has to be closed again if the severity drops below the minimum
+                if observation.issue_tracker_issue_closed:
+                    observation.issue_tracker_issue_closed = False
+                    observation.save(update_fields=["issue_tracker_issue_closed", "modified"])
             else:
                 if issue and not observation.issue_tracker_issue_closed:
                     issue_tracker.close_issue(observation, issue)
