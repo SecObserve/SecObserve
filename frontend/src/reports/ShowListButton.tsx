@@ -7,11 +7,15 @@ import { useNavigate } from "react-router-dom";
 
 import { getSettingRowsPerPage } from "../access_control/users/functions";
 import { restoreDateFilters } from "../commons/custom_fields/DateRangeFilter";
-import { STORE_KEY_PRODUCT_GROUP, resetProductGroupLists, resetProductLists } from "../core/observations/functions";
+import {
+    STORE_KEY_PRODUCT,
+    STORE_KEY_PRODUCT_GROUP,
+    resetProductGroupLists,
+    resetProductLists,
+} from "../core/observations/functions";
 import { REPORT_ENTITY_CRYPTO_ASSETS, REPORT_ENTITY_LICENSE_COMPONENTS, REPORT_ENTITY_OBSERVATIONS } from "./functions";
 
-// Lists that are not synchronized with the location take their parameters only from the store
-type Target = { path: string; storeKey?: string };
+type Target = { path: string; storeKey: string };
 
 const getTarget = (entity: string, filter: Record<string, any>): Target | null => {
     const { product, product_group } = filter;
@@ -26,7 +30,9 @@ const getTarget = (entity: string, filter: Record<string, any>): Target | null =
                     storeKey: STORE_KEY_PRODUCT_GROUP,
                 };
             }
-            return { path: fromMainList ? "/observations" : `/products/${product}/show` };
+            return fromMainList
+                ? { path: "/observations", storeKey: "observations.list" }
+                : { path: `/products/${product}/show`, storeKey: STORE_KEY_PRODUCT };
         case REPORT_ENTITY_LICENSE_COMPONENTS:
             // There is no main list of license components
             return product
@@ -34,7 +40,7 @@ const getTarget = (entity: string, filter: Record<string, any>): Target | null =
                 : null;
         case REPORT_ENTITY_CRYPTO_ASSETS:
             return fromMainList
-                ? { path: "/crypto_assets" }
+                ? { path: "/crypto_assets", storeKey: "crypto_assets.list" }
                 : { path: `/products/${product}/show/crypto_assets`, storeKey: "crypto_assets.embedded" };
         default:
             return null;
@@ -68,25 +74,18 @@ const ShowListButton = () => {
             ...(current_severity && { current_severity: [current_severity].flat() }),
             ...(current_status && { current_status: [current_status].flat() }),
         };
-        // The tab of a product or product group sets it itself
-        if (target.path.includes("/show")) {
-            delete filter[params.product_group ? "product_group" : "product"];
-        }
         const sort =
             typeof ordering === "string"
                 ? { sort: ordering.replace(/^-/, ""), order: ordering.startsWith("-") ? "DESC" : "ASC" }
                 : {};
 
-        if (!target.storeKey) {
-            const search = { filter: JSON.stringify(filter), displayedFilters: "{}", ...sort };
-            navigate(target.path + "?" + queryString.stringify(search));
-            return;
-        }
-
+        // The tab of a product or product group sets it itself.
         // The reset has to be done before storing the filters, otherwise it would remove them when the tab is opened.
-        if (params.product_group) {
+        if (target.path.startsWith("/product_groups/")) {
+            delete filter.product_group;
             resetProductGroupLists(String(params.product_group));
-        } else {
+        } else if (target.path.startsWith("/products/")) {
+            delete filter.product;
             resetProductLists(String(params.product));
         }
         store.setItem(target.storeKey, {

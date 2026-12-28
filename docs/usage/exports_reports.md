@@ -76,7 +76,7 @@ The `Show list` button, in the list and on the page of the report, opens the lis
 * **License components**: The *Licenses / Components* tab of the Product.
 * **Crypto assets**: The *Crypto Assets* tab of the Product in the filters, otherwise the Crypto Assets list from the main menu.
 
-A report that was saved from a list in the main menu with filters the Product does not have, e.g. the name of a branch, opens the list from the main menu.
+A report that was saved from a list in the main menu with the name of a branch or a service as filter opens the list from the main menu.
 
 The filters of the report replace the filters that were last used in that list. Changing the filters in the list does not change the report.
 
