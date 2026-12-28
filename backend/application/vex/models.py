@@ -162,6 +162,7 @@ class VEX_Statement(Model):
     impact = CharField(max_length=2048, blank=True)
     remediation = CharField(max_length=2048, blank=True)
     product_purl = CharField(max_length=512, blank=True)
+    product_cpe23 = CharField(max_length=512, blank=True)
     component_purl = CharField(max_length=512, blank=True)
     component_cyclonedx_bom_link = CharField(max_length=512, blank=True)
 
