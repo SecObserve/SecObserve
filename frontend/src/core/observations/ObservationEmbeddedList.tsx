@@ -19,11 +19,13 @@ import {
     IDENTIFIER_OBSERVATION_COMPONENT_LIST,
     IDENTIFIER_OBSERVATION_EMBEDDED_LIST,
     IDENTIFIER_OBSERVATION_GROUP_EMBEDDED_LIST,
+    STORE_KEY_PRODUCT,
+    STORE_KEY_PRODUCT_GROUP,
+    resetProductGroupLists,
+    resetProductLists,
     setListIdentifier,
 } from "./functions";
 
-const STORE_KEY_PRODUCT = "observations.embedded";
-const STORE_KEY_PRODUCT_GROUP = "observations.embedded.group";
 const STORE_KEY_COMPONENT = "observations.component";
 
 // Exactly one of product, product_group and component is set
@@ -77,31 +79,6 @@ function groupProductFilters(product_group: ProductGroup) {
     ];
 }
 
-// The stored list params of the previous product or product group have to be removed when it changes
-function resetSettings({ product, product_group }: ObservationsEmbeddedListProps) {
-    if (product) {
-        return {
-            id: product.id,
-            localStorageKey: "observationembeddedlist.product",
-            storeKeys: [
-                STORE_KEY_PRODUCT,
-                "license_components.embedded",
-                "license_components.overview",
-                "vulnerability_checks.embedded",
-            ],
-        };
-    }
-    if (product_group) {
-        return {
-            id: product_group.id,
-            localStorageKey: "observationgroupembeddedlist.product_group",
-            storeKeys: [STORE_KEY_PRODUCT_GROUP],
-        };
-    }
-    // The stored list params of a component are removed by ComponentTabs
-    return null;
-}
-
 // The list must not be rendered before the change of the product or product group has been processed:
 // the stored list params have to be removed before useListController is mounted,
 // otherwise it reads the params of the previous one instead of the filterDefaultValues.
@@ -115,23 +92,20 @@ const ObservationsEmbeddedList = (props: ObservationsEmbeddedListProps) => {
         setListIdentifier(IDENTIFIER_OBSERVATION_COMPONENT_LIST);
     }
 
-    const reset = resetSettings(props);
-    const resetId = reset?.id ?? null;
+    const productId = product?.id;
+    const productGroupId = product_group?.id;
+    // The stored list params of a component are removed by ComponentTabs
+    const resetId = productId ?? productGroupId ?? null;
     const [initializedId, setInitializedId] = useState<Identifier | null>(null);
 
     useEffect(() => {
-        if (reset == null) {
-            return;
+        if (productId != null) {
+            resetProductLists(productId);
+        } else if (productGroupId != null) {
+            resetProductGroupLists(productGroupId);
         }
-        const current_id = localStorage.getItem(reset.localStorageKey);
-        if (current_id == null || Number(current_id) !== Number(reset.id)) {
-            reset.storeKeys.forEach((storeKey) => localStorage.removeItem("RaStore." + storeKey));
-            localStorage.setItem(reset.localStorageKey, String(reset.id));
-        }
-        setInitializedId(reset.id);
-        // reset is derived from resetId
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [resetId]);
+        setInitializedId(resetId);
+    }, [productId, productGroupId, resetId]);
 
     if (initializedId !== resetId) {
         return <div>Loading...</div>;

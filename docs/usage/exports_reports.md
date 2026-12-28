@@ -68,6 +68,18 @@ The entry `Reports` in the main menu lists the reports of the user and the repor
 
 The `Run` button, in the list and on the page of the report, exports the data and downloads the file. The export contains only the data the user who runs the report is permitted to see. The Excel file has a formatted header row that stays visible when scrolling and an auto filter for all columns.
 
+### Show the list of a report
+
+The `Show list` button, in the list and on the page of the report, opens the list with the filters and the sort order of the report:
+
+* **Observations**: The *Observations* tab of the Product or Product Group in the filters, otherwise the Observations list from the main menu.
+* **License components**: The *Licenses / Components* tab of the Product.
+* **Crypto assets**: The *Crypto Assets* tab of the Product in the filters, otherwise the Crypto Assets list from the main menu.
+
+A report that was saved from a list in the main menu with the name of a branch or a service as filter opens the list from the main menu.
+
+The filters of the report replace the filters that were last used in that list. Changing the filters in the list does not change the report.
+
 ### Change or delete a report
 
 Only the owner of a report can change or delete it, with the `Edit` button on the page of the report. The name, the format, the columns and the sharing can be changed. The entity, the filters and the sort order are fixed. A report with other filters has to be saved from the list again.

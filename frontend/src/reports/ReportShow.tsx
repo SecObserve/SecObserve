@@ -19,6 +19,7 @@ import {
 import reports from ".";
 import { useStyles } from "../commons/layout/themes";
 import RunReportButton from "./RunReportButton";
+import ShowListButton from "./ShowListButton";
 import { REPORT_ENTITY_CHOICES, renderFilters, renderSortOrder, useColumnChoices } from "./functions";
 
 const ShowActions = () => {
@@ -28,6 +29,7 @@ const ShowActions = () => {
             <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center" }}>
                 <PrevNextButtons linkType="show" sort={{ field: "name", order: "ASC" }} storeKey="reports.list" />
                 <RunReportButton />
+                <ShowListButton />
                 {/* Only the owner may change a report */}
                 {report && !report.shared_by && <EditButton />}
             </Stack>
