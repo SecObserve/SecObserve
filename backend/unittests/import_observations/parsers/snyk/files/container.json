@@ -1,0 +1,1045 @@
+{
+  "vulnerabilities": [
+    {
+      "title": "Improper Handling of Exceptional Conditions",
+      "packageName": "busybox",
+      "language": "linux",
+      "packageManager": "alpine:3.12",
+      "description": "## NVD Description\n<i> **Note:** </i>\n<i> Versions mentioned in the description apply to the upstream `busybox` package. </i>\n<i> See `How to fix?` for `Alpine:3.12` relevant versions. </i>\n\ndecompress_gunzip.c in BusyBox through 1.32.1 mishandles the error bit on the huft_build result pointer, with a resultant invalid free or segmentation fault, via malformed gzip data.\n## Remediation\nUpgrade `Alpine:3.12` `busybox` to version 1.32.1-r4 or higher.\n## References\n- [FEDORA](https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/3UDQGJRECXFS5EZVDH2OI45FMO436AC4/)\n- [FEDORA](https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/Z7ZIFKPRR32ZYA3WAA2NXFA3QHHOU6FJ/)\n- [FEDORA](https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ZASBW7QRRLY5V2R44MQ4QQM4CZIDHM2U/)\n- [GENTOO](https://security.gentoo.org/glsa/202105-09)\n- [MISC](https://git.busybox.net/busybox/commit/?id=f25d254dfd4243698c31a4f3153d4ac72aa9e9bd)\n- [MLIST](https://lists.debian.org/debian-lts-announce/2021/04/msg00001.html)\n",
+      "identifiers": {
+        "ALTERNATIVE": [],
+        "CVE": [
+          "CVE-2021-28831"
+        ],
+        "CWE": [
+          "CWE-755"
+        ]
+      },
+      "severity": "high",
+      "severityWithCritical": "high",
+      "socialTrendAlert": false,
+      "cvssScore": 7.5,
+      "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+      "references": [
+        {
+          "title": "FEDORA",
+          "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/3UDQGJRECXFS5EZVDH2OI45FMO436AC4/"
+        },
+        {
+          "title": "FEDORA",
+          "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/Z7ZIFKPRR32ZYA3WAA2NXFA3QHHOU6FJ/"
+        }
+      ],
+      "creationTime": "2021-03-31T03:45:09.434484Z",
+      "modificationTime": "2021-11-12T15:57:59.935783Z",
+      "publicationTime": "2021-03-31T03:45:09.443687Z",
+      "disclosureTime": "2021-03-19T05:15:00Z",
+      "id": "SNYK-ALPINE312-BUSYBOX-1089799",
+      "malicious": false,
+      "nvdSeverity": "high",
+      "relativeImportance": null,
+      "semver": {
+        "vulnerable": [
+          "<1.32.1-r4"
+        ]
+      },
+      "exploit": "Not Defined",
+      "from": [
+        "docker-image|cli-grouping@1.0",
+        "busybox/busybox@1.31.1-r21"
+      ],
+      "upgradePath": [],
+      "isUpgradable": false,
+      "isPatchable": false,
+      "name": "busybox/busybox",
+      "version": "1.31.1-r21",
+      "nearestFixedInVersion": "1.32.1-r4"
+    },
+    {
+      "title": "Improper Handling of Exceptional Conditions",
+      "packageName": "busybox",
+      "language": "linux",
+      "packageManager": "alpine:3.12",
+      "description": "## NVD Description\n<i> **Note:** </i>\n<i> Versions mentioned in the description apply to the upstream `busybox` package. </i>\n<i> See `How to fix?` for `Alpine:3.12` relevant versions. </i>\n\ndecompress_gunzip.c in BusyBox through 1.32.1 mishandles the error bit on the huft_build result pointer, with a resultant invalid free or segmentation fault, via malformed gzip data.\n## Remediation\nUpgrade `Alpine:3.12` `busybox` to version 1.32.1-r4 or higher.\n## References\n- [FEDORA](https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/3UDQGJRECXFS5EZVDH2OI45FMO436AC4/)\n- [FEDORA](https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/Z7ZIFKPRR32ZYA3WAA2NXFA3QHHOU6FJ/)\n- [FEDORA](https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ZASBW7QRRLY5V2R44MQ4QQM4CZIDHM2U/)\n- [GENTOO](https://security.gentoo.org/glsa/202105-09)\n- [MISC](https://git.busybox.net/busybox/commit/?id=f25d254dfd4243698c31a4f3153d4ac72aa9e9bd)\n- [MLIST](https://lists.debian.org/debian-lts-announce/2021/04/msg00001.html)\n",
+      "identifiers": {
+        "ALTERNATIVE": [],
+        "CVE": [
+          "CVE-2021-28831"
+        ],
+        "CWE": [
+          "CWE-755"
+        ]
+      },
+      "severity": "high",
+      "severityWithCritical": "high",
+      "socialTrendAlert": false,
+      "cvssScore": 7.5,
+      "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+      "references": [
+        {
+          "title": "FEDORA",
+          "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/3UDQGJRECXFS5EZVDH2OI45FMO436AC4/"
+        },
+        {
+          "title": "FEDORA",
+          "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/Z7ZIFKPRR32ZYA3WAA2NXFA3QHHOU6FJ/"
+        }
+      ],
+      "creationTime": "2021-03-31T03:45:09.434484Z",
+      "modificationTime": "2021-11-12T15:57:59.935783Z",
+      "publicationTime": "2021-03-31T03:45:09.443687Z",
+      "disclosureTime": "2021-03-19T05:15:00Z",
+      "id": "SNYK-ALPINE312-BUSYBOX-1089799",
+      "malicious": false,
+      "nvdSeverity": "high",
+      "relativeImportance": null,
+      "semver": {
+        "vulnerable": [
+          "<1.32.1-r4"
+        ]
+      },
+      "exploit": "Not Defined",
+      "from": [
+        "docker-image|cli-grouping@1.0",
+        "alpine-baselayout/alpine-baselayout@3.2.0-r7",
+        "busybox/busybox@1.31.1-r21"
+      ],
+      "upgradePath": [],
+      "isUpgradable": false,
+      "isPatchable": false,
+      "name": "busybox/busybox",
+      "version": "1.31.1-r21",
+      "nearestFixedInVersion": "1.32.1-r4"
+    },
+    {
+      "title": "Improper Handling of Exceptional Conditions",
+      "packageName": "busybox",
+      "language": "linux",
+      "packageManager": "alpine:3.12",
+      "description": "## NVD Description\n<i> **Note:** </i>\n<i> Versions mentioned in the description apply to the upstream `busybox` package. </i>\n<i> See `How to fix?` for `Alpine:3.12` relevant versions. </i>\n\ndecompress_gunzip.c in BusyBox through 1.32.1 mishandles the error bit on the huft_build result pointer, with a resultant invalid free or segmentation fault, via malformed gzip data.\n## Remediation\nUpgrade `Alpine:3.12` `busybox` to version 1.32.1-r4 or higher.\n## References\n- [FEDORA](https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/3UDQGJRECXFS5EZVDH2OI45FMO436AC4/)\n- [FEDORA](https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/Z7ZIFKPRR32ZYA3WAA2NXFA3QHHOU6FJ/)\n- [FEDORA](https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ZASBW7QRRLY5V2R44MQ4QQM4CZIDHM2U/)\n- [GENTOO](https://security.gentoo.org/glsa/202105-09)\n- [MISC](https://git.busybox.net/busybox/commit/?id=f25d254dfd4243698c31a4f3153d4ac72aa9e9bd)\n- [MLIST](https://lists.debian.org/debian-lts-announce/2021/04/msg00001.html)\n",
+      "identifiers": {
+        "ALTERNATIVE": [],
+        "CVE": [
+          "CVE-2021-28831"
+        ],
+        "CWE": [
+          "CWE-755"
+        ]
+      },
+      "severity": "high",
+      "severityWithCritical": "high",
+      "socialTrendAlert": false,
+      "cvssScore": 7.5,
+      "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+      "references": [
+        {
+          "title": "FEDORA",
+          "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/3UDQGJRECXFS5EZVDH2OI45FMO436AC4/"
+        },
+        {
+          "title": "FEDORA",
+          "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/Z7ZIFKPRR32ZYA3WAA2NXFA3QHHOU6FJ/"
+        }
+      ],
+      "creationTime": "2021-03-31T03:45:09.434484Z",
+      "modificationTime": "2021-11-12T15:57:59.935783Z",
+      "publicationTime": "2021-03-31T03:45:09.443687Z",
+      "disclosureTime": "2021-03-19T05:15:00Z",
+      "id": "SNYK-ALPINE312-BUSYBOX-1089799",
+      "malicious": false,
+      "nvdSeverity": "high",
+      "relativeImportance": null,
+      "semver": {
+        "vulnerable": [
+          "<1.32.1-r4"
+        ]
+      },
+      "exploit": "Not Defined",
+      "from": [
+        "docker-image|cli-grouping@1.0",
+        "busybox/ssl_client@1.31.1-r21"
+      ],
+      "upgradePath": [],
+      "isUpgradable": false,
+      "isPatchable": false,
+      "name": "busybox/ssl_client",
+      "version": "1.31.1-r21",
+      "nearestFixedInVersion": "1.32.1-r4"
+    }
+  ],
+  "ok": false,
+  "dependencyCount": 14,
+  "org": "test-org",
+  "policy": "",
+  "isPrivate": true,
+  "licensesPolicy": {
+    "severities": {},
+    "orgLicenseRules": {}
+  },
+  "packageManager": "apk",
+  "ignoreSettings": null,
+  "docker": {
+    "baseImage": "alpine:3.12.9",
+    "baseImageRemediation": {
+      "code": "REMEDIATION_AVAILABLE",
+      "advice": [
+        {
+          "message": "Base Image     Vulnerabilities  Severity\nalpine:3.12.9  1                0 critical, 1 high, 0 medium, 0 low\n"
+        },
+        {
+          "message": "Recommendations for base image upgrade:\n",
+          "bold": true
+        },
+        {
+          "message": "Minor upgrades",
+          "bold": true
+        },
+        {
+          "message": "Base Image   Vulnerabilities  Severity\nalpine:3.14  0                0 critical, 0 high, 0 medium, 0 low\n"
+        }
+      ]
+    }
+  },
+  "summary": "3 vulnerable dependency paths",
+  "filesystemPolicy": false,
+  "filtered": {
+    "ignore": [],
+    "patch": []
+  },
+  "uniqueCount": 1,
+  "projectName": "docker-image|cli-grouping",
+  "platform": "linux/amd64",
+  "path": "cli-grouping:1.0",
+  "applications": [
+    {
+      "vulnerabilities": [
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+          "alternativeIds": [
+            "SNYK-JS-CONNECT-10382"
+          ],
+          "creationTime": "2017-01-19T13:05:48.328000Z",
+          "cvssScore": 5.3,
+          "description": "## Overview\n[`connect`](https://www.npmjs.com/package/connect) is a high performance middleware framework.\n\nAffected versions of the package are vulnerable to Denial of Service (DoS) attacks. It is possible to crash the node server by requesting a url with a trailing backslash in the end.",
+          "disclosureTime": "2012-01-06T22:00:00Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "2.0.0"
+          ],
+          "id": "npm:connect:20120107",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-CONNECT-10382"
+            ],
+            "CVE": [],
+            "CWE": [
+              "CWE-400"
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2019-12-02T14:39:43.351467Z",
+          "moduleName": "connect",
+          "packageManager": "npm",
+          "packageName": "connect",
+          "proprietary": false,
+          "publicationTime": "2017-02-13T13:05:48.328000Z",
+          "references": [
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/senchalabs/connect/commit/2b0e8d69a14312fa2fd3449685be0c0896dfe53e"
+            },
+            {
+              "title": "GitHub Issue",
+              "url": "https://github.com/senchalabs/connect/issues/452"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              ">=1.4.0 <2.0.0"
+            ]
+          },
+          "severity": "medium",
+          "severityWithCritical": "medium",
+          "socialTrendAlert": false,
+          "title": "Denial of Service (DoS)",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11",
+            "connect@1.9.2"
+          ],
+          "upgradePath": [
+            false,
+            "express@3.0.0",
+            "connect@2.6.0"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "connect",
+          "version": "1.9.2"
+        },
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
+          "alternativeIds": [
+            "SNYK-JS-CONNECT-10005"
+          ],
+          "creationTime": "2013-06-30T22:08:59Z",
+          "cvssScore": 6.5,
+          "description": "## Overview\n[connect](https://www.npmjs.com/package/connect) is a stack of middleware that is executed in order in each request.\n\nAffected versions of this package are vulnerable to Cross-site Scripting (XSS). The `methodOverride` middleware allows the http post to override the method of the request with the value of the `_method` post key or with the header `x-http-method-override`.\n\nBecause the user post input was not checked, req.method could contain any kind of value. Because the req.method did not match any common method VERB, connect answered with a 404 page containing the \"Cannot [method] [url]\" content. The method was not properly encoded for output in the browser.\n\n\n**Example**\n\n```\n~ curl \"localhost:3000\" -d \"_method=<script src=http://nodesecurity.io/xss.js></script>\"\nCannot <SCRIPT SRC=HTTP://NODESECURITY.IO/XSS.JS></SCRIPT> /\n```\n\n**Mitigation factors**\n\nUpdate to version 2.8.2 or disable methodOverride. It is not possible to avoid the vulnerability if you have enabled this middleware in the top of your stack.\n\n**History**\n\n- (2013-06-27) [Bug reported](https://github.com/senchalabs/connect/issues/831)\n- (2013-06-27) [First fix: escape req.method output - v2.8.1](https://github.com/senchalabs/connect/commit/277e5aad6a95d00f55571a9a0e11f2fa190d8135)\n- (2013-06-27) [Second fix: whitelist - v2.8.2](https://github.com/senchalabs/connect/commit/126187c4e12162e231b87350740045e5bb06e93a)\n## Details\n\nA cross-site scripting attack occurs when the attacker tricks a legitimate web-based application or site to accept a request as originating from a trusted source.\n\nThis is done by escaping the context of the web application; the web application then delivers that data to its users along with other trusted dynamic content, without validating it. The browser unknowingly executes malicious script on the client side (through client-side languages; usually JavaScript or HTML)  in order to perform actions that are otherwise typically blocked by the browser’s Same Origin Policy.\n\nInjecting malicious code is the most prevalent manner by which XSS is exploited; for this reason, escaping characters in order to prevent this manipulation is the top method for securing code against this vulnerability.\n\nEscaping means that the application is coded to mark key characters, and particularly key characters included in user input, to prevent those characters from being interpreted in a dangerous context. For example, in HTML, `<` can be coded as  `&lt`; and `>` can be coded as `&gt`; in order to be interpreted and displayed as themselves in text, while within the code itself, they are used for HTML tags. If malicious content is injected into an application that escapes special characters and that malicious content uses `<` and `>` as HTML tags, those characters are nonetheless not interpreted as HTML tags by the browser if they’ve been correctly escaped in the application code and in this way the attempted attack is diverted.\n \nThe most prominent use of XSS is to steal cookies (source: OWASP HttpOnly) and hijack user sessions, but XSS exploits have been used to expose sensitive information, enable access to privileged services and functionality and deliver malware. \n\n### Types of attacks\nThere are a few methods by which XSS can be manipulated:\n\n|Type|Origin|Description|\n|--|--|--|\n|**Stored**|Server|The malicious code is inserted in the application (usually as a link) by the attacker. The code is activated every time a user clicks the link.|\n|**Reflected**|Server|The attacker delivers a malicious link externally from the vulnerable web site application to a user. When clicked, malicious code is sent to the vulnerable web site, which reflects the attack back to the user’s browser.| \n|**DOM-based**|Client|The attacker forces the user’s browser to render a malicious page. The data in the page itself delivers the cross-site scripting data.|\n|**Mutated**| |The attacker injects code that appears safe, but is then rewritten and modified by the browser, while parsing the markup. An example is rebalancing unclosed quotation marks or even adding quotation marks to unquoted parameters.|\n\n### Affected environments\nThe following environments are susceptible to an XSS attack:\n\n* Web servers\n* Application servers\n* Web application environments\n\n### How to prevent\nThis section describes the top best practices designed to specifically protect your code: \n\n* Sanitize data input in an HTTP request before reflecting it back, ensuring all data is validated, filtered or escaped before echoing anything back to the user, such as the values of query parameters during searches. \n* Convert special characters such as `?`, `&`, `/`, `<`, `>` and spaces to their respective HTML or URL encoded equivalents. \n* Give users the option to disable client-side scripts.\n* Redirect invalid requests.\n* Detect simultaneous logins, including those from two separate IP addresses, and invalidate those sessions.\n* Use and enforce a Content Security Policy (source: Wikipedia) to disable any features that might be manipulated for an XSS attack.\n* Read the documentation for any of the libraries referenced in your code to understand which elements allow for embedded HTML.",
+          "disclosureTime": "2013-06-30T22:08:59Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "2.8.2"
+          ],
+          "id": "npm:connect:20130701",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-CONNECT-10005"
+            ],
+            "CVE": [
+              "CVE-2013-7370"
+            ],
+            "CWE": [
+              "CWE-79"
+            ],
+            "GHSA": [
+              "GHSA-3fw8-66wf-pr7m"
+            ],
+            "NSP": [
+              3
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2020-06-12T14:36:44.911784Z",
+          "moduleName": "connect",
+          "packageManager": "npm",
+          "packageName": "connect",
+          "proprietary": false,
+          "publicationTime": "2013-06-30T22:08:59Z",
+          "references": [
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/senchalabs/connect/commit/126187c4e12162e231b87350740045e5bb06e93a"
+            },
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/senchalabs/connect/commit/277e5aad6a95d00f55571a9a0e11f2fa190d8135"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              "<2.8.2"
+            ]
+          },
+          "severity": "medium",
+          "severityWithCritical": "medium",
+          "socialTrendAlert": false,
+          "title": "Cross-site Scripting (XSS)",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11",
+            "connect@1.9.2"
+          ],
+          "upgradePath": [
+            false,
+            "express@3.3.2",
+            "connect@2.8.2"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "connect",
+          "version": "1.9.2"
+        },
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:N",
+          "alternativeIds": [
+            "SNYK-JS-EXPRESS-10021"
+          ],
+          "creationTime": "2014-09-12T04:46:45Z",
+          "cvssScore": 5.4,
+          "description": "## Overview\n[`express`](https://www.npmjs.com/package/express) is a minimalist web framework.\n\nAffected versions of this package do not enforce the user's browser to set a specific charset in the content-type header while displaying 400 level response messages. This could be used by remote attackers to perform a cross-site scripting attack, by using non-standard encodings like UTF-7.",
+          "disclosureTime": "2014-09-12T04:46:45Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "3.11.0",
+            "4.5.0"
+          ],
+          "id": "npm:express:20140912",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-EXPRESS-10021"
+            ],
+            "CVE": [
+              "CVE-2014-6393"
+            ],
+            "CWE": [
+              "CWE-79"
+            ],
+            "GHSA": [
+              "GHSA-gpvr-g6gh-9mc2"
+            ],
+            "NSP": [
+              8
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2019-11-20T10:01:33.495787Z",
+          "moduleName": "express",
+          "packageManager": "npm",
+          "packageName": "express",
+          "proprietary": false,
+          "publicationTime": "2014-09-12T04:46:45Z",
+          "references": [
+            {
+              "title": "GitHub Release",
+              "url": "https://github.com/expressjs/express/releases/tag/3.11.0"
+            },
+            {
+              "title": "GitHub Release",
+              "url": "https://github.com/expressjs/express/releases/tag/4.5.0"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              "<3.11.0",
+              ">=4.0.0 <4.5.0"
+            ]
+          },
+          "severity": "medium",
+          "severityWithCritical": "medium",
+          "socialTrendAlert": false,
+          "title": "Cross-site Scripting (XSS)",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11"
+          ],
+          "upgradePath": [
+            false,
+            "express@3.11.0"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "express",
+          "version": "2.5.11"
+        },
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L",
+          "alternativeIds": [
+            "SNYK-JS-MIME-10788"
+          ],
+          "creationTime": "2017-09-26T05:48:40.307000Z",
+          "cvssScore": 3.7,
+          "description": "## Overview\n[mime](https://www.npmjs.com/package/mime) is a comprehensive, compact MIME type module.\n\nAffected versions of this package are vulnerable to Regular Expression Denial of Service (ReDoS). It uses regex the following regex `/.*[\\.\\/\\\\]/` in its lookup, which can cause a slowdown of 2 seconds for 50k characters.",
+          "disclosureTime": "2017-09-07T21:00:00Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "1.4.1",
+            "2.0.3"
+          ],
+          "id": "npm:mime:20170907",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-MIME-10788"
+            ],
+            "CVE": [
+              "CVE-2017-16138"
+            ],
+            "CWE": [
+              "CWE-400"
+            ],
+            "GHSA": [
+              "GHSA-wrvr-8mpx-r7pp"
+            ],
+            "NSP": [
+              535
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2020-06-12T14:36:53.861216Z",
+          "moduleName": "mime",
+          "packageManager": "npm",
+          "packageName": "mime",
+          "proprietary": false,
+          "publicationTime": "2017-09-27T05:48:40Z",
+          "references": [
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/broofa/node-mime/commit/1df903fdeb9ae7eaa048795b8d580ce2c98f40b0"
+            },
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/broofa/node-mime/commit/855d0c4b8b22e4a80b9401a81f2872058eae274d"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              "<1.4.1",
+              ">=2.0.0 <2.0.3"
+            ]
+          },
+          "severity": "low",
+          "severityWithCritical": "low",
+          "socialTrendAlert": false,
+          "title": "Regular Expression Denial of Service (ReDoS)",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11",
+            "mime@1.2.4"
+          ],
+          "upgradePath": [
+            false,
+            "express@3.0.0"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "mime",
+          "version": "1.2.4"
+        },
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L",
+          "alternativeIds": [
+            "SNYK-JS-MIME-10788"
+          ],
+          "creationTime": "2017-09-26T05:48:40.307000Z",
+          "cvssScore": 3.7,
+          "description": "## Overview\n[mime](https://www.npmjs.com/package/mime) is a comprehensive, compact MIME type module.\n\nAffected versions of this package are vulnerable to Regular Expression Denial of Service (ReDoS). It uses regex the following regex `/.*[\\.\\/\\\\]/` in its lookup, which can cause a slowdown of 2 seconds for 50k characters.",
+          "disclosureTime": "2017-09-07T21:00:00Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "1.4.1",
+            "2.0.3"
+          ],
+          "id": "npm:mime:20170907",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-MIME-10788"
+            ],
+            "CVE": [
+              "CVE-2017-16138"
+            ],
+            "CWE": [
+              "CWE-400"
+            ],
+            "GHSA": [
+              "GHSA-wrvr-8mpx-r7pp"
+            ],
+            "NSP": [
+              535
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2020-06-12T14:36:53.861216Z",
+          "moduleName": "mime",
+          "packageManager": "npm",
+          "packageName": "mime",
+          "proprietary": false,
+          "publicationTime": "2017-09-27T05:48:40Z",
+          "references": [
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/broofa/node-mime/commit/1df903fdeb9ae7eaa048795b8d580ce2c98f40b0"
+            },
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/broofa/node-mime/commit/855d0c4b8b22e4a80b9401a81f2872058eae274d"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              "<1.4.1",
+              ">=2.0.0 <2.0.3"
+            ]
+          },
+          "severity": "low",
+          "severityWithCritical": "low",
+          "socialTrendAlert": false,
+          "title": "Regular Expression Denial of Service (ReDoS)",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11",
+            "connect@1.9.2",
+            "mime@1.2.4"
+          ],
+          "upgradePath": [
+            false,
+            "express@2.5.11",
+            "connect@1.9.2",
+            "mime@1.4.1"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "mime",
+          "version": "1.2.4"
+        },
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+          "alternativeIds": [
+            "SNYK-JS-QS-10019"
+          ],
+          "creationTime": "2014-08-06T06:10:22Z",
+          "cvssScore": 7.5,
+          "description": "## Overview\n\n[qs](https://www.npmjs.com/package/qs) is a querystring parser that supports nesting and arrays, with a depth limit.\n\n\nAffected versions of this package are vulnerable to Denial of Service (DoS).\nDuring parsing, the `qs` module may create a sparse area (an array where no elements are filled), and grow that array to the necessary size based on the indices used on it. An attacker can specify a high index value in a query string, thus making the server allocate a respectively big array. Truly large values can cause the server to run out of memory and cause it to crash - thus enabling a Denial-of-Service attack.",
+          "disclosureTime": "2014-08-06T06:10:22Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "1.0.0"
+          ],
+          "id": "npm:qs:20140806",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-QS-10019"
+            ],
+            "CVE": [
+              "CVE-2014-7191"
+            ],
+            "CWE": [
+              "CWE-400"
+            ],
+            "GHSA": [
+              "GHSA-jjv7-qpx3-h62q",
+              "GHSA-gqgv-6jq5-jjj9"
+            ],
+            "NSP": [
+              29
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2019-02-18T08:28:59.375824Z",
+          "moduleName": "qs",
+          "packageManager": "npm",
+          "packageName": "qs",
+          "proprietary": false,
+          "publicationTime": "2014-08-06T06:10:22Z",
+          "references": [
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/tj/node-querystring/pull/114/commits/43a604b7847e56bba49d0ce3e222fe89569354d8"
+            },
+            {
+              "title": "GitHub Issue",
+              "url": "https://github.com/visionmedia/node-querystring/issues/104"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              "<1.0.0"
+            ]
+          },
+          "severity": "high",
+          "severityWithCritical": "high",
+          "socialTrendAlert": false,
+          "title": "Denial of Service (DoS)",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11",
+            "qs@0.4.2"
+          ],
+          "upgradePath": [
+            false,
+            "express@3.0.0"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "qs",
+          "version": "0.4.2"
+        },
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H",
+          "alternativeIds": [
+            "SNYK-JS-QS-10020"
+          ],
+          "creationTime": "2014-08-06T06:10:23Z",
+          "cvssScore": 6.5,
+          "description": "## Overview\n[qs](https://www.npmjs.com/package/qs) is a querystring parser that supports nesting and arrays, with a depth limit.\n\nAffected versions of this package are vulnerable to Denial of Service (DoS). When parsing a string representing a deeply nested object, qs will block the event loop for long periods of time. Such a delay may hold up the server's resources, keeping it from processing other requests in the meantime, thus enabling a Denial-of-Service attack.",
+          "disclosureTime": "2014-08-06T06:10:23Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "1.0.0"
+          ],
+          "id": "npm:qs:20140806-1",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-QS-10020"
+            ],
+            "CVE": [
+              "CVE-2014-10064"
+            ],
+            "CWE": [
+              "CWE-400"
+            ],
+            "GHSA": [
+              "GHSA-f9cm-p3w6-xvr3"
+            ],
+            "NSP": [
+              28
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2020-06-12T14:36:44.334026Z",
+          "moduleName": "qs",
+          "packageManager": "npm",
+          "packageName": "qs",
+          "proprietary": false,
+          "publicationTime": "2014-08-06T06:10:23Z",
+          "references": [
+            {
+              "title": "Node Security Advisory",
+              "url": "https://nodesecurity.io/advisories/28"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              "<1.0.0"
+            ]
+          },
+          "severity": "medium",
+          "severityWithCritical": "medium",
+          "socialTrendAlert": false,
+          "title": "Denial of Service (DoS)",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11",
+            "qs@0.4.2"
+          ],
+          "upgradePath": [
+            false,
+            "express@3.0.0"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "qs",
+          "version": "0.4.2"
+        },
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+          "alternativeIds": [
+            "SNYK-JS-QS-10407"
+          ],
+          "creationTime": "2017-02-14T11:44:54.163000Z",
+          "cvssScore": 7.5,
+          "description": "## Overview\n[qs](https://www.npmjs.com/package/qs) is a querystring parser that supports nesting and arrays, with a depth limit.\n\nAffected versions of this package are vulnerable to Prototype Override Protection Bypass. By default `qs` protects against attacks that attempt to overwrite an object's existing prototype properties, such as `toString()`, `hasOwnProperty()`,etc.\n\nFrom [`qs` documentation](https://github.com/ljharb/qs):\n> By default parameters that would overwrite properties on the object prototype are ignored, if you wish to keep the data from those fields either use plainObjects as mentioned above, or set allowPrototypes to true which will allow user input to overwrite those properties. WARNING It is generally a bad idea to enable this option as it can cause problems when attempting to use the properties that have been overwritten. Always be careful with this option.\n\nOverwriting these properties can impact application logic, potentially allowing attackers to work around security controls, modify data, make the application unstable and more.\n\nIn versions of the package affected by this vulnerability, it is possible to circumvent this protection and overwrite prototype properties and functions by prefixing the name of the parameter with `[` or `]`. e.g. `qs.parse(\"]=toString\")` will return `{toString = true}`, as a result, calling `toString()` on the object will throw an exception.\n\n**Example:**\n```js\nqs.parse('toString=foo', { allowPrototypes: false })\n// {}\n\nqs.parse(\"]=toString\", { allowPrototypes: false })\n// {toString = true} <== prototype overwritten\n```\n\nFor more information, you can check out our [blog](https://snyk.io/blog/high-severity-vulnerability-qs/).",
+          "disclosureTime": "2017-02-13T00:00:00Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "6.0.4",
+            "6.1.2",
+            "6.2.3",
+            "6.3.2"
+          ],
+          "id": "npm:qs:20170213",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-QS-10407"
+            ],
+            "CVE": [
+              "CVE-2017-1000048"
+            ],
+            "CWE": [
+              "CWE-20"
+            ],
+            "GHSA": [
+              "GHSA-gqgv-6jq5-jjj9"
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2020-06-12T14:36:53.880024Z",
+          "moduleName": "qs",
+          "packageManager": "npm",
+          "packageName": "qs",
+          "proprietary": true,
+          "publicationTime": "2017-03-01T10:00:54Z",
+          "references": [
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/ljharb/qs/commit/beade029171b8cef9cee0d03ebe577e2dd84976d"
+            },
+            {
+              "title": "GitHub Issue",
+              "url": "https://github.com/ljharb/qs/issues/200"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              "<6.0.4",
+              ">=6.1.0 <6.1.2",
+              ">=6.2.0 <6.2.3",
+              ">=6.3.0 <6.3.2"
+            ]
+          },
+          "severity": "high",
+          "severityWithCritical": "high",
+          "socialTrendAlert": false,
+          "title": "Prototype Override Protection Bypass",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11",
+            "qs@0.4.2"
+          ],
+          "upgradePath": [
+            false,
+            "express@3.0.0"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "qs",
+          "version": "0.4.2"
+        },
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+          "alternativeIds": [
+            "SNYK-JS-QS-10019"
+          ],
+          "creationTime": "2014-08-06T06:10:22Z",
+          "cvssScore": 7.5,
+          "description": "## Overview\n\n[qs](https://www.npmjs.com/package/qs) is a querystring parser that supports nesting and arrays, with a depth limit.\n\n\nAffected versions of this package are vulnerable to Denial of Service (DoS).\nDuring parsing, the `qs` module may create a sparse area (an array where no elements are filled), and grow that array to the necessary size based on the indices used on it. An attacker can specify a high index value in a query string, thus making the server allocate a respectively big array. Truly large values can cause the server to run out of memory and cause it to crash - thus enabling a Denial-of-Service attack.",
+          "disclosureTime": "2014-08-06T06:10:22Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "1.0.0"
+          ],
+          "id": "npm:qs:20140806",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-QS-10019"
+            ],
+            "CVE": [
+              "CVE-2014-7191"
+            ],
+            "CWE": [
+              "CWE-400"
+            ],
+            "GHSA": [
+              "GHSA-jjv7-qpx3-h62q",
+              "GHSA-gqgv-6jq5-jjj9"
+            ],
+            "NSP": [
+              29
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2019-02-18T08:28:59.375824Z",
+          "moduleName": "qs",
+          "packageManager": "npm",
+          "packageName": "qs",
+          "proprietary": false,
+          "publicationTime": "2014-08-06T06:10:22Z",
+          "references": [
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/tj/node-querystring/pull/114/commits/43a604b7847e56bba49d0ce3e222fe89569354d8"
+            },
+            {
+              "title": "GitHub Issue",
+              "url": "https://github.com/visionmedia/node-querystring/issues/104"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              "<1.0.0"
+            ]
+          },
+          "severity": "high",
+          "severityWithCritical": "high",
+          "socialTrendAlert": false,
+          "title": "Denial of Service (DoS)",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11",
+            "connect@1.9.2",
+            "qs@0.4.2"
+          ],
+          "upgradePath": [
+            false,
+            "express@2.5.11",
+            "connect@1.9.2",
+            "qs@1.0.0"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "qs",
+          "version": "0.4.2"
+        },
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H",
+          "alternativeIds": [
+            "SNYK-JS-QS-10020"
+          ],
+          "creationTime": "2014-08-06T06:10:23Z",
+          "cvssScore": 6.5,
+          "description": "## Overview\n[qs](https://www.npmjs.com/package/qs) is a querystring parser that supports nesting and arrays, with a depth limit.\n\nAffected versions of this package are vulnerable to Denial of Service (DoS). When parsing a string representing a deeply nested object, qs will block the event loop for long periods of time. Such a delay may hold up the server's resources, keeping it from processing other requests in the meantime, thus enabling a Denial-of-Service attack.",
+          "disclosureTime": "2014-08-06T06:10:23Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "1.0.0"
+          ],
+          "id": "npm:qs:20140806-1",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-QS-10020"
+            ],
+            "CVE": [
+              "CVE-2014-10064"
+            ],
+            "CWE": [
+              "CWE-400"
+            ],
+            "GHSA": [
+              "GHSA-f9cm-p3w6-xvr3"
+            ],
+            "NSP": [
+              28
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2020-06-12T14:36:44.334026Z",
+          "moduleName": "qs",
+          "packageManager": "npm",
+          "packageName": "qs",
+          "proprietary": false,
+          "publicationTime": "2014-08-06T06:10:23Z",
+          "references": [
+            {
+              "title": "Node Security Advisory",
+              "url": "https://nodesecurity.io/advisories/28"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              "<1.0.0"
+            ]
+          },
+          "severity": "medium",
+          "severityWithCritical": "medium",
+          "socialTrendAlert": false,
+          "title": "Denial of Service (DoS)",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11",
+            "connect@1.9.2",
+            "qs@0.4.2"
+          ],
+          "upgradePath": [
+            false,
+            "express@2.5.11",
+            "connect@1.9.2",
+            "qs@1.0.0"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "qs",
+          "version": "0.4.2"
+        },
+        {
+          "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+          "alternativeIds": [
+            "SNYK-JS-QS-10407"
+          ],
+          "creationTime": "2017-02-14T11:44:54.163000Z",
+          "cvssScore": 7.5,
+          "description": "## Overview\n[qs](https://www.npmjs.com/package/qs) is a querystring parser that supports nesting and arrays, with a depth limit.\n\nAffected versions of this package are vulnerable to Prototype Override Protection Bypass. By default `qs` protects against attacks that attempt to overwrite an object's existing prototype properties, such as `toString()`, `hasOwnProperty()`,etc.\n\nFrom [`qs` documentation](https://github.com/ljharb/qs):\n> By default parameters that would overwrite properties on the object prototype are ignored, if you wish to keep the data from those fields either use plainObjects as mentioned above, or set allowPrototypes to true which will allow user input to overwrite those properties. WARNING It is generally a bad idea to enable this option as it can cause problems when attempting to use the properties that have been overwritten. Always be careful with this option.\n\nOverwriting these properties can impact application logic, potentially allowing attackers to work around security controls, modify data, make the application unstable and more.\n\nIn versions of the package affected by this vulnerability, it is possible to circumvent this protection and overwrite prototype properties and functions by prefixing the name of the parameter with `[` or `]`. e.g. `qs.parse(\"]=toString\")` will return `{toString = true}`, as a result, calling `toString()` on the object will throw an exception.\n\n**Example:**\n```js\nqs.parse('toString=foo', { allowPrototypes: false })\n// {}\n\nqs.parse(\"]=toString\", { allowPrototypes: false })\n// {toString = true} <== prototype overwritten\n```\n\nFor more information, you can check out our [blog](https://snyk.io/blog/high-severity-vulnerability-qs/).",
+          "disclosureTime": "2017-02-13T00:00:00Z",
+          "exploit": "Not Defined",
+          "fixedIn": [
+            "6.0.4",
+            "6.1.2",
+            "6.2.3",
+            "6.3.2"
+          ],
+          "id": "npm:qs:20170213",
+          "identifiers": {
+            "ALTERNATIVE": [
+              "SNYK-JS-QS-10407"
+            ],
+            "CVE": [
+              "CVE-2017-1000048"
+            ],
+            "CWE": [
+              "CWE-20"
+            ],
+            "GHSA": [
+              "GHSA-gqgv-6jq5-jjj9"
+            ]
+          },
+          "language": "js",
+          "malicious": false,
+          "modificationTime": "2020-06-12T14:36:53.880024Z",
+          "moduleName": "qs",
+          "packageManager": "npm",
+          "packageName": "qs",
+          "proprietary": true,
+          "publicationTime": "2017-03-01T10:00:54Z",
+          "references": [
+            {
+              "title": "GitHub Commit",
+              "url": "https://github.com/ljharb/qs/commit/beade029171b8cef9cee0d03ebe577e2dd84976d"
+            },
+            {
+              "title": "GitHub Issue",
+              "url": "https://github.com/ljharb/qs/issues/200"
+            }
+          ],
+          "semver": {
+            "vulnerable": [
+              "<6.0.4",
+              ">=6.1.0 <6.1.2",
+              ">=6.2.0 <6.2.3",
+              ">=6.3.0 <6.3.2"
+            ]
+          },
+          "severity": "high",
+          "severityWithCritical": "high",
+          "socialTrendAlert": false,
+          "title": "Prototype Override Protection Bypass",
+          "from": [
+            "cli-grouping@1.0.0",
+            "express@2.5.11",
+            "connect@1.9.2",
+            "qs@0.4.2"
+          ],
+          "upgradePath": [
+            false,
+            "express@2.5.11",
+            "connect@1.9.2",
+            "qs@6.0.4"
+          ],
+          "isUpgradable": true,
+          "isPatchable": false,
+          "name": "qs",
+          "version": "0.4.2"
+        }
+      ],
+      "ok": false,
+      "dependencyCount": 6,
+      "org": "test-org",
+      "policy": "",
+      "isPrivate": true,
+      "licensesPolicy": {
+        "severities": {},
+        "orgLicenseRules": {}
+      },
+      "packageManager": "npm",
+      "ignoreSettings": null,
+      "docker": {},
+      "summary": "11 vulnerable dependency paths",
+      "filesystemPolicy": false,
+      "filtered": {
+        "ignore": [],
+        "patch": []
+      },
+      "uniqueCount": 7,
+      "targetFile": "/package.json",
+      "projectName": "cli-grouping",
+      "displayTargetFile": "/package.json",
+      "path": "cli-grouping:1.0"
+    }
+  ]
+}
