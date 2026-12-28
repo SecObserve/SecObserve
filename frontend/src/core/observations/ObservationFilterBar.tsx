@@ -124,6 +124,7 @@ export function observationFilters(
             input: <NullableBooleanInput source="has_potential_duplicates" label="Duplicates" />,
         });
     }
+    secondary.push({ column: TRIAGE, input: <TextInput source="vulnerability_id" label="Vulnerability ID" /> });
     if (!product || product.has_component) {
         if (feature_exploit_information()) {
             secondary.push({
