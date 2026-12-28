@@ -636,7 +636,7 @@ class TestFileUploadObservations(BaseTestCase):
     @patch("application.import_observations.services.import_observations._deduplicate_cross_scanner")
     @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
     @patch("application.import_observations.parsers.sarif.parser.SARIFParser.get_observations")
-    def test_file_upload_observations_docker_image_tag_changes_identity_hash(
+    def test_file_upload_observations_docker_image_digest_as_tag(
         self,
         mock_get_observations,
         mock_apply_vex_statements_for_observation,
@@ -662,15 +662,40 @@ class TestFileUploadObservations(BaseTestCase):
                 )
             ], "scanner"
 
-        mock_get_observations.side_effect = [imported_observations("1.0"), imported_observations("sha256:abc")]
+        mock_get_observations.side_effect = [
+            imported_observations("1.0"),
+            imported_observations("sha256:abc"),
+            imported_observations("sha256:abc"),
+        ]
 
         self._import_file(product, "unittests/fixtures/data_1/bandit.sarif", "")
-        # A tag with a colon becomes part of the name when the observation is saved and changes its identity hash
-        numbers = self._import_file(product, "unittests/fixtures/data_1/bandit.sarif", "")
+        # A tag with a colon doesn't become part of the name, so the observation is found again by every import
+        for _ in range(2):
+            numbers = self._import_file(product, "unittests/fixtures/data_1/bandit.sarif", "")
+            self.assertEqual((0, 1, 0), numbers[:3])
 
-        self.assertEqual((0, 1, 0), numbers[:3])
         observation = Observation.objects.get(product=product)
+        self.assertEqual("registry.example.com/app", observation.origin_docker_image_name)
         self.assertEqual("registry.example.com/app:sha256:abc", observation.origin_docker_image_name_tag)
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_observations_docker_image_registry_port(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        product = Product.objects.get(id=1)
+        file_name = "unittests/fixtures/data_1/bandit.sarif"
+
+        self._import_file(product, file_name, "registry:5000/app:1.2")
+        observations = Observation.objects.filter(product=product).order_by("id")
+        observation_ids = list(observations.values_list("pk", flat=True))
+
+        numbers = self._import_file(product, file_name, "registry:5000/app:1.3")
+
+        self.assertEqual((0, 2, 0), numbers[:3])
+        self.assertEqual(observation_ids, list(observations.values_list("pk", flat=True)))
+        self.assertEqual(
+            {("registry:5000/app", "1.3")},
+            set(observations.values_list("origin_docker_image_name", "origin_docker_image_tag")),
+        )
 
     @patch("application.commons.services.global_request.get_current_request")
     @patch("application.import_observations.services.import_observations.check_security_gate")
