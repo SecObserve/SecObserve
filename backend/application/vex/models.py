@@ -159,10 +159,11 @@ class VEX_Statement(Model):
     description = TextField(max_length=2048, blank=True)
     status = CharField(max_length=24, choices=VEX_Status.VEX_STATUS_CHOICES)
     justification = CharField(max_length=64, choices=VEX_Justification.VEX_JUSTIFICATION_CHOICES, blank=True)
-    impact = CharField(max_length=255, blank=True)
-    remediation = CharField(max_length=255, blank=True)
-    product_purl = CharField(max_length=255, blank=True)
-    component_purl = CharField(max_length=255, blank=True)
+    impact = CharField(max_length=2048, blank=True)
+    remediation = CharField(max_length=2048, blank=True)
+    product_purl = CharField(max_length=512, blank=True)
+    product_cpe23 = CharField(max_length=512, blank=True)
+    component_purl = CharField(max_length=512, blank=True)
     component_cyclonedx_bom_link = CharField(max_length=512, blank=True)
 
     class Meta:

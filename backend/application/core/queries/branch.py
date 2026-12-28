@@ -1,6 +1,6 @@
 from typing import Optional
 
-from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery
+from django.db.models import Count, IntegerField, OuterRef, Subquery
 from django.db.models.functions import Coalesce
 from django.db.models.query import QuerySet
 
@@ -9,9 +9,8 @@ from application.core.models import (
     Branch,
     Observation,
     Product,
-    Product_Authorization_Group_Member,
-    Product_Member,
 )
+from application.core.queries.product import get_product_ids
 from application.core.types import Severity, Status
 from application.licenses.models import License_Component
 from application.licenses.types import License_Policy_Evaluation_Result
@@ -34,32 +33,8 @@ def get_branches(with_annotations: bool = False) -> QuerySet[Branch]:
     branches = _add_annotations(branches, with_annotations)
 
     if not user.can_access_all_products:
-        product_members = Product_Member.objects.filter(product=OuterRef("product_id"), user=user)
-        product_group_members = Product_Member.objects.filter(product=OuterRef("product__product_group"), user=user)
-
-        product_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("product_id"),
-            authorization_group__users=user,
-        )
-
-        product_group_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("product__product_group"),
-            authorization_group__users=user,
-        )
-
-        branches = branches.annotate(
-            product__member=Exists(product_members),
-            product__product_group__member=Exists(product_group_members),
-            authorization_group_member=Exists(product_authorization_group_members),
-            product_group_authorization_group_member=Exists(product_group_authorization_group_members),
-        )
-
-        branches = branches.filter(
-            Q(product__member=True)
-            | Q(product__product_group__member=True)
-            | Q(authorization_group_member=True)
-            | Q(product_group_authorization_group_member=True)
-        )
+        product_ids = get_product_ids()
+        branches = branches.filter(product_id__in=product_ids)
 
     return branches
 

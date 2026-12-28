@@ -200,6 +200,7 @@ class TestAuthentication(BaseTestCase):
 
         self._check_authentication(["get"], "/api/vulnerability_checks/")
         self._check_authentication(["get"], "/api/vulnerability_checks/1/")
+        self._check_authentication(["get"], "/api/vulnerability_checks/1/dependency_tree/")
 
         self._check_authentication(["get"], "/api/scancodeio_projects/")
         self._check_authentication(["delete", "get"], "/api/scancodeio_projects/1/")

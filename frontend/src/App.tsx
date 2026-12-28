@@ -35,6 +35,7 @@ import concluded_licenses from "./licenses/concluded_licenses";
 import LicenseAdministration from "./licenses/license_administration/LicenseAdministration";
 import license_component_evidences from "./licenses/license_component_evidences";
 import license_components from "./licenses/license_components";
+import DependencyTree from "./licenses/license_components/DependencyTree";
 import license_groups from "./licenses/license_groups";
 import license_policies from "./licenses/license_policies";
 import licenses from "./licenses/licenses";
@@ -115,6 +116,7 @@ const AdminApp = () => {
                 <Route path="/license/concluded_licenses" element={<LicenseAdministration />} />
                 <Route path="/background_tasks/statistics" element={<BackgroundTasksAdministration />} />
                 <Route path="/background_tasks/periodic_tasks" element={<BackgroundTasksAdministration />} />
+                <Route path="/products/:id/dependency_tree/:vulnerability_check_id" element={<DependencyTree />} />
                 <Route path="/pivot_table" element={<PivotTable />} />
                 <Route path="/reviews" element={<Reviews />} />
                 <Route path="/reviews/observation_reviews" element={<Reviews />} />

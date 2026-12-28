@@ -226,6 +226,7 @@ class VEXStatementFilter(FilterSet):
             ("impact", "impact"),
             ("remediation", "remediation"),
             ("product_purl", "product_purl"),
+            ("product_cpe23", "product_cpe23"),
             ("component_cyclonedx_bom_link", "component_cyclonedx_bom_link"),
         )
     )

@@ -19,13 +19,6 @@ const LicensePolicyApply = ({ license_policy, product }: LicensePolicyApplyProps
     const handleClick = () => setOpen(true);
     const handleDialogClose = () => setOpen(false);
 
-    const buttonText = () => {
-        if (product) {
-            return "Apply license policy";
-        }
-        return "Apply";
-    };
-
     const content = () => {
         if (product) {
             return "Are you sure you want to apply the license policy?";
@@ -66,7 +59,7 @@ const LicensePolicyApply = ({ license_policy, product }: LicensePolicyApplyProps
 
     return (
         <>
-            <SmallButton title={buttonText()} onClick={handleClick} icon={<License_Policy_Icon />} />
+            <SmallButton title="Apply" onClick={handleClick} icon={<License_Policy_Icon />} />
             <Confirm
                 isOpen={open && !loading}
                 title="Apply license policy"

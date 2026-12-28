@@ -1,16 +1,14 @@
 from typing import Optional
 
-from django.db.models import Exists, OuterRef, Q
 from django.db.models.query import QuerySet
 
 from application.access_control.services.current_user import get_current_user
 from application.core.models import (
     Branch,
     Product,
-    Product_Authorization_Group_Member,
-    Product_Member,
     Service,
 )
+from application.core.queries.product import get_product_ids
 from application.scancodeio.models import ScanCodeIO_Project
 
 
@@ -39,32 +37,8 @@ def get_scancodeio_projects() -> QuerySet[ScanCodeIO_Project]:
     scancodeio_projects = ScanCodeIO_Project.objects.select_related("branch", "service").order_by("id")
 
     if not user.can_access_all_products:
-        product_members = Product_Member.objects.filter(product=OuterRef("product_id"), user=user)
-        product_group_members = Product_Member.objects.filter(product=OuterRef("product__product_group"), user=user)
-
-        product_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("product_id"),
-            authorization_group__users=user,
-        )
-
-        product_group_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("product__product_group"),
-            authorization_group__users=user,
-        )
-
-        scancodeio_projects = scancodeio_projects.annotate(
-            product__member=Exists(product_members),
-            product__product_group__member=Exists(product_group_members),
-            authorization_group_member=Exists(product_authorization_group_members),
-            product_group_authorization_group_member=Exists(product_group_authorization_group_members),
-        )
-
-        scancodeio_projects = scancodeio_projects.filter(
-            Q(product__member=True)
-            | Q(product__product_group__member=True)
-            | Q(authorization_group_member=True)
-            | Q(product_group_authorization_group_member=True)
-        )
+        product_ids = get_product_ids()
+        scancodeio_projects = scancodeio_projects.filter(product_id__in=product_ids)
 
     return scancodeio_projects
 

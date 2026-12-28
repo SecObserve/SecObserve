@@ -78,7 +78,7 @@ services:
       - secobserve
 
   playwright:
-    image: mcr.microsoft.com/playwright:v1.66.0
+    image: mcr.microsoft.com/playwright:v1.66.1
     depends_on:
       frontend:
         condition: service_healthy

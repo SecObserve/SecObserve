@@ -4,10 +4,11 @@ from unittest.mock import ANY, MagicMock, call, patch
 from django.core.management import call_command
 from django.utils import timezone
 
+from application.commons.services.functions import clip_fields
 from application.core.models import Observation
 from application.core.types import Status
 from application.vex.models import VEX_Document, VEX_Statement
-from application.vex.services.vex_engine import VEX_Engine
+from application.vex.services.vex_engine import VEX_Engine, _match_cpe23, _match_purl
 from application.vex.types import VEX_Document_Type, VEX_Status
 from unittests.base_test_case import BaseTestCase
 
@@ -25,12 +26,14 @@ def _make_settings(feature_vex: bool = True) -> MagicMock:
 def _make_product(purl: str = "pkg:pypi/requests@2.28.0") -> MagicMock:
     product = MagicMock()
     product.purl = purl
+    product.cpe23 = ""
     return product
 
 
 def _make_branch(purl: str = "") -> MagicMock:
     branch = MagicMock()
     branch.purl = purl
+    branch.cpe23 = ""
     return branch
 
 
@@ -102,8 +105,8 @@ class TestVEXEngineInit(TestCase):
     def test_uses_product_purl_when_no_branch(self, mock_settings_cls, mock_vex_statement_cls):
         """When branch is None the product PURL drives the DB query."""
         mock_settings_cls.load.return_value = _make_settings()
-        expected_statements = [MagicMock(), MagicMock()]
-        mock_vex_statement_cls.objects.filter.return_value = expected_statements
+        expected_statements = [MagicMock(pk=2), MagicMock(pk=1)]
+        mock_vex_statement_cls.objects.filter.return_value = expected_statements[::-1]
         product = _make_product(purl="pkg:pypi/requests@2.28.0")
 
         engine = VEX_Engine(product=product, branch=None)
@@ -202,7 +205,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
         """A BOM-link match must prevent the product-level statements from being tried."""
         mock_settings_cls.load.return_value = _make_settings()
         bom_stmt = MagicMock()
-        mock_vex_statement_cls.objects.filter.return_value = [bom_stmt]
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = [bom_stmt]
         obs = _make_observation(origin_component_cyclonedx_bom_link="urn:cdx:abc/1#comp")
         engine = self._make_engine(vex_statements=[MagicMock()])
 
@@ -223,7 +226,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
         """Only the first matching BOM statement must be applied."""
         mock_settings_cls.load.return_value = _make_settings()
         bom_stmt1, bom_stmt2 = MagicMock(), MagicMock()
-        mock_vex_statement_cls.objects.filter.return_value = [bom_stmt1, bom_stmt2]
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = [bom_stmt1, bom_stmt2]
         obs = _make_observation(origin_component_cyclonedx_bom_link="urn:cdx:abc/1#comp")
         engine = self._make_engine()
 
@@ -244,7 +247,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
     ):
         """When there is no BOM-link on the observation, fall through to self.vex_statements."""
         mock_settings_cls.load.return_value = _make_settings()
-        mock_vex_statement_cls.objects.filter.return_value = []  # no BOM statements
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = []  # no BOM statements
         prod_stmt = MagicMock()
         engine = self._make_engine(vex_statements=[prod_stmt])
         obs = _make_observation()  # no bom_link
@@ -263,7 +266,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
     ):
         """Only the first matching product statement must be applied."""
         mock_settings_cls.load.return_value = _make_settings()
-        mock_vex_statement_cls.objects.filter.return_value = []
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = []
         stmt1, stmt2 = MagicMock(), MagicMock()
         engine = self._make_engine(vex_statements=[stmt1, stmt2])
         obs = _make_observation()
@@ -291,7 +294,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
         comp_stmt = MagicMock()
 
         # The observation has no BOM-link, so only the component-PURL filter is called
-        mock_vex_statement_cls.objects.filter.return_value = [comp_stmt]
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = [comp_stmt]
 
         engine = self._make_engine(vex_statements=[])  # no product-level statements
         obs = _make_observation(origin_component_purl="pkg:pypi/flask@2.3.0")
@@ -312,7 +315,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
     def test_statements_read_once_per_component(self, mock_settings_cls, mock_vex_statement_cls, mock_apply, mock_log):
         """Observations of the same component must not query the VEX statements again."""
         mock_settings_cls.load.return_value = _make_settings()
-        mock_vex_statement_cls.objects.filter.return_value = []
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = []
 
         engine = self._make_engine(vex_statements=[])
         for vulnerability_id in ("CVE-2023-0001", "CVE-2023-0002"):
@@ -324,13 +327,13 @@ class TestApplyVEXStatementsForObservation(TestCase):
                 )
             )
 
-        mock_vex_statement_cls.objects.filter.assert_has_calls(
+        self.assertEqual(
             [
                 call(component_cyclonedx_bom_link="urn:cdx:1234/1#flask"),
                 call(product_purl__startswith="pkg:pypi/flask", component_purl=""),
-            ]
+            ],
+            mock_vex_statement_cls.objects.filter.call_args_list,
         )
-        self.assertEqual(2, mock_vex_statement_cls.objects.filter.call_count)
 
     @patch(f"{MODULE}.write_observation_log_no_vex_statement")
     @patch(f"{MODULE}._apply_vex_statement_for_observation", return_value=False)
@@ -341,7 +344,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
     ):
         """Different versions of the same package share one query, the search PURL has no version."""
         mock_settings_cls.load.return_value = _make_settings()
-        mock_vex_statement_cls.objects.filter.return_value = []
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = []
 
         engine = self._make_engine(vex_statements=[])
         for purl in ("pkg:pypi/flask@2.3.0", "pkg:pypi/flask@3.0.0"):
@@ -364,7 +367,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
         # Make _apply_vex_statement_for_observation return True only on second call
         mock_apply.side_effect = [False, True]
         comp_stmt1, comp_stmt2, comp_stmt3 = MagicMock(), MagicMock(), MagicMock()
-        mock_vex_statement_cls.objects.filter.return_value = [comp_stmt1, comp_stmt2, comp_stmt3]
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = [comp_stmt1, comp_stmt2, comp_stmt3]
 
         engine = self._make_engine(vex_statements=[])
         obs = _make_observation(origin_component_purl="pkg:pypi/flask@2.3.0")
@@ -383,7 +386,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
     ):
         """An invalid component PURL must not trigger a DB query."""
         mock_settings_cls.load.return_value = _make_settings()
-        mock_vex_statement_cls.objects.filter.return_value = []
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = []
 
         engine = self._make_engine(vex_statements=[])
         obs = _make_observation(origin_component_purl="not-a-valid-purl")
@@ -413,7 +416,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
         write_observation_log_no_vex_statement must be called.
         """
         mock_settings_cls.load.return_value = _make_settings()
-        mock_vex_statement_cls.objects.filter.return_value = []
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = []
 
         previous_stmt = MagicMock()
         engine = self._make_engine(vex_statements=[])
@@ -435,7 +438,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
         write_observation_log_no_vex_statement must still be called.
         """
         mock_settings_cls.load.return_value = _make_settings()
-        mock_vex_statement_cls.objects.filter.return_value = []
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = []
 
         engine = self._make_engine(vex_statements=[])
         obs = _make_observation(vex_status="not_affected")
@@ -456,7 +459,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
         write_observation_log_no_vex_statement must NOT be called.
         """
         mock_settings_cls.load.return_value = _make_settings()
-        mock_vex_statement_cls.objects.filter.return_value = []
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = []
 
         engine = self._make_engine(vex_statements=[])
         obs = _make_observation(vex_statement=None, vex_status="")
@@ -472,7 +475,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
     def test_log_not_called_when_match_found(self, mock_settings_cls, mock_vex_statement_cls, mock_apply, mock_log):
         """When a VEX statement is matched, the no-statement log must NOT fire."""
         mock_settings_cls.load.return_value = _make_settings()
-        mock_vex_statement_cls.objects.filter.return_value = []
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = []
         engine = self._make_engine(vex_statements=[MagicMock()])
         obs = _make_observation(vex_statement=MagicMock(), vex_status="not_affected")
 
@@ -496,7 +499,7 @@ class TestApplyVEXStatementsForObservation(TestCase):
         is set to None, and passed correctly to _apply and the log helper.
         """
         mock_settings_cls.load.return_value = _make_settings()
-        mock_vex_statement_cls.objects.filter.return_value = []
+        mock_vex_statement_cls.objects.filter.return_value.order_by.return_value = []
 
         previous_stmt = MagicMock()
         prod_stmt = MagicMock()
@@ -509,6 +512,35 @@ class TestApplyVEXStatementsForObservation(TestCase):
         mock_apply.assert_called_once_with(prod_stmt, obs, previous_stmt, ANY)
         # And so must the log helper
         mock_log.assert_called_once_with(obs, previous_stmt, ANY)
+
+
+class TestMatchPurl(TestCase):
+    def test_long_purl_matches_after_import(self):
+        # The import clips the fields of an observation, which must not cut off a part of the PURL
+        purl = f"pkg:oci/image@1.0?repository_url=registry.example.com/{'x' * 200}&tag=1793610792"
+        self.assertGreater(len(purl), 255)
+        observation = Observation(origin_component_purl=purl)
+
+        clip_fields("core", "Observation", observation)
+
+        self.assertTrue(_match_purl(purl, observation.origin_component_purl))
+
+
+class TestMatchCPE23(TestCase):
+    def test_match(self):
+        rhel_8 = "cpe:2.3:o:redhat:enterprise_linux:8:*:*:*:*:*:*:*"
+        for vex_cpe23, observation_cpe23, expected in [
+            (rhel_8, rhel_8, True),
+            ("cpe:2.3:o:redhat:enterprise_linux:8:*:client:*:*:*:*:*", rhel_8, True),
+            (rhel_8, "cpe:2.3:o:redhat:enterprise_linux:*:*:*:*:*:*:*:*", True),
+            (rhel_8, "cpe:2.3:o:redhat:enterprise_linux:9:*:*:*:*:*:*:*", False),
+            (rhel_8, "cpe:2.3:a:redhat:enterprise_linux:8:*:*:*:*:*:*:*", False),
+            ("cpe:2.3:o:*:*:8:*:*:*:*:*:*:*", rhel_8, False),
+            (r"cpe:2.3:o:a\:b:c:1:*:*:*:*:*:*:*", r"cpe:2.3:o:a\:b:c:2:*:*:*:*:*:*:*", False),
+            (rhel_8, "", False),
+        ]:
+            with self.subTest(vex_cpe23=vex_cpe23, observation_cpe23=observation_cpe23):
+                self.assertEqual(expected, _match_cpe23(vex_cpe23, observation_cpe23))
 
 
 class TestVEXEngineSavesOnlyChangedFields(BaseTestCase):

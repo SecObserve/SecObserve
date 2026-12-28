@@ -127,6 +127,7 @@ class _LicenseEvaluator:
 
         apply_licenselynx(component, self.spdx_cache)
 
+        _move_direct_dependencies_to_front(component)
         clip_fields("licenses", "License_Component", component)
 
         # The license policy is applied here as well, to write the final result with the import.
@@ -137,6 +138,16 @@ class _LicenseEvaluator:
             )
         else:
             component.evaluation_result = License_Policy_Evaluation_Result.RESULT_UNKNOWN
+
+
+def _move_direct_dependencies_to_front(component: License_Component) -> None:
+    # Clipping must not cut off the direct dependencies, the dependency tree is built from them
+    max_length = License_Component._meta.get_field("component_dependencies").max_length
+    if max_length and len(component.component_dependencies) > max_length:
+        direct_dependency = f" --> {component.component_name_version}"
+        component.component_dependencies = "\n".join(
+            sorted(component.component_dependencies.split("\n"), key=lambda line: not line.endswith(direct_dependency))
+        )
 
 
 def process_license_components(  # pylint: disable=too-many-locals

@@ -49,7 +49,7 @@ An incoming webhook has to be set for the channel where the notifications shall 
 
 ### Notifications for a product
 
-When creating or editing a product or a product group, the fields `MS Teams` and/or `Slack` can be set in the *Notifications* section with the copied webhook URL. Notifications for [observations](../usage/notifications.md#notifications-for-observations) and for the [security gate](../usage/notifications.md#notifications-for-security-gates) of the product are sent to these channels.
+When creating or editing a product or a product group, the fields `MS Teams` and/or `Slack` can be set in the *Notifications* section with the copied webhook URL. Notifications for [observations](../usage/notifications.md#notifications-for-observations) and for the [security gate](../usage/notifications.md#notifications-for-security-gates) of the product are sent to these channels. The webhook URLs are only shown to users who can edit the product or the product group.
 
 ![MS Teams notification](../assets/images/screenshot_ms_teams.png)
 

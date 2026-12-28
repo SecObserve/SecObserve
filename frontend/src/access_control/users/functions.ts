@@ -2,12 +2,7 @@ import { useSyncExternalStore } from "react";
 import { ThemeType } from "react-admin";
 
 import { httpClient } from "../../commons/ra-data-django-rest-framework";
-import {
-    METRICS_TIMESPAN_7_DAYS,
-    METRICS_TIMESPAN_30_DAYS,
-    METRICS_TIMESPAN_90_DAYS,
-    METRICS_TIMESPAN_365_DAYS,
-} from "../../commons/types";
+import { METRICS_TIMESPAN_7_DAYS, TIME_RANGES } from "../../commons/types";
 
 export type ThemePreference = "light" | "dark" | "system";
 
@@ -133,18 +128,8 @@ export function getSettingMetricsTimespan(): string {
 }
 
 export function getSettingsMetricsTimespanInDays(): number {
-    switch (getSettingMetricsTimespan()) {
-        case METRICS_TIMESPAN_7_DAYS:
-            return 7;
-        case METRICS_TIMESPAN_30_DAYS:
-            return 30;
-        case METRICS_TIMESPAN_90_DAYS:
-            return 90;
-        case METRICS_TIMESPAN_365_DAYS:
-            return 365;
-        default:
-            return 7; // Default to Week
-    }
+    const setting_metrics_timespan = getSettingMetricsTimespan();
+    return TIME_RANGES.find((range) => range.setting === setting_metrics_timespan)?.days ?? 7;
 }
 
 export async function saveSettingRowsPerPage(setting_rows_per_page: number) {
@@ -171,7 +156,8 @@ export function getSettingRowsPerPage(): number {
 // The names must match ObservationColumn.OPTIONAL_COLUMNS in the backend
 export const OBSERVATION_OPTIONAL_COLUMNS = [
     { name: "scanner_name", label: "Scanner" },
-    { name: "last_observation_log", label: "Age" },
+    { name: "created", label: "Created" },
+    { name: "last_observation_log", label: "Last change" },
     { name: "last_assessment", label: "Assessed" },
     { name: "has_potential_duplicates", label: "Duplicates" },
     { name: "update_impact_score", label: "Update impact score" },

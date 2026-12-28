@@ -20,10 +20,13 @@ from application.core.services.assessment_approver import (
     user_is_allowed_assessment_approver,
 )
 from application.core.services.potential_duplicates import (
-    set_potential_duplicate,
-    set_potential_duplicate_both_ways,
+    get_counterpart_ids,
+    set_potential_duplicate_both_ways_bulk,
 )
-from application.core.services.security_gate import check_security_gate
+from application.core.services.security_gate import (
+    check_security_gate,
+    check_security_gates,
+)
 from application.core.types import Assessment_Status, Status
 from application.rules.services.rule_engine import Rule_Engine
 
@@ -57,7 +60,13 @@ def observations_bulk_assessment(  # pylint: disable=too-many-arguments
             new_risk_acceptance_expiry_date=new_risk_acceptance_expiry_date,
             propagated_from=None,
             rule_engine=rule_engine,
+            defer_security_gate=True,
         )
+
+    check_security_gates(Product.objects.filter(pk__in={observation.product_id for observation in observations}))
+
+    # After the loop, because save_assessment() would overwrite the flags with the values read before it
+    set_potential_duplicate_both_ways_bulk(observation_ids)
 
 
 def observations_bulk_delete(product: Product, observation_ids: list[int]) -> None:
@@ -66,11 +75,15 @@ def observations_bulk_delete(product: Product, observation_ids: list[int]) -> No
     for observation in observations:
         issue_ids.append(observation.issue_tracker_issue_id)
 
+    # The pairs are deleted together with the observations
+    counterpart_ids = get_counterpart_ids(observation_ids)
     observations.delete()
 
     check_security_gate(product)
     product.last_observation_change = timezone.now()
     product.save()
+
+    set_potential_duplicate_both_ways_bulk(counterpart_ids)
 
 
 def observations_bulk_mark_duplicates(
@@ -86,15 +99,19 @@ def observations_bulk_mark_duplicates(
         raise ValidationError("Observation does not exist")  # pylint: disable=raise-missing-from
         # The DoesNotExist exception itself is not relevant and must not be re-raised
 
-    observation_ids = []
-    for potential_duplicate_id in potential_duplicate_ids:
-        potential_duplicate = Potential_Duplicate.objects.get(id=potential_duplicate_id)
-        observation_ids.append(potential_duplicate.potential_duplicate_observation.id)
+    potential_duplicates = Potential_Duplicate.objects.filter(observation=observation, id__in=potential_duplicate_ids)
+    if len(potential_duplicates) != len(potential_duplicate_ids):
+        raise ValidationError("Some potential duplicates do not exist")
+
+    observation_ids = [
+        potential_duplicate.potential_duplicate_observation_id for potential_duplicate in potential_duplicates
+    ]
     duplicates = _check_observations(product, observation_ids)
 
-    if potential_duplicate.type == Potential_Duplicate.POTENTIAL_DUPLICATE_TYPE_COMPONENT:
+    duplicate_type = potential_duplicates[0].type
+    if duplicate_type == Potential_Duplicate.POTENTIAL_DUPLICATE_TYPE_COMPONENT:
         comment = f"Duplicate of {observation.origin_component_name_version}"
-    elif potential_duplicate.type == Potential_Duplicate.POTENTIAL_DUPLICATE_TYPE_SOURCE:
+    elif duplicate_type == Potential_Duplicate.POTENTIAL_DUPLICATE_TYPE_SOURCE:
         comment = f"Duplicate of {observation.title} from scanner {observation.scanner}"
     else:
         raise ValidationError("Invalid potential duplicate type")
@@ -102,7 +119,6 @@ def observations_bulk_mark_duplicates(
     rule_engine = Rule_Engine(product)
 
     for duplicate in duplicates:
-        duplicate.has_potential_duplicates = False
         save_assessment(
             observation=duplicate,
             new_severity=None,
@@ -115,9 +131,13 @@ def observations_bulk_mark_duplicates(
             new_risk_acceptance_expiry_date=None,
             propagated_from=None,
             rule_engine=rule_engine,
+            defer_security_gate=True,
         )
 
-    set_potential_duplicate(observation)
+    check_security_gate(product)
+
+    # After the loop, because save_assessment() would overwrite the flags with the values read before it
+    set_potential_duplicate_both_ways_bulk([observation.pk, *observation_ids])
 
 
 def _check_observations(product: Optional[Product], observation_ids: list[int]) -> QuerySet[Observation]:
@@ -160,8 +180,14 @@ def observation_logs_bulk_approval(  # pylint: disable=too-many-positional-argum
             observation_log_comment,
             observation_log_vex_justification,
             observation_log_vex_remediations,
+            defer_security_gate=True,
         )
-        set_potential_duplicate_both_ways(observation_log.observation)
+
+    check_security_gates(
+        Product.objects.filter(pk__in={observation_log.observation.product_id for observation_log in observation_logs})
+    )
+
+    set_potential_duplicate_both_ways_bulk([observation_log.observation_id for observation_log in observation_logs])
 
 
 def _check_observation_logs(product: Optional[Product], observation_log_ids: list[int]) -> QuerySet[Observation_Log]:

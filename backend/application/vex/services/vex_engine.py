@@ -1,3 +1,4 @@
+import re
 from typing import Any, Optional
 
 from packageurl import PackageURL
@@ -37,14 +38,18 @@ class VEX_Engine:
         self.component_vex_statements: dict[str, list[VEX_Statement]] = {}
 
         product_purl = branch.purl if branch and branch.purl else product.purl
-        if not product_purl:
-            return
+        search_purl = _get_search_purl(product_purl) if product_purl else None
+        if search_purl:
+            self.vex_statements += VEX_Statement.objects.filter(product_purl__startswith=search_purl)
 
-        search_purl = _get_search_purl(product_purl)
-        if not search_purl:
-            return
+        product_cpe23 = branch.cpe23 if branch and branch.cpe23 else product.cpe23
+        if product_cpe23:
+            self.vex_statements += VEX_Statement.objects.filter(
+                product_cpe23__startswith=_get_search_cpe23(product_cpe23)
+            )
 
-        self.vex_statements = list(VEX_Statement.objects.filter(product_purl__startswith=search_purl))
+        # The first match is applied, the newest statement shall win like in apply_vex_statements_after_import
+        self.vex_statements.sort(key=lambda vex_statement: vex_statement.pk, reverse=True)
 
     def apply_vex_statements_for_observation(self, observation: Observation) -> None:
         settings = Settings.load()
@@ -91,14 +96,14 @@ class VEX_Engine:
     def _get_bom_vex_statements(self, cyclonedx_bom_link: str) -> list[VEX_Statement]:
         if cyclonedx_bom_link not in self.bom_vex_statements:
             self.bom_vex_statements[cyclonedx_bom_link] = list(
-                VEX_Statement.objects.filter(component_cyclonedx_bom_link=cyclonedx_bom_link)
+                VEX_Statement.objects.filter(component_cyclonedx_bom_link=cyclonedx_bom_link).order_by("-pk")
             )
         return self.bom_vex_statements[cyclonedx_bom_link]
 
     def _get_component_vex_statements(self, search_purl: str) -> list[VEX_Statement]:
         if search_purl not in self.component_vex_statements:
             self.component_vex_statements[search_purl] = list(
-                VEX_Statement.objects.filter(product_purl__startswith=search_purl, component_purl="")
+                VEX_Statement.objects.filter(product_purl__startswith=search_purl, component_purl="").order_by("-pk")
             )
         return self.component_vex_statements[search_purl]
 
@@ -156,6 +161,9 @@ def _match_purls(vex_statement: VEX_Statement, observation: Observation) -> bool
         observation.branch.purl if observation.branch and observation.branch.purl else observation.product.purl
     )
 
+    if vex_statement.product_cpe23:
+        return _match_product_cpe23(vex_statement, observation)
+
     if not vex_statement.product_purl and not vex_statement.component_purl:
         return False
 
@@ -170,6 +178,23 @@ def _match_purls(vex_statement: VEX_Statement, observation: Observation) -> bool
         return _match_purl(vex_statement.product_purl, observation.origin_component_purl)
 
     return False
+
+
+def _match_product_cpe23(vex_statement: VEX_Statement, observation: Observation) -> bool:
+    product_cpe23 = (
+        observation.branch.cpe23 if observation.branch and observation.branch.cpe23 else observation.product.cpe23
+    )
+    if not _match_cpe23(vex_statement.product_cpe23, product_cpe23):
+        return False
+    if vex_statement.component_purl:
+        return _match_purl(vex_statement.component_purl, observation.origin_component_purl)
+    # Without a component, a statement for a variant (e.g. a cloud image of SUSE) says nothing about the platform
+    return all(
+        vex_attribute in ("*", product_attribute)
+        for vex_attribute, product_attribute in zip(
+            _split_cpe23(vex_statement.product_cpe23), _split_cpe23(product_cpe23)
+        )
+    )
 
 
 def _match_purl(vex_purl_str: Optional[str], observation_purl_str: Optional[str]) -> bool:
@@ -196,6 +221,16 @@ def _match_purl(vex_purl_str: Optional[str], observation_purl_str: Optional[str]
         return False
 
     return True
+
+
+def _match_cpe23(vex_cpe23: str, observation_cpe23: str) -> bool:
+    if not vex_cpe23 or not observation_cpe23:
+        return False
+
+    return _get_search_cpe23(vex_cpe23) == _get_search_cpe23(observation_cpe23) and all(
+        vex_attribute == observation_attribute or "*" in (vex_attribute, observation_attribute)
+        for vex_attribute, observation_attribute in zip(_split_cpe23(vex_cpe23), _split_cpe23(observation_cpe23))
+    )
 
 
 def _match_cyclonedx_bom_links(vex_statement: VEX_Statement, observation: Observation) -> bool:
@@ -342,36 +377,51 @@ def write_observation_log_no_vex_statement(
 
 
 def apply_vex_statements_after_import(product_purls: set[str], vex_statements: set[VEX_Statement]) -> None:
-    # Alternative 1, apply VEX statements with PURLs
+    # A set has no order, but the newest statement shall win if several match an observation
+    sorted_vex_statements = sorted(vex_statements, key=lambda vex_statement: vex_statement.pk)
+
+    # Alternative 1, apply VEX statements with PURLs or CPEs
     # Step 1.1, apply VEX statement to products
-    _apply_vex_to_product(product_purls, vex_statements)
+    _apply_vex_to_product(product_purls, sorted_vex_statements)
 
     # Step 1.2, apply VEX statement without component_purl to components
-    _apply_vex_without_component_purl(vex_statements)
+    _apply_vex_without_component_purl(sorted_vex_statements)
 
     # Alternative 2, apply VEX statements with BOM-Links
-    _apply_vex_with_bom_link(vex_statements)
+    _apply_vex_with_bom_link(sorted_vex_statements)
 
 
-def _apply_vex_to_product(product_purls: set[str], vex_statements: set[VEX_Statement]) -> None:
-    for product_purl in product_purls:
-        search_purl = _get_search_purl(product_purl)
-        if not search_purl:
-            continue
+def _apply_vex_to_product(product_purls: set[str], vex_statements: list[VEX_Statement]) -> None:
+    search_filters = [
+        {"purl__startswith": search_purl}
+        for product_purl in product_purls
+        if (search_purl := _get_search_purl(product_purl))
+    ]
+    search_cpes = {
+        _get_search_cpe23(vex_statement.product_cpe23)
+        for vex_statement in vex_statements
+        if vex_statement.product_cpe23
+    }
+    search_filters += [{"cpe23__startswith": search_cpe} for search_cpe in search_cpes]
 
-        products = set(Product.objects.filter(purl__startswith=search_purl))
-        branches = Branch.objects.filter(purl__startswith=search_purl)
+    products: set[Product] = set()
+    for search_filter in search_filters:
+        products.update(Product.objects.filter(**search_filter))
+        branches = Branch.objects.filter(**search_filter)
         for branch in branches:
             products.add(branch.product)
 
-        for product in products:
-            observations = Observation.objects.filter(product=product)
-            for observation in observations:
-                for vex_statement in vex_statements:
-                    _apply_vex_statement_for_observation(vex_statement, observation, observation.vex_statement)
+    vulnerability_ids = {vex_statement.vulnerability_id for vex_statement in vex_statements}
+    for product in products:
+        observations = Observation.objects.filter(product=product, vulnerability_id__in=vulnerability_ids)
+        for observation in observations:
+            for vex_statement in reversed(vex_statements):
+                # Vendors publish the same statement for several variants of a platform, one of them is enough
+                if _apply_vex_statement_for_observation(vex_statement, observation, observation.vex_statement):
+                    break
 
 
-def _apply_vex_without_component_purl(vex_statements: set[VEX_Statement]) -> None:
+def _apply_vex_without_component_purl(vex_statements: list[VEX_Statement]) -> None:
     for vex_statement in vex_statements:
         if vex_statement.product_purl and not vex_statement.component_purl:
             search_purl = _get_search_purl(vex_statement.product_purl)
@@ -383,7 +433,7 @@ def _apply_vex_without_component_purl(vex_statements: set[VEX_Statement]) -> Non
                 _apply_vex_statement_for_observation(vex_statement, observation, observation.vex_statement)
 
 
-def _apply_vex_with_bom_link(vex_statements: set[VEX_Statement]) -> None:
+def _apply_vex_with_bom_link(vex_statements: list[VEX_Statement]) -> None:
     bom_links: dict[str, list[VEX_Statement]] = {}
     for vex_statement in vex_statements:
         if vex_statement.component_cyclonedx_bom_link:
@@ -406,3 +456,13 @@ def _get_search_purl(purl_string: str) -> Optional[str]:
 
     search_purl = PackageURL(type=purl.type, namespace=purl.namespace, name=purl.name).to_string()
     return search_purl
+
+
+def _get_search_cpe23(cpe23: str) -> str:
+    # cpe:2.3:<part>:<vendor>:<product>:
+    return ":".join(_split_cpe23(cpe23)[:5]) + ":"
+
+
+def _split_cpe23(cpe23: str) -> list[str]:
+    # Colons within an attribute are escaped with a backslash
+    return re.split(r"(?<!\\):", cpe23)

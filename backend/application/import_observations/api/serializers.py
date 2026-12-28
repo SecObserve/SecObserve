@@ -2,8 +2,10 @@ from django.core.validators import MinValueValidator
 from rest_framework.serializers import (
     BooleanField,
     CharField,
+    DictField,
     FileField,
     IntegerField,
+    ListField,
     ModelSerializer,
     Serializer,
     SerializerMethodField,
@@ -15,6 +17,7 @@ from application.core.api.serializers_product import NestedProductSerializer
 from application.import_observations.models import (
     Api_Configuration,
     Parser,
+    Uploaded_File,
     Vulnerability_Check,
 )
 from application.import_observations.services.import_observations import (
@@ -213,6 +216,31 @@ class VulnerabilityCheckSerializer(ModelSerializer):
     class Meta:
         model = Vulnerability_Check
         fields = "__all__"
+
+
+class UploadedFileSerializer(ModelSerializer):
+    class Meta:
+        model = Uploaded_File
+        exclude = ["object_key", "bucket"]
+
+    def to_representation(self, instance: Uploaded_File) -> dict:
+        data = super().to_representation(instance)
+        # The messages of the storage contain its address, the bucket and local paths
+        if not self.context["request"].user.is_superuser:
+            data.pop("storage_error")
+        return data
+
+
+class DependencyTreeComponentSerializer(Serializer):
+    id = IntegerField(allow_null=True)
+    purl_types = ListField(child=CharField())
+    dependencies = ListField(child=CharField())
+
+
+class DependencyTreeSerializer(Serializer):
+    incomplete = BooleanField()
+    roots = ListField(child=CharField())
+    components = DictField(child=DependencyTreeComponentSerializer())
 
 
 class ParserSerializer(ModelSerializer):

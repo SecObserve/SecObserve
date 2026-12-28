@@ -16,5 +16,5 @@ class SecurityHeadersMiddleware:
         response["Cross-Origin-Opener-Policy"] = "same-origin"
         response["Cross-Origin-Resource-Policy"] = "same-site"
         response["Cache-Control"] = "no-cache, no-store, must-revalidate, private"
-        response["Permissions-Policy"] = "geolocation=() camera=(), microphone=()"
+        response["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
         return response

@@ -575,7 +575,7 @@ class ObservationBulkAssessmentSerializer(Serializer):
 
 class ObservationBulkMarkDuplicatesSerializer(Serializer):
     observation_id = IntegerField(min_value=1, required=True)
-    potential_duplicates = ListField(child=IntegerField(min_value=1), min_length=0, max_length=250, required=True)
+    potential_duplicates = ListField(child=IntegerField(min_value=1), min_length=1, max_length=250, required=True)
 
 
 class NestedObservationSerializer(ModelSerializer):

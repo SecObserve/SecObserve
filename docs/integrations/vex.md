@@ -51,9 +51,20 @@ VEX documents can be imported in CSAF, OpenVEX and CycloneDX (integrated and ded
 
 When observations are imported, the VEX statements will be applied to the referenced observations as well.
 
+**How are the product statuses of CSAF documents mapped?**
+
+| CSAF product status                                 | Status of the VEX statement |
+|-----------------------------------------------------|-----------------------------|
+| `known_affected`, `first_affected`, `last_affected` | `affected`                  |
+| `known_not_affected`                                | `not_affected`              |
+| `under_investigation`                               | `under_investigation`       |
+| `fixed`, `first_fixed`, `recommended`               | `fixed`                     |
+
+If a `recommended` product is also listed as affected, not affected or under investigation, that other status is used. Versions listed as `fixed` or `first_fixed` contain a fix but may not be the ones recommended by the vendor, SecObserve does not keep this difference.
+
 **How are the referenced observations determined?**
 
-For **CSAF**, **OpenVEX** and **CycloneDX integrated** VEX documents, the reference is determined by PURLs. 
+For **CSAF**, **OpenVEX** and **CycloneDX integrated** VEX documents, the reference is determined by PURLs. Products in **CSAF** documents that have no PURL are determined by their CPE.
 
 * If the VEX statement contains **both a product PURL and a component PURL**:
     * First, the relevant products are determined by the product PURL. The PURL of the product or the PURL of a branch must match the product PURL in the VEX statements.  
@@ -62,6 +73,11 @@ For **CSAF**, **OpenVEX** and **CycloneDX integrated** VEX documents, the refere
 * If the VEX statement contains **only a product PURL**:
     * All observations with the same Vulnerability ID where the VEX statement's product PURL matches the PURL of the observation's product or the PURL of the observation's branch.
     * All observations with the same Vulnerability ID where the VEX statement's product PURL matches the PURL of the observation's component.
+
+* If the VEX statement contains **a product CPE** (only CSAF, if the product has no PURL):
+    * All observations with the same Vulnerability ID where the VEX statement's product CPE matches the CPE of the observation's branch, or the CPE of the observation's product if the branch has no CPE. If the VEX statement contains a component PURL as well, this must match the PURL of the observation's component.
+
+Products in CSAF documents with neither a PURL nor a CPE, and components without a PURL, are skipped. The number of skipped products is written to the log of the backend. If no product can be identified, the document is rejected.
 
 For **CycloneDX dedicated** VEX documents, the reference is determined by a [BOM-link](https://cyclonedx.org/capabilities/bomlink/). These documents contain only vulnerability and VEX information with references to components in a separate SBOM. Therefore it is a precondition to have imported the corresponding SBOM before. Then the observations are determined by the Vulnerability ID and the BOM-link.
 
@@ -75,3 +91,15 @@ Two PURLs match if:
 * Either both PURLs have the same `version`, there is no `version` in both PURLs or there is a `version` in one PURL but not in the other one.
 * When both PURLs have `qualifiers`, then all key/value pairs that exist in both PURLs must be the same. When both PURLs do not have `qualifiers` or some of the keys in one set of `qualifiers` do not exist in the other PURL, then the PURLs match as well.
 * Either both PURLs have the same `subpath`, there is no `subpath` in both PURLs or there is a `subpath` in one PURL but not in the other one.
+
+**When do CPEs match?**
+
+CPEs in version 2.2, e.g. `cpe:/o:redhat:enterprise_linux:8`, are converted to version 2.3 during the import. Two CPEs match if:
+
+* The `part`, `vendor` and `product` are the same in both CPEs.
+* All other attributes are either the same in both CPEs or have the value `*` in at least one of them. If the VEX statement contains no component PURL, only the CPE of the VEX statement may have the value `*` where the attributes differ. Otherwise a statement for a single cloud image of SUSE would be applied to all packages of the platform.
+
+To get the right VEX statements for a product or branch, its CPE should
+
+* be the one the vendor uses in the VEX documents. SUSE for example lists many fixed packages for the module `cpe:2.3:o:suse:sle-module-basesystem:15:sp7:*:*:*:*:*:*`, not for `sles`. Red Hat uses `cpe:/o:redhat:enterprise_linux:8::baseos` for the BaseOS packages of RHEL 8, but `cpe:/a:redhat:enterprise_linux:8::appstream` for its AppStream packages. Because the `part` is different, a product or branch with the `o` CPE doesn't get the statements for AppStream packages, and vice versa.
+* contain the version. Without a version, the statements for all versions of the platform match, even if they have a different status.

@@ -63,6 +63,9 @@ const VEXStatementEmbeddedList = ({ vex_document }: VEXStatementEmbeddedListProp
                                 {has_attribute("product_purl", data, sort) && (
                                     <TextField source="product_purl" label="Product PURL" />
                                 )}
+                                {has_attribute("product_cpe23", data, sort) && (
+                                    <TextField source="product_cpe23" label="Product CPE 2.3" />
+                                )}
                                 {has_attribute("component_purl", data, sort) && (
                                     <TextField source="component_purl" label="Component PURL" />
                                 )}

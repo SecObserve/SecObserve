@@ -1,0 +1,33 @@
+# Docker Compose override for development of the archive of uploaded files with an S3 server.
+# Usage: docker compose -f docker-compose/docker-compose-dev.yml -f docker-compose/docker-compose-dev-s3.yaml up --build
+# Afterwards activate "Enable archive of uploaded files" in the "Features" section of the settings.
+
+services:
+  s3:
+    image: chrislusf/seaweedfs:4.59
+    command: mini
+    environment:
+      AWS_ACCESS_KEY_ID: secobserve
+      AWS_SECRET_ACCESS_KEY: secobserve
+      S3_BUCKET: secobserve
+    volumes:
+      - dev_s3_data:/data
+    ports:
+      # User interface to browse the files, it has no login
+      - "127.0.0.1:8888:8888"
+
+  backend:
+    environment:
+      S3_BUCKET: secobserve
+      S3_ENDPOINT_URL: http://s3:8333
+      S3_ADDRESSING_STYLE: path
+      AWS_ACCESS_KEY_ID: secobserve
+      AWS_SECRET_ACCESS_KEY: secobserve
+      # Exists in the image and is writable for its user; api and background run in the same container here
+      UPLOADED_FILES_LOCAL_DIR: /tmp
+    depends_on:
+      - postgres
+      - s3
+
+volumes:
+  dev_s3_data:

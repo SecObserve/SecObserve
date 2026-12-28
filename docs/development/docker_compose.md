@@ -26,6 +26,16 @@ Docker Compose is a tool for defining and running multi-container Docker applica
       ```shell
       docker compose -f docker-compose/docker-compose-dev.yml -f docker-compose/docker-compose-dev-arm.yaml up --build
       ```
+* [`docker-compose-dev-s3.yaml`](https://github.com/SecObserve/SecObserve/blob/dev/docker-compose/docker-compose-dev-s3.yaml)
+    - Adds an S3 server (SeaweedFS) to the development stack, to test the archive of [uploaded files](../usage/uploaded_files.md)
+    - Start it together with the standard development file:
+
+      ```shell
+      docker compose -f docker-compose/docker-compose-dev.yml -f docker-compose/docker-compose-dev-s3.yaml up --build
+      ```
+    - Afterwards activate `Enable archive of uploaded files` in the `Features` section of the Settings
+    - The stored files can be browsed at `http://localhost:8888/buckets/secobserve/`
+    - To test an outage of the storage, stop the S3 server with the same command and `stop s3` instead of `up --build`, `start s3` ends the outage
 * [`docker-compose-playwright.yml`](https://github.com/SecObserve/SecObserve/blob/dev/docker-compose/docker-compose-playwright.yml)
     - Starts the end-to-end tests with Playwright
 * [`docker-compose-prod-test.yml`](https://github.com/SecObserve/SecObserve/blob/dev/docker-compose/docker-compose-prod-test.yml)

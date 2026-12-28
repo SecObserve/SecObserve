@@ -48,6 +48,7 @@ import {
     feature_email_invitations,
     feature_license_management,
     feature_scancodeio_integration,
+    feature_uploaded_file_archive,
 } from "../../commons/functions";
 import TabsWithSubMenu from "../../commons/layout/TabsWithSubMenu";
 import { useStyles } from "../../commons/layout/themes";
@@ -57,8 +58,10 @@ import CryptoAssetEmbeddedList from "../../crypto_assets/CryptoAssetEmbeddedList
 import ApiConfigurationCreate from "../../import_observations/api_configurations/ApiConfigurationCreate";
 import ApiConfigurationEmbeddedList from "../../import_observations/api_configurations/ApiConfigurationEmbeddedList";
 import ImportMenu from "../../import_observations/import/ImportMenu";
+import UploadedFileEmbeddedList from "../../import_observations/uploaded_files/UploadedFileEmbeddedList";
 import VulnerabilityCheckEmbeddedList from "../../import_observations/vulnerability_checks/VulnerabilityCheckEmbeddedList";
 import license_components from "../../licenses/license_components";
+import DependencyTreeButton from "../../licenses/license_components/DependencyTreeButton";
 import ProductShowLicenseComponents from "../../licenses/license_components/ProductShowLicenseComponents";
 import MetricsHeader from "../../metrics/MetricsHeader";
 import MetricsSeveritiesCurrent from "../../metrics/MetricsSeveritiesCurrent";
@@ -68,6 +71,7 @@ import notifications from "../../notifications/notifications";
 import ProductNotificationSettings from "../../notifications/product_notifications/ProductNotificationSettings";
 import WebhookCreate from "../../notifications/webhooks/WebhookCreate";
 import WebhookEmbeddedList from "../../notifications/webhooks/WebhookEmbeddedList";
+import { REPORT_ENTITY_LICENSE_COMPONENTS } from "../../reports/functions";
 import general_rules from "../../rules/general_rules";
 import ProductRuleApply from "../../rules/product_rules/ProductRuleApply";
 import ProductRuleCreate from "../../rules/product_rules/ProductRuleCreate";
@@ -90,7 +94,7 @@ import ServiceEmbeddedList from "../services/ServiceEmbeddedList";
 import { Product } from "../types";
 import { BranchFilterProvider } from "./BranchFilterContext";
 import ExportMenu from "./ExportMenu";
-import { FilterValuesProvider } from "./FilterValuesContext";
+import { FilterValuesProvider, useFilterValues } from "./FilterValuesContext";
 import ProductHeader from "./ProductHeader";
 import ProductReviews from "./ProductReviews";
 import ProductShowProduct from "./ProductShowProduct";
@@ -113,6 +117,7 @@ type ShowActionsProps = {
 
 const ShowActions = (props: ShowActionsProps) => {
     const product = useRecordContext<Product>();
+    const { entity } = useFilterValues();
     return (
         <TopToolbar>
             <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center" }}>
@@ -127,6 +132,7 @@ const ShowActions = (props: ShowActionsProps) => {
                     <ImportMenu product={product} />
                 )}
                 <ExportMenu product={product} is_product_group={false} />
+                {entity === REPORT_ENTITY_LICENSE_COMPONENTS && <DependencyTreeButton product={product} />}
                 {product?.permissions?.includes(PERMISSION_PRODUCT_EDIT) && <EditButton />}
             </Stack>
         </TopToolbar>
@@ -201,7 +207,6 @@ const ProductShow = () => {
                                         direction="row"
                                         spacing={2}
                                         sx={{
-                                            alignItems: "center",
                                             marginTop: 1,
                                             marginBottom: 1,
                                         }}
@@ -236,6 +241,14 @@ const ProductShow = () => {
                                 )}
                                 <Tab label="Vulnerability Checks" path="vulnerability_checks" icon={<FactCheckIcon />}>
                                     <VulnerabilityCheckEmbeddedList product={product} long_list={true} />
+                                    {feature_uploaded_file_archive() &&
+                                        product?.permissions?.includes(PERMISSION_PRODUCT_AUDIT_TRAIL_VIEW) && (
+                                            <Fragment>
+                                                <Divider sx={{ marginTop: 2, marginBottom: 2 }} />
+                                                <Typography variant="h6">Uploaded files</Typography>
+                                                <UploadedFileEmbeddedList product={product} />
+                                            </Fragment>
+                                        )}
                                 </Tab>
                                 <Tab
                                     label={
