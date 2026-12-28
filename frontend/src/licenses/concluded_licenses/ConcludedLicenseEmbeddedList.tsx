@@ -1,7 +1,6 @@
 import {
     Datagrid,
     FilterForm,
-    FunctionField,
     ListContextProvider,
     ReferenceInput,
     ResourceContextProvider,
@@ -13,7 +12,8 @@ import {
 import { getSettingListSize, getSettingRowsPerPage } from "../../access_control/users/functions";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import { ProductReferenceInput } from "../../commons/custom_fields/ProductReferenceInput";
-import { getUserOptionText, humanReadableDate } from "../../commons/functions";
+import { TimestampField } from "../../commons/custom_fields/TimestampField";
+import { getUserOptionText } from "../../commons/functions";
 import { AutocompleteInputMedium } from "../../commons/layout/themes";
 import { AGE_CHOICES } from "../../core/types";
 
@@ -78,11 +78,7 @@ const ConcludedLicenseEmbeddedList = () => {
                         <TextField source="manual_concluded_license_expression" label="License expression" />
                         <TextField source="manual_concluded_non_spdx_license" label="Non-SPDX license" />
                         <TextField source="user_data.full_name" label="User" />
-                        <FunctionField<any>
-                            label="Age"
-                            sortBy="last_updated"
-                            render={(record) => (record ? humanReadableDate(record.last_updated) : "")}
-                        />
+                        <TimestampField source="last_updated" label="Last change" />
                     </Datagrid>
                     <CustomPagination />
                 </div>

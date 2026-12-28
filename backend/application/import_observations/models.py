@@ -2,8 +2,11 @@ from dirtyfields import DirtyFieldsMixin
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import (
     CASCADE,
+    DO_NOTHING,
     PROTECT,
     RESTRICT,
+    SET_NULL,
+    BigIntegerField,
     BooleanField,
     CharField,
     DateTimeField,
@@ -14,10 +17,16 @@ from django.db.models import (
     Model,
     TextField,
 )
+from django.utils import timezone
 from encrypted_model_fields.fields import EncryptedCharField
 
+from application.access_control.models import User
 from application.core.models import Branch, Product, Service
-from application.import_observations.types import Parser_Source, Parser_Type
+from application.import_observations.types import (
+    Parser_Source,
+    Parser_Type,
+    Storage_State,
+)
 
 
 class Parser(Model):
@@ -125,3 +134,32 @@ class VulnerableCode_Cache(Model):
 
     def __str__(self) -> str:
         return self.purl
+
+
+class Uploaded_File(Model):
+    created = DateTimeField(default=timezone.now)
+    # The full name is kept for deleted users
+    user = ForeignKey(User, on_delete=SET_NULL, null=True, related_name="+")
+    user_full_name = CharField(max_length=301, blank=True)
+    # No DB constraint and names instead of keys, the records must outlive product, branch and service
+    product = ForeignKey(Product, on_delete=DO_NOTHING, db_constraint=False, db_index=False, related_name="+")
+    product_name = CharField(max_length=255)
+    branch_name = CharField(max_length=255, blank=True)
+    service_name = CharField(max_length=255, blank=True)
+    filename = CharField(max_length=255)
+    scanner = CharField(max_length=255, blank=True)
+    size = BigIntegerField()
+    sha256 = CharField(max_length=64)
+    object_key = CharField(max_length=255)
+    # Of the stored file, another bucket may be configured later
+    bucket = CharField(max_length=255, blank=True)
+    storage_state = CharField(
+        max_length=16, choices=Storage_State.STORAGE_STATE_CHOICES, default=Storage_State.STORAGE_STATE_PENDING
+    )
+    storage_error = CharField(max_length=255, blank=True)
+
+    class Meta:
+        indexes = [
+            Index(fields=["product", "-created"]),
+            Index(fields=["-created"]),
+        ]

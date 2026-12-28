@@ -1,15 +1,14 @@
 from typing import Optional
 
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count
 from django.db.models.query import QuerySet
 
 from application.access_control.services.current_user import get_current_user
 from application.core.models import (
     Branch,
     Product,
-    Product_Authorization_Group_Member,
-    Product_Member,
 )
+from application.core.queries.product import get_product_ids
 from application.licenses.models import License_Component
 
 
@@ -29,30 +28,8 @@ def get_license_components() -> QuerySet[License_Component]:
     components = License_Component.objects.all().order_by("id")
 
     if not user.can_access_all_products:
-        product_members = Product_Member.objects.filter(product=OuterRef("product_id"), user=user)
-        product_group_members = Product_Member.objects.filter(product=OuterRef("product__product_group"), user=user)
-
-        product_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("product_id"), authorization_group__users=user
-        )
-
-        product_group_authorization_group_members = Product_Authorization_Group_Member.objects.filter(
-            product=OuterRef("product__product_group"), authorization_group__users=user
-        )
-
-        components = components.annotate(
-            product__member=Exists(product_members),
-            product__product_group__member=Exists(product_group_members),
-            product__authorization_group_member=Exists(product_authorization_group_members),
-            product__product_group_authorization_group_member=Exists(product_group_authorization_group_members),
-        )
-
-        components = components.filter(
-            Q(product__member=True)
-            | Q(product__product_group__member=True)
-            | Q(product__authorization_group_member=True)
-            | Q(product__product_group_authorization_group_member=True)
-        )
+        product_ids = get_product_ids()
+        components = components.filter(product_id__in=product_ids)
 
     return components
 

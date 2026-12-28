@@ -31,6 +31,8 @@ from application.core.queries.product_member import (
     get_product_members,
 )
 from application.core.queries.service import get_services
+from application.crypto_assets.models import Crypto_Asset
+from application.crypto_assets.queries.crypto_asset import get_crypto_assets
 from application.import_observations.queries.api_configuration import (
     get_api_configurations,
 )
@@ -42,6 +44,7 @@ from application.licenses.queries.license_component import get_license_component
 from application.licenses.queries.license_component_evidence import (
     get_license_component_evidences,
 )
+from application.metrics.models import Product_Metrics
 from application.metrics.queries.product_metrics import get_product_metrics
 from application.notifications.models import Notification
 from application.notifications.queries.notification import get_notifications
@@ -68,6 +71,7 @@ LIST_FUNCTIONS = [
     get_services,
     get_api_configurations,
     get_vulnerability_checks,
+    get_crypto_assets,
     get_concluded_licenses,
     get_license_components,
     get_license_component_evidences,
@@ -75,6 +79,29 @@ LIST_FUNCTIONS = [
     get_product_rules,
     get_scancodeio_projects,
 ]
+
+# Functions with a product filter and the path to the product
+PRODUCT_PATHS = {
+    get_branches: "product",
+    get_observations: "product",
+    get_evidences: "observation__product",
+    get_potential_duplicates: "observation__product",
+    get_observation_logs: "observation__product",
+    get_services: "product",
+    get_api_configurations: "product",
+    get_vulnerability_checks: "product",
+    get_crypto_assets: "product",
+    get_concluded_licenses: "product",
+    get_license_components: "product",
+    get_license_component_evidences: "license_component__product",
+    get_product_metrics: "product",
+    get_product_rules: "product",
+    get_scancodeio_projects: "product",
+    get_notifications: "product",
+    get_csafs: "product",
+    get_cyclonedx_s: "product",
+    get_openvex_s: "product",
+}
 
 
 class TestInstanceRoleQueries(BaseTestCase):
@@ -98,6 +125,7 @@ class TestInstanceRoleQueries(BaseTestCase):
             username="sa_instance_role", is_service_account=True, instance_role=Roles.Reader
         )
         # There are no fixtures for these models
+        Crypto_Asset.objects.create(product_id=1, name="asset", identity_hash="hash")
         Product_Authorization_Group_Member.objects.create(
             product_id=1, authorization_group=Authorization_Group.objects.first(), role=Roles.Reader
         )
@@ -225,3 +253,55 @@ class TestInstanceRoleQueries(BaseTestCase):
                 with self._as(self.service_account):
                     visible = list(query().filter(id__in=[d.id for d in documents]))
                 self.assertEqual([documents[0], documents[2]], visible)
+
+    def test_members_see_only_their_products(self):
+        # Product 1 belongs to product group 3, product 2 has no product group
+        Crypto_Asset.objects.create(product_id=2, name="asset", identity_hash="hash_2")
+        ScanCodeIO_Project.objects.create(
+            product_id=2,
+            project_uuid="b7a3c1de-0000-4000-8000-000000000002",
+            project_name="project",
+            webhook_token_hash="hash_2",
+        )
+        # Metrics of product groups are never shown to members
+        group_metrics = Product_Metrics.objects.create(product_id=3, date=timezone.localdate())
+
+        user = User.objects.create(username="only_member")
+        authorization_group = Authorization_Group.objects.create(name="only_member_group")
+        authorization_group.users.add(user)
+
+        own_documents = {}
+        for model, function in ((CSAF, get_csafs), (CycloneDX, get_cyclonedx_s), (OpenVEX, get_openvex_s)):
+            # The fixtures have a document for product 1 and one of another user without a product
+            for base_id, fields in (("own", {"user": user}), ("product_2", {"product_id": 2})):
+                document = model.objects.get(product__isnull=True, user_id=4)
+                document.pk = None
+                document.document_base_id = base_id
+                for name, value in fields.items():
+                    setattr(document, name, value)
+                document.save()
+                if base_id == "own":
+                    own_documents[function] = document.pk
+
+        for product_id, permitted_products in ((1, [1]), (3, [1, 3])):
+            for model, member in (
+                (Product_Member, {"user": user}),
+                (Product_Authorization_Group_Member, {"authorization_group": authorization_group}),
+            ):
+                membership = model.objects.create(product_id=product_id, role=Roles.Reader, **member)
+                for function, path in PRODUCT_PATHS.items():
+                    with self.subTest(function=function.__name__, membership=model.__name__, product=product_id):
+                        with self._as(self.admin):
+                            permitted = function().filter(**{f"{path}__in": permitted_products})
+                            if function == get_notifications:
+                                permitted = permitted.exclude(type=Notification.TYPE_EXCEPTION)
+                            if function == get_product_metrics:
+                                permitted = permitted.exclude(pk=group_metrics.pk)
+                            expected = set(permitted.values_list("pk", flat=True))
+                            self.assertTrue(expected, "There must be data to see")
+                            self.assertLess(expected, set(self._pks(function)), "There must be data to hide")
+                        if function in own_documents:
+                            expected.add(own_documents[function])
+                        with self._as(user):
+                            self.assertEqual(sorted(expected), self._pks(function))
+                membership.delete()

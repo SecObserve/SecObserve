@@ -51,6 +51,17 @@ VEX documents can be imported in CSAF, OpenVEX and CycloneDX (integrated and ded
 
 When observations are imported, the VEX statements will be applied to the referenced observations as well.
 
+**How are the product statuses of CSAF documents mapped?**
+
+| CSAF product status                                 | Status of the VEX statement |
+|-----------------------------------------------------|-----------------------------|
+| `known_affected`, `first_affected`, `last_affected` | `affected`                  |
+| `known_not_affected`                                | `not_affected`              |
+| `under_investigation`                               | `under_investigation`       |
+| `fixed`, `first_fixed`, `recommended`               | `fixed`                     |
+
+If a `recommended` product is also listed as affected, not affected or under investigation, that other status is used. Versions listed as `fixed` or `first_fixed` contain a fix but may not be the ones recommended by the vendor, SecObserve does not keep this difference.
+
 **How are the referenced observations determined?**
 
 For **CSAF**, **OpenVEX** and **CycloneDX integrated** VEX documents, the reference is determined by PURLs. 

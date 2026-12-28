@@ -1,7 +1,7 @@
 from django.db.models.query import QuerySet
 
 from application.access_control.services.current_user import get_current_user
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 from application.notifications.models import Webhook, Webhook_Delivery
 
 
@@ -17,7 +17,7 @@ def get_webhooks() -> QuerySet[Webhook]:
         return webhooks
 
     # Products and product groups the user is a member of, global webhooks have no product
-    return webhooks.filter(product__in=get_products())
+    return webhooks.filter(product_id__in=get_product_ids())
 
 
 def get_webhook_deliveries() -> QuerySet[Webhook_Delivery]:

@@ -407,11 +407,13 @@ class TestGetProductMetricsTimeline(BaseTestCase):
         self.assertEqual(4, result[self.today]["open"])
         self.assertEqual(0, result[self.today]["risk_accepted"])
 
+    @patch("application.core.queries.product.get_current_user")
     @patch("application.metrics.queries.product_metrics.get_current_user")
-    def test_only_permitted_products_are_summed(self, mock_user):
+    def test_only_permitted_products_are_summed(self, mock_user, mock_product_user):
         user = User.objects.create(username="member")
         Product_Member.objects.create(product=self.product_other, user=user, role=Roles.Reader)
         mock_user.return_value = user
+        mock_product_user.return_value = user
 
         result = get_product_metrics_timeline(None, "all")
 
@@ -551,10 +553,12 @@ class TestGetProductMetricsCurrent(BaseTestCase):
 
         self.assertEqual(11, result["active_high"])
 
+    @patch("application.core.queries.product.get_current_user")
     @patch("application.metrics.queries.product_metrics.get_current_user")
-    def test_latest_metrics_only_for_authorized_products(self, mock_user):
+    def test_latest_metrics_only_for_authorized_products(self, mock_user, mock_product_user):
         user = User.objects.create(username="user_metrics@example.com")
         mock_user.return_value = user
+        mock_product_user.return_value = user
         today = timezone.localdate()
         product_member = Product.objects.create(name="product_member")
         Product_Member.objects.create(product=product_member, user=user, role=Roles.Reader)

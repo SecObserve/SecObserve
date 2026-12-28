@@ -70,18 +70,15 @@ class TestGetObservations(unittest.TestCase):
         self.assertEqual(observations, queryset)
         mock_objects.filter.assert_called_once_with(product__in=product_group.products.all())
 
-    @patch("application.rules.services.simulator.get_products")
-    @patch("application.rules.services.simulator.Observation.objects")
-    def test_general_rule(self, mock_objects, mock_get_products):
+    @patch("application.rules.services.simulator.get_observations")
+    def test_general_rule(self, mock_get_observations):
         queryset = self._mock_queryset()
-        mock_objects.filter.return_value = queryset
-        mock_get_products.return_value = [self.product]
+        mock_get_observations.return_value.filter.return_value = queryset
 
         observations = _get_observations(self.rule)
 
         self.assertEqual(observations, queryset)
-        mock_get_products.assert_called_once_with()
-        mock_objects.filter.assert_called_once_with(product__in=[self.product], product__apply_general_rules=True)
+        mock_get_observations.return_value.filter.assert_called_once_with(product__apply_general_rules=True)
 
     # --- parser and scanner prefix ---
 

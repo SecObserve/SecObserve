@@ -2,9 +2,11 @@ from typing import Any, Optional
 from unittest.mock import call, patch
 
 from django.core.management import call_command
+from django.utils import timezone
 
 from application.commons.models import Settings
 from application.core.models import Branch, Observation, Product, Service
+from application.core.types import Status
 from application.import_observations.models import Parser, Vulnerability_Check
 from application.import_observations.parsers.base_parser import BaseParser
 from application.import_observations.scanners.base_scanner import (
@@ -330,6 +332,63 @@ class TestBaseScanner(BaseTestCase):
         self.assertEqual(2, vulnerability_check.last_import_observations_updated)
         self.assertEqual(3, vulnerability_check.last_import_observations_resolved)
         self.assertEqual(PARSER_NAME, vulnerability_check.scanner)
+
+    def test_scan_license_components_only_resolves_own_observations(self):
+        parsers = [
+            Parser.objects.get(name=PARSER_NAME),
+            Parser.objects.create(name="Other Scanner Stub", type="SCA", source="Other"),
+            Parser.objects.create(name="Manual Stub", type="Manual", source="Manual"),
+        ]
+        for service in (self.service_frontend, None):
+            with self.subTest(service=service):
+                observations = [
+                    Observation.objects.create(
+                        product=self.product,
+                        branch=self.branch_main,
+                        origin_service=service,
+                        parser=parser,
+                        title="CVE-2026-1",
+                        parser_status=Status.STATUS_OPEN,
+                        import_last_seen=timezone.now(),
+                    )
+                    for parser in parsers
+                ]
+
+                numbers = ScannerStub()._scan_license_components(
+                    [self.license_component], self.product, self.branch_main, service
+                )
+
+                self.assertEqual((0, 0, 1), numbers)
+                for observation in observations:
+                    observation.refresh_from_db()
+                self.assertEqual(
+                    [Status.STATUS_RESOLVED, Status.STATUS_OPEN, Status.STATUS_OPEN],
+                    [observation.current_status for observation in observations],
+                )
+
+    def test_scan_license_components_finding_like_manual_observation(self):
+        manual_observation = Observation.objects.create(
+            product=self.product,
+            branch=self.branch_main,
+            parser=Parser.objects.create(name="Manual Stub", type="Manual", source="Manual"),
+            title="CVE-2026-1",
+            description="manual",
+            parser_status=Status.STATUS_OPEN,
+            import_last_seen=timezone.now(),
+        )
+
+        for expected_numbers in ((1, 0, 0), (0, 1, 0)):
+            with patch.object(
+                ParserStub, "get_observations", return_value=([Observation(title="CVE-2026-1")], PARSER_NAME)
+            ):
+                numbers = ScannerStub()._scan_license_components(
+                    [self.license_component], self.product, self.branch_main, None
+                )
+            self.assertEqual(expected_numbers, numbers)
+
+        manual_observation.refresh_from_db()
+        self.assertEqual(Status.STATUS_OPEN, manual_observation.current_status)
+        self.assertEqual("manual", manual_observation.description)
 
     @patch("application.import_observations.scanners.base_scanner._process_data")
     @patch.object(ScannerStub, "_do_scan", return_value="scan_result")

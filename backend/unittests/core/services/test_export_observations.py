@@ -170,7 +170,10 @@ class TestExportObservations(BaseTestCase):
         user = User.objects.create(username="user_export@example.com")
         Product_Member.objects.create(product=self.product_group, user=user, role=1)
 
-        with patch("application.core.queries.observation.get_current_user", return_value=user):
+        with (
+            patch("application.core.queries.observation.get_current_user", return_value=user),
+            patch("application.core.queries.product.get_current_user", return_value=user),
+        ):
             response = export_observations_csv(get_observations())
         rows = self._csv_rows(response)
 

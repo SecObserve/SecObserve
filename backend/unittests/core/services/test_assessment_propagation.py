@@ -12,6 +12,7 @@ from application.core.services.assessment import (
     _get_compiled_branches,
     _get_product_group_propagate_branches,
     _get_product_propagate_branches,
+    assessment_approval,
     propagate_assessment,
     propagate_assessment_removal,
     remove_assessment,
@@ -872,6 +873,15 @@ class TestSetPropagatedAssessmentForNewObservation(BasePropagationTestCase):
 
 
 class TestPropagationEndToEnd(BasePropagationTestCase):
+    @staticmethod
+    def _record_target_status(check_security_gate_mock, target_observation: Observation) -> list[str]:
+        # one entry per check of the security gate, with the status the propagation target has at that time
+        statuses: list[str] = []
+        check_security_gate_mock.side_effect = lambda _: statuses.append(
+            Observation.objects.get(pk=target_observation.pk).current_status
+        )
+        return statuses
+
     @patch("application.core.services.observation_log.send_observation_title_notification")
     @patch("application.core.services.observation_log.send_observation_notification")
     @patch("application.core.services.observation_log.get_current_user")
@@ -950,6 +960,9 @@ class TestPropagationEndToEnd(BasePropagationTestCase):
         self.assertEqual(candidate_log, new_log.propagated_from)
         self.assertEqual(Assessment_Status.ASSESSMENT_STATUS_AUTO_APPROVED, new_log.assessment_status)
 
+        # the import checks the security gate at the end
+        check_security_gate_mock.assert_not_called()
+
     @patch("application.core.services.observation_log.send_observation_title_notification")
     @patch("application.core.services.observation_log.send_observation_notification")
     @patch("application.core.services.observation_log.get_current_user")
@@ -970,6 +983,7 @@ class TestPropagationEndToEnd(BasePropagationTestCase):
 
         target_observation = self._clone_observation(self.branch_main)
         status_before_assessment = target_observation.current_status
+        statuses_at_check = self._record_target_status(check_security_gate_mock, target_observation)
         save_assessment(
             observation=self.observation_dev,
             new_severity="",
@@ -1000,6 +1014,25 @@ class TestPropagationEndToEnd(BasePropagationTestCase):
 
         # assessment and removal on both branches, no re-propagation has happened
         self.assertEqual(4, Observation_Log.objects.count())
+
+        self.assertEqual([Status.STATUS_NOT_AFFECTED, status_before_assessment], statuses_at_check)
+
+    @patch("application.core.services.assessment.get_current_user")
+    @patch("application.core.services.assessment.push_observation_to_issue_tracker")
+    @patch("application.core.services.assessment.check_security_gate")
+    def test_approval_checks_security_gate_once_after_propagation(
+        self, check_security_gate_mock, _push_mock, get_current_user_mock
+    ) -> None:
+        get_current_user_mock.return_value = User.objects.create(username="approver@example.com", is_superuser=True)
+        target_observation = self._clone_observation(self.branch_main)
+        statuses_at_check = self._record_target_status(check_security_gate_mock, target_observation)
+        observation_log = self._create_log(
+            self.observation_dev, assessment_status=Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL
+        )
+
+        assessment_approval(observation_log, Assessment_Status.ASSESSMENT_STATUS_APPROVED, "", None, None, None)
+
+        self.assertEqual([Status.STATUS_FALSE_POSITIVE], statuses_at_check)
 
     @patch("application.core.services.observation_log.send_observation_title_notification")
     @patch("application.core.services.observation_log.send_observation_notification")

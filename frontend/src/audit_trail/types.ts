@@ -27,6 +27,7 @@ export const OBJECT_TYPE_CHOICES = [
     "ScanCode.io project",
     "Webhook",
     "Assessment",
+    "Uploaded file",
     "API token",
 ].map((object_type) => ({ id: object_type, name: object_type }));
 

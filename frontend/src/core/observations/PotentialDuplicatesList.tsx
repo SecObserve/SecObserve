@@ -2,7 +2,6 @@ import { Fragment } from "react";
 import {
     ChipField,
     Datagrid,
-    FunctionField,
     ListContextProvider,
     ResourceContextProvider,
     TextField,
@@ -14,8 +13,9 @@ import { PERMISSION_OBSERVATION_ASSESSMENT } from "../../access_control/types";
 import { getSettingListSize, getSettingRowsPerPage } from "../../access_control/users/functions";
 import { CustomPagination } from "../../commons/custom_fields/CustomPagination";
 import { SeverityField } from "../../commons/custom_fields/SeverityField";
-import { has_attribute, humanReadableDate } from "../../commons/functions";
-import { OBSERVATION_STATUS_ACTIVE, Observation } from "../types";
+import { TimestampField } from "../../commons/custom_fields/TimestampField";
+import { has_attribute } from "../../commons/functions";
+import { OBSERVATION_STATUS_ACTIVE } from "../types";
 import ObservationBulkDuplicatesButton from "./ObservationBulkDuplicatesButton";
 
 const ShowObservations = (id: any, resource: any, record: any) => {
@@ -41,16 +41,22 @@ const PotentialDuplicatesList = ({ observation }: PotentialDuplicatesListProps) 
         resource: "potential_duplicates",
         sort: { field: "potential_duplicate_observation.current_severity", order: "ASC" },
         disableSyncWithLocation: false,
-        storeKey: "potential_duplicates",
+        storeKey: false,
     });
 
     if (listContext.isLoading) {
         return <div>Loading...</div>;
     }
 
+    // With storeKey: false, the onSelectAll of react-admin writes to a separate state and doesn't change the selection
+    const onSelectAll = async () => {
+        const potentialDuplicates = (await listContext.getData?.({ maxResults: 250 })) ?? [];
+        listContext.onSelect(potentialDuplicates.map(({ id }) => id));
+    };
+
     return (
         <ResourceContextProvider value="potential_duplicates">
-            <ListContextProvider value={listContext}>
+            <ListContextProvider value={{ ...listContext, onSelectAll }}>
                 <WithListContext
                     render={({ data, sort }) => (
                         <Datagrid
@@ -127,14 +133,9 @@ const PotentialDuplicatesList = ({ observation }: PotentialDuplicatesListProps) 
                                 />
                             )}
                             <TextField source="potential_duplicate_observation.scanner_name" label="Scanner" />
-                            <FunctionField<Observation>
-                                label="Age"
-                                sortBy="potential_duplicate_observation.last_observation_log"
-                                render={(record) =>
-                                    record
-                                        ? humanReadableDate(record.potential_duplicate_observation.last_observation_log)
-                                        : ""
-                                }
+                            <TimestampField
+                                source="potential_duplicate_observation.last_observation_log"
+                                label="Last change"
                             />
                         </Datagrid>
                     )}

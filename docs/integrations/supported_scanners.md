@@ -47,16 +47,16 @@ These scanners have been tested with SecObserve:
 | [tfsec](https://aquasecurity.github.io/tfsec) | SARIF | File |
 | [Trivy](https://aquasecurity.github.io/trivy) | SARIF | File |
 | **Secrets** |
-| [Betterleaks](https://betterleaks.com) | Betterleaks | File |
+| [Betterleaks](https://betterleaks.com) ^3)^ | Betterleaks | File |
 | [Gitleaks](https://gitleaks.io) | Gitleaks | File |
 | [Trivy](https://aquasecurity.github.io/trivy) | SARIF | File |
 | **DAST** |
-| [CryptoLyzer](https://gitlab.com/coroner/cryptolyzer) ^3)^ | CryptoLyzer | File |
+| [CryptoLyzer](https://gitlab.com/coroner/cryptolyzer) ^4)^ | CryptoLyzer | File |
 | [DrHeader](https://github.com/Santandersecurityresearch/DrHeader) | DrHeader | File |
-| [Nuclei](https://github.com/projectdiscovery/nuclei) ^4)^ | Nuclei | File |
+| [Nuclei](https://github.com/projectdiscovery/nuclei) ^5)^ | Nuclei | File |
 | [ZAP](https://www.zaproxy.org) | ZAP | File |
 | **Cloud infrastructure** |
-| [Azure Defender for Cloud](https://learn.microsoft.com/en-us/azure/defender-for-cloud/) ^5)^ | Azure Defender | File |
+| [Azure Defender for Cloud](https://learn.microsoft.com/en-us/azure/defender-for-cloud/) ^6)^ | Azure Defender | File |
 | [Prowler 3](https://github.com/prowler-cloud/prowler)| Prowler 3 | File |
 | [Prowler 4](https://github.com/prowler-cloud/prowler)| OCSF (Open Cybersecurity Schema Framework) | File |
 | [Trivy Operator Prometheus](https://github.com/aquasecurity/trivy-operator) | JSON | [API](../integrations/api_import.md#trivy-operator-prometheus) |
@@ -65,10 +65,12 @@ These scanners have been tested with SecObserve:
 
 ^2)^ Export the results of `snyk test` or `snyk container test` with `--json-file-output=<file>.json`; `--group-issues` is not supported. All dependency paths of a vulnerability in a package are merged into one observation. The severity is taken from Snyk and not calculated from CVSS, because it considers the rating of the Linux distribution and the policies of the organization. License issues are not imported, because SecObserve has its own [license management](../usage/license_management.md). Vulnerabilities ignored in Snyk are only imported if Snyk has been run with `--ignore-policy`. A file with an error for one of its projects is rejected, otherwise the observations of this project would be set to `Resolved`. Use `--fail-fast` together with `--all-projects`, otherwise Snyk leaves out projects it could not test and their observations are set to `Resolved`. For `snyk code test` and `snyk iac test` export the results with `--sarif-file-output=<file>.sarif`, they are imported by the SARIF parser.
 
-^3)^ The CryptoLyzer parser checks the results (TLS versions, cipher suites, elliptic curves and signature algorithms) against BSI (Bundesamt für Sicherheit in der Informationssicherheit) and [TLSRef](https://tlsref.org/) recommendations.
+^3)^ Export the results as JSON; JSON Lines (`.jsonl`) is not supported. Since v2.0 this is done with `--output <file>.json` (`-o`), e.g. `betterleaks git . --redact -o betterleaks.json`, before v2.0 with `--report-format json --report-path <file>.json`. Reports of incomplete scans (`"state": "incomplete"`, since v2.0) are rejected, because observations missing in the report would be set to `Resolved`.
 
-^4)^ Export the results with `-json-export` (`-je`), which writes a JSON array; JSON Lines (`-jsonl`) is not supported. Nuclei's SARIF marks every result as `kind: open`, and the SARIF parser skips such results. Up to 10 results per observation are stored as evidence; `-omit-raw` (`-or`) removes the raw request and response, but `curl-command` still holds the request headers and body. Since v3.11.0 Nuclei masks the `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and `X-Api-Key` headers; other secret headers or parameters need `-redact <name>`, which reaches the JSON export only since v3.8.0. Credentials in the target URL (`https://user:password@...`) are also stored in the evidence. Templates that put random values into the URL path create a new observation on every scan.
+^4)^ The CryptoLyzer parser checks the results (TLS versions, cipher suites, elliptic curves and signature algorithms) against BSI (Bundesamt für Sicherheit in der Informationssicherheit) and [TLSRef](https://tlsref.org/) recommendations.
 
-^5)^ The results of Azure Defender for Cloud have to be exported manually in CSV format from the Azure Portal.
+^5)^ Export the results with `-json-export` (`-je`), which writes a JSON array; JSON Lines (`-jsonl`) is not supported. Nuclei's SARIF marks every result as `kind: open`, and the SARIF parser skips such results. Up to 10 results per observation are stored as evidence; `-omit-raw` (`-or`) removes the raw request and response, but `curl-command` still holds the request headers and body. Since v3.11.0 Nuclei masks the `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and `X-Api-Key` headers; other secret headers or parameters need `-redact <name>`, which reaches the JSON export only since v3.8.0. Credentials in the target URL (`https://user:password@...`) are also stored in the evidence. Templates that put random values into the URL path create a new observation on every scan.
+
+^6)^ The results of Azure Defender for Cloud have to be exported manually in CSV format from the Azure Portal.
 
 [GitHub actions and GitLab CI templates](../integrations/github_actions_and_templates.md) support running vulnerability checks and importing the results into SecObserve via GitHub workflows or GitLab CI pipelines in an efficient way.

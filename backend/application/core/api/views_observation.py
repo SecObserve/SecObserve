@@ -72,7 +72,9 @@ from application.core.services.observations_bulk_actions import (
     observations_bulk_assessment,
 )
 from application.core.services.potential_duplicates import (
+    get_counterpart_ids,
     set_potential_duplicate_both_ways,
+    set_potential_duplicate_both_ways_bulk,
 )
 from application.core.services.security_gate import check_security_gate
 from application.core.types import Assessment_Status, Status
@@ -110,6 +112,8 @@ class ObservationViewSet(ModelViewSet):
 
     def perform_destroy(self, instance: Observation) -> None:
         product = instance.product
+        # The pairs are deleted together with the observation
+        counterpart_ids = get_counterpart_ids([instance.pk])
 
         super().perform_destroy(instance)
         if (instance.branch and instance.branch.is_default_branch) or (
@@ -119,6 +123,8 @@ class ObservationViewSet(ModelViewSet):
 
         product.last_observation_change = timezone.now()
         product.save()
+
+        set_potential_duplicate_both_ways_bulk(counterpart_ids)
 
     @extend_schema(
         methods=["PATCH"],
@@ -357,8 +363,8 @@ class ObservationLogViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
 
     @extend_schema(
         methods=["DELETE"],
-        request=ObservationLogBulkApprovalSerializer,
-        responses={HTTP_204_NO_CONTENT: None},
+        request=ObservationLogBulkDeleteSerializer,
+        responses={HTTP_200_OK: CountSerializer},
     )
     @action(detail=False, methods=["delete"])
     def bulk_delete(self, request: Request) -> Response:
@@ -366,12 +372,21 @@ class ObservationLogViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
         if not request_serializer.is_valid():
             raise ValidationError(request_serializer.errors)
 
-        result = Observation_Log.objects.filter(
-            id__in=request_serializer.validated_data.get("observation_logs"),
-            user=get_current_user(),
-        ).delete()
+        # delete() doesn't check the status again, without the lock it could delete a log that is just being approved
+        observation_log_ids = list(
+            Observation_Log.objects.select_for_update()
+            .filter(
+                id__in=request_serializer.validated_data.get("observation_logs"),
+                user=get_current_user(),
+                assessment_status=Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL,
+            )
+            .values_list("pk", flat=True)
+        )
+        result = Observation_Log.objects.filter(pk__in=observation_log_ids).delete()
         if result[0] == 0:
-            raise ValidationError("No assessments were deleted. You can only delete your own assessments.")
+            raise ValidationError(
+                "No assessments were deleted. You can only delete your own assessments that still need approval."
+            )
 
         return Response({"count": result[0]}, status=HTTP_200_OK)
 

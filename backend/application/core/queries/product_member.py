@@ -10,7 +10,7 @@ from application.core.models import (
     Product_Authorization_Group_Member,
     Product_Member,
 )
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 
 
 def get_product_member(product: Product, user: User = None) -> Optional[Product_Member]:
@@ -34,8 +34,7 @@ def get_product_members() -> QuerySet[Product_Member]:
     if user.can_access_all_products:
         return product_members
 
-    products = get_products()
-    return product_members.filter(product__in=products)
+    return product_members.filter(product_id__in=get_product_ids())
 
 
 def get_product_authorization_group_member(
@@ -58,8 +57,7 @@ def get_product_authorization_group_members() -> QuerySet[Product_Authorization_
     if user.can_access_all_products:
         return product_authorization_group_members
 
-    products = get_products()
-    return product_authorization_group_members.filter(product__in=products)
+    return product_authorization_group_members.filter(product_id__in=get_product_ids())
 
 
 def get_highest_role_of_product_authorization_group_members_for_user(product: Product, user: User = None) -> int:

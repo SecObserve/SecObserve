@@ -2,6 +2,7 @@ class Audit_Action:
     CREATED = "Created"
     CHANGED = "Changed"
     DELETED = "Deleted"
+    DOWNLOADED = "Downloaded"
     # Approvals use the approval status as action, e.g. "Approved", "Approved with edits" or "Rejected"
 
 
@@ -16,6 +17,7 @@ class Audit_Object_Type:
     SCANCODEIO_PROJECT = "ScanCode.io project"
     WEBHOOK = "Webhook"
     ASSESSMENT = "Assessment"
+    UPLOADED_FILE = "Uploaded file"
     API_TOKEN = "API token"
 
     # Instance level
@@ -48,6 +50,7 @@ class Audit_Object_Type:
         (SCANCODEIO_PROJECT, SCANCODEIO_PROJECT),
         (WEBHOOK, WEBHOOK),
         (ASSESSMENT, ASSESSMENT),
+        (UPLOADED_FILE, UPLOADED_FILE),
         (API_TOKEN, API_TOKEN),
         (USER, USER),
         (AUTHORIZATION_GROUP, AUTHORIZATION_GROUP),

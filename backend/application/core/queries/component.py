@@ -6,7 +6,7 @@ from application.core.models import (
     Component,
     Observation,
 )
-from application.core.queries.product import get_products
+from application.core.queries.product import get_product_ids
 from application.core.types import Status
 from application.licenses.models import License_Component
 
@@ -35,7 +35,7 @@ def get_components() -> QuerySet[Component]:
     # would be repeated in each of the subqueries below and would keep the database from using
     # the indexes of the product columns.
     if not user.can_access_all_products:
-        product_ids = list(get_products(is_product_group=False).values_list("pk", flat=True))
+        product_ids = get_product_ids(is_product_group=False)
         active_observations = active_observations.filter(product_id__in=product_ids)
         inactive_observations = inactive_observations.filter(product_id__in=product_ids)
         license_components = license_components.filter(product_id__in=product_ids)

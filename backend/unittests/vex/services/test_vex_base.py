@@ -115,9 +115,12 @@ class TestVexObservationPrefetch(TestCase):
             lambda: get_observations_for_vulnerability("CVE-2026-1234"),
             lambda: get_observations_for_vulnerabilities(["CVE-2026-1234"]),
         )
-        with patch("application.core.queries.observation.get_current_user", return_value=user):
+        with (
+            patch("application.core.queries.observation.get_current_user", return_value=user),
+            patch("application.core.queries.product.get_current_user", return_value=user),
+        ):
             for index, getter in enumerate(getters):
-                with self.subTest(export_query=index), self.assertNumQueries(4):
+                with self.subTest(export_query=index), self.assertNumQueries(5):
                     loaded = getter()
                     self.assertEqual([item.pk for item in loaded], [item.pk for item in observations])
                     for observation in loaded:

@@ -16,7 +16,7 @@ import {
     OBSERVATION_STATUS_RESOLVED,
     OBSERVATION_STATUS_RISK_ACCEPTED,
 } from "../core/types";
-import { getBackgroundColor, getElevation, getFontColor, getGridColor } from "./functions";
+import { generatePolarLegendLabels, getBackgroundColor, getElevation, getFontColor, getGridColor } from "./functions";
 
 interface MetricsStatusCurrentProps {
     product_id: Identifier | undefined;
@@ -111,6 +111,8 @@ const MetricsStatusCurrent = (props: MetricsStatusCurrentProps) => {
                 alignItems: "center",
                 display: "flex",
                 justifyContent: "flex-center",
+                // The canvas has a fixed width, without this the card would not shrink with the window
+                contain: "inline-size",
                 width: "33%",
             }}
         >
@@ -138,6 +140,7 @@ const MetricsStatusCurrent = (props: MetricsStatusCurrentProps) => {
                                 display: false,
                             },
                         },
+                        aspectRatio: 0.9,
                         responsive: true,
                         plugins: {
                             title: {
@@ -150,6 +153,7 @@ const MetricsStatusCurrent = (props: MetricsStatusCurrentProps) => {
                                 position: "bottom",
                                 labels: {
                                     color: getFontColor(),
+                                    generateLabels: generatePolarLegendLabels,
                                 },
                             },
                         },

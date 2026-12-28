@@ -225,7 +225,7 @@ STATICFILES_FINDERS = [
 
 
 def whitenoise_security_headers(headers: dict, path: str, url: str) -> None:
-    headers["Permissions-Policy"] = "geolocation=() camera=(), microphone=()"
+    headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
 
 
 # https://whitenoise.evans.io/en/stable/django.html#WHITENOISE_ADD_HEADERS_FUNCTION
@@ -535,6 +535,16 @@ WEBHOOK_ALLOWED_NETWORKS = [
     for network in env.list("WEBHOOK_ALLOWED_NETWORKS", default=[])
     if network.strip()
 ]
+
+# S3-compatible object storage, used by the archive of uploaded files
+S3_BUCKET = env.str("S3_BUCKET", "")
+S3_ENDPOINT_URL = env.str("S3_ENDPOINT_URL", "")
+S3_REGION = env.str("S3_REGION", "us-east-1")
+S3_ADDRESSING_STYLE = env.str("S3_ADDRESSING_STYLE", "auto")
+if S3_ADDRESSING_STYLE not in ["auto", "path", "virtual"]:
+    raise ValueError("S3_ADDRESSING_STYLE must be auto, path or virtual")
+# Directory for files that could not be stored, shared by api and background; empty keeps no local copy
+UPLOADED_FILES_LOCAL_DIR = env.str("UPLOADED_FILES_LOCAL_DIR", "")
 
 HUEY_STATS = {
     "database": huey_stats_database,
