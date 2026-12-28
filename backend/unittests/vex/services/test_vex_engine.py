@@ -8,7 +8,7 @@ from application.commons.services.functions import clip_fields
 from application.core.models import Observation
 from application.core.types import Status
 from application.vex.models import VEX_Document, VEX_Statement
-from application.vex.services.vex_engine import VEX_Engine, _match_purl
+from application.vex.services.vex_engine import VEX_Engine, _match_cpe23, _match_purl
 from application.vex.types import VEX_Document_Type, VEX_Status
 from unittests.base_test_case import BaseTestCase
 
@@ -26,12 +26,14 @@ def _make_settings(feature_vex: bool = True) -> MagicMock:
 def _make_product(purl: str = "pkg:pypi/requests@2.28.0") -> MagicMock:
     product = MagicMock()
     product.purl = purl
+    product.cpe23 = ""
     return product
 
 
 def _make_branch(purl: str = "") -> MagicMock:
     branch = MagicMock()
     branch.purl = purl
+    branch.cpe23 = ""
     return branch
 
 
@@ -522,6 +524,23 @@ class TestMatchPurl(TestCase):
         clip_fields("core", "Observation", observation)
 
         self.assertTrue(_match_purl(purl, observation.origin_component_purl))
+
+
+class TestMatchCPE23(TestCase):
+    def test_match(self):
+        rhel_8 = "cpe:2.3:o:redhat:enterprise_linux:8:*:*:*:*:*:*:*"
+        for vex_cpe23, observation_cpe23, expected in [
+            (rhel_8, rhel_8, True),
+            ("cpe:2.3:o:redhat:enterprise_linux:8:*:client:*:*:*:*:*", rhel_8, True),
+            (rhel_8, "cpe:2.3:o:redhat:enterprise_linux:*:*:*:*:*:*:*:*", True),
+            (rhel_8, "cpe:2.3:o:redhat:enterprise_linux:9:*:*:*:*:*:*:*", False),
+            (rhel_8, "cpe:2.3:a:redhat:enterprise_linux:8:*:*:*:*:*:*:*", False),
+            ("cpe:2.3:o:*:*:8:*:*:*:*:*:*:*", rhel_8, False),
+            (r"cpe:2.3:o:a\:b:c:1:*:*:*:*:*:*:*", r"cpe:2.3:o:a\:b:c:2:*:*:*:*:*:*:*", False),
+            (rhel_8, "", False),
+        ]:
+            with self.subTest(vex_cpe23=vex_cpe23, observation_cpe23=observation_cpe23):
+                self.assertEqual(expected, _match_cpe23(vex_cpe23, observation_cpe23))
 
 
 class TestVEXEngineSavesOnlyChangedFields(BaseTestCase):

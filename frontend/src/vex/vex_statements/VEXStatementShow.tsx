@@ -64,6 +64,7 @@ const VEXStatementShow = () => {
                         {vex_statement.impact && <TextField source="impact" />}
                         {vex_statement.remediation && <TextField source="remediation" />}
                         {vex_statement.product_purl && <TextField source="product_purl" label="Product PURL" />}
+                        {vex_statement.product_cpe23 && <TextField source="product_cpe23" label="Product CPE 2.3" />}
                         {vex_statement.component_purl && <TextField source="component_purl" label="Component PURL" />}
                         {vex_statement.component_cyclonedx_bom_link && (
                             <TextField source="component_cyclonedx_bom_link" label="CycloneDX BOM Link" />
