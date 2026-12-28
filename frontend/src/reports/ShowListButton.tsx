@@ -68,27 +68,25 @@ const ShowListButton = () => {
             ...(current_severity && { current_severity: [current_severity].flat() }),
             ...(current_status && { current_status: [current_status].flat() }),
         };
+        // The tab of a product or product group sets it itself
+        if (target.path.includes("/show")) {
+            delete filter[params.product_group ? "product_group" : "product"];
+        }
         const sort =
             typeof ordering === "string"
                 ? { sort: ordering.replace(/^-/, ""), order: ordering.startsWith("-") ? "DESC" : "ASC" }
                 : {};
 
         if (!target.storeKey) {
-            if (target.path.startsWith("/products/")) {
-                delete filter.product;
-            }
             const search = { filter: JSON.stringify(filter), displayedFilters: "{}", ...sort };
             navigate(target.path + "?" + queryString.stringify(search));
             return;
         }
 
-        // The tab sets the product or the product group itself.
         // The reset has to be done before storing the filters, otherwise it would remove them when the tab is opened.
         if (params.product_group) {
-            delete filter.product_group;
             resetProductGroupLists(String(params.product_group));
         } else {
-            delete filter.product;
             resetProductLists(String(params.product));
         }
         store.setItem(target.storeKey, {
