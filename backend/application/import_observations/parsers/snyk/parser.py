@@ -160,7 +160,6 @@ class SnykParser(BaseParser, BaseFileParser):
             description=self._get_description(title, vulnerability),
             recommendation=self._get_recommendation(origin, vulnerability, issues),
             parser_severity=self._get_severity(vulnerability),
-            scanner_observation_id=vulnerability["id"],
             vulnerability_id=title,
             vulnerability_id_aliases=self._get_aliases(title, issues),
             origin_component_name=origin.component_name,
@@ -291,17 +290,28 @@ class SnykParser(BaseParser, BaseFileParser):
             if issue.package_manager not in LINUX_PURL_TYPES:
                 return ""
             distribution, _, release = package_manager.partition(":")
+            version = origin.component_version
+            qualifiers = {"distro": f"{distribution}-{release}"}
+            if issue.package_manager == "rpm" and ":" in version:
+                # Snyk writes "<epoch>:<version>-<release>", but the epoch is a qualifier in the purl of RPM packages
+                qualifiers["epoch"], _, version = version.partition(":")
             return PackageURL(
                 type=issue.package_manager,
-                namespace=distribution,
+                # Snyk takes the ID of /etc/os-release, but the purls of Red Hat have another namespace
+                namespace="redhat" if distribution == "rhel" else distribution,
                 name=origin.component_name,
-                version=origin.component_version,
-                qualifiers={"distro": f"{distribution}-{release}"},
+                version=version,
+                qualifiers=qualifiers,
             ).to_string()
 
         purl_type = PURL_TYPES.get(package_manager)
         if not purl_type:
             return ""
+
+        if purl_type == "cocoapods":
+            # Subspecs are named "<pod>/<subspec>"
+            name, _, subspec = origin.component_name.partition("/")
+            return PackageURL(type=purl_type, name=name, version=origin.component_version, subpath=subspec).to_string()
 
         namespace, _, name = origin.component_name.rpartition(":" if purl_type == "maven" else "/")
         version = origin.component_version

@@ -33,7 +33,6 @@ class TestSnykParser(ParserTestCase):
         self.assertEqual("CVE-2025-48387", observation.title)
         self.assertEqual("CVE-2025-48387", observation.vulnerability_id)
         self.assertEqual("SNYK-JS-TARFS-10293725", observation.vulnerability_id_aliases)
-        self.assertEqual("SNYK-JS-TARFS-10293725", observation.scanner_observation_id)
         self.assertEqual("Snyk", observation.scanner)
         self.assertEqual(Severity.SEVERITY_HIGH, observation.parser_severity)
         self.assertTrue(
@@ -239,7 +238,6 @@ cli-grouping:1.0 --> busybox:1.31.1-r21""",
         self.assertEqual(2, len(observations))
         self.assertEqual("CVE-2025-48387", observations[0].title)
         self.assertEqual(Severity.SEVERITY_CRITICAL, observations[0].parser_severity)
-        self.assertEqual("SNYK-JS-TARFS-1", observations[0].scanner_observation_id)
         self.assertEqual("SNYK-JS-TARFS-1, SNYK-JS-TARFS-10293725", observations[0].vulnerability_id_aliases)
         self.assertEqual(
             [
@@ -295,6 +293,31 @@ cli-grouping:1.0 --> busybox:1.31.1-r21""",
                 data = self._load_file("open_source_multiple_projects.json")
                 data[1]["vulnerabilities"][0]["version"] = version
                 self.assertEqual(expected, self._get_observations(data)[2].origin_component_purl)
+
+    def test_cocoapods_purl(self):
+        for name, expected in (
+            ("AFNetworking", "pkg:cocoapods/AFNetworking@3.0"),
+            ("AFNetworking/Reachability", "pkg:cocoapods/AFNetworking@3.0#Reachability"),
+        ):
+            with self.subTest(name):
+                data = self._load_file("open_source_single_project.json")
+                data["vulnerabilities"][0] |= {"packageManager": "cocoapods", "name": name, "version": "3.0"}
+                self.assertEqual(expected, self._get_observations(data)[0].origin_component_purl)
+
+    def test_rpm_purl(self):
+        for distribution, version, expected in (
+            ("centos:8", "32:9.11-1.el8", "pkg:rpm/centos/bind-libs@9.11-1.el8?distro=centos-8&epoch=32"),
+            ("rhel:8", "9.11-1.el8", "pkg:rpm/redhat/bind-libs@9.11-1.el8?distro=rhel-8"),
+        ):
+            with self.subTest(distribution):
+                data = self._load_file("container.json")
+                data["packageManager"] = "rpm"
+                data["vulnerabilities"][0] |= {
+                    "packageManager": distribution,
+                    "name": "bind/bind-libs",
+                    "version": version,
+                }
+                self.assertEqual(expected, self._get_observations(data)[0].origin_component_purl)
 
     def test_dependencies_scoped_project_without_version(self):
         data = self._load_file("open_source_single_project.json")
