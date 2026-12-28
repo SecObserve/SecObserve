@@ -584,6 +584,71 @@ class TestObservation(BaseTestCase):
         normalize_observation_fields(after_observation)
         self.assertEqual(before_observation, after_observation)
 
+    def test_normalize_observation_fields_origin_docker_image_split(self):
+        digest = "sha256:abc"
+        for name_tag, name, tag, expected_digest in (
+            ("registry:5000/app:1.2", "registry:5000/app", "1.2", ""),
+            ("registry:5000/app", "registry:5000/app", "", ""),
+            ("registry:5000/app:1.2@sha256:abc", "registry:5000/app", "1.2", digest),
+            ("registry/team/app:1.2", "registry/team/app", "1.2", ""),
+            ("app:1.2@sha256:abc", "app", "1.2", digest),
+            ("app@sha256:abc", "app", "", digest),
+            ("app:sha256:abc", "app", "sha256:abc", ""),
+        ):
+            origins = [{"origin_docker_image_name_tag": name_tag}, {"origin_docker_image_name": name_tag}]
+            if not expected_digest:
+                origins.append({"origin_docker_image_name": name, "origin_docker_image_tag": tag})
+            for origin in origins:
+                with self.subTest(**origin):
+                    observation = Observation(title="docker", **origin)
+                    # Saving normalizes an imported observation again, which must not change the identity hash
+                    for _ in range(2):
+                        normalize_observation_fields(observation)
+                        self.assertEqual(name, observation.origin_docker_image_name)
+                        self.assertEqual(tag, observation.origin_docker_image_tag)
+                        self.assertEqual(expected_digest, observation.origin_docker_image_digest)
+                        self.assertEqual(name_tag, observation.origin_docker_image_name_tag)
+                        self.assertEqual(name_tag.split("/")[-1], observation.origin_docker_image_name_tag_short)
+
+    def test_normalize_observation_fields_origin_docker_image_long_name(self):
+        name = "registry:5000/" + "a" * 250
+        observation = Observation(title="docker", origin_docker_image_name_tag=name)
+
+        normalize_observation_fields(observation)
+
+        self.assertEqual(name[:255], observation.origin_docker_image_name)
+        self.assertEqual(name, observation.origin_docker_image_name_tag)
+
+    def test_normalize_observation_fields_origin_docker_image_long_tag_and_digest(self):
+        observation = Observation(title="docker", origin_docker_image_name_tag=f"app:{'a' * 256}@{'b' * 256}")
+
+        normalize_observation_fields(observation)
+
+        self.assertEqual("app", observation.origin_docker_image_name)
+        self.assertEqual("a" * 255, observation.origin_docker_image_tag)
+        self.assertEqual("b" * 255, observation.origin_docker_image_digest)
+
+    def test_normalize_observation_fields_origin_docker_image_digest_in_name_with_tag(self):
+        observation = Observation(
+            title="docker", origin_docker_image_name="registry:5000/app@sha256:abc", origin_docker_image_tag="1.2"
+        )
+
+        for _ in range(2):
+            normalize_observation_fields(observation)
+            self.assertEqual("registry:5000/app", observation.origin_docker_image_name)
+            self.assertEqual("1.2", observation.origin_docker_image_tag)
+            self.assertEqual("sha256:abc", observation.origin_docker_image_digest)
+            self.assertEqual("registry:5000/app:1.2@sha256:abc", observation.origin_docker_image_name_tag)
+
+    def test_normalize_observation_fields_origin_docker_image_digest_of_parser(self):
+        observation = Observation(
+            title="docker", origin_docker_image_name="app", origin_docker_image_digest="sha256:abc"
+        )
+
+        normalize_observation_fields(observation)
+
+        self.assertEqual("sha256:abc", observation.origin_docker_image_digest)
+
     # --- update_impact_score and fix_available ---
 
     def test_no_origin_component_name(self):

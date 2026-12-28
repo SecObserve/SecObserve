@@ -1320,6 +1320,47 @@ class TestObservationUpdateSerializer(BaseTestCase):
         self.assertEqual(0, Observation_Log.objects.filter(observation=observation).count())
         self.assertGreater(product.last_observation_change, last_change)
 
+    def test_docker_image_digest(self):
+        product = Product.objects.create(name="product")
+        parser, _ = Parser.objects.get_or_create(
+            name="Manual", defaults={"type": Parser_Type.TYPE_MANUAL, "source": Parser_Source.SOURCE_MANUAL}
+        )
+        # The frontend sends name_tag unchanged, unless the name or the tag have been changed
+        for tag, name_tag, expected_name_tag, expected_digest in (
+            ("1.2", "app:1.2@sha256:abc", "app:1.2@sha256:abc", "sha256:abc"),
+            ("1.3", "", "app:1.3", ""),
+        ):
+            with self.subTest(tag=tag):
+                observation = Observation.objects.create(
+                    title="observation",
+                    product=product,
+                    parser=parser,
+                    parser_severity=Severity.SEVERITY_HIGH,
+                    parser_status=Status.STATUS_OPEN,
+                    import_last_seen=timezone.now(),
+                    origin_docker_image_name_tag="app:1.2@sha256:abc",
+                )
+
+                serializer = ObservationUpdateSerializer(
+                    observation,
+                    data={
+                        "title": "changed",
+                        "parser_severity": Severity.SEVERITY_HIGH,
+                        "origin_docker_image_name": "app",
+                        "origin_docker_image_tag": tag,
+                        "origin_docker_image_name_tag": name_tag,
+                    },
+                    partial=True,
+                )
+                self.assertTrue(serializer.is_valid(), serializer.errors)
+                serializer.save()
+
+                observation.refresh_from_db()
+                self.assertEqual("app", observation.origin_docker_image_name)
+                self.assertEqual(tag, observation.origin_docker_image_tag)
+                self.assertEqual(expected_name_tag, observation.origin_docker_image_name_tag)
+                self.assertEqual(expected_digest, observation.origin_docker_image_digest)
+
 
 class TestObservationCreateSerializerWebhook(BaseTestCase):
     def _create(self, parser_status: str) -> Observation:

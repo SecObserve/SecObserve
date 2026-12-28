@@ -49,7 +49,7 @@ A flowchart visualizes the import algorithm:
 
 ```
 
-*[1]: The tag of the docker image is not part of the `identity hash` to allow updates of the docker image without creating a new observation.*
+*[1]: The tag and the digest of the docker image are not part of the `identity hash` to allow updates of the docker image without creating a new observation.*
 
 ## Cross-scanner deduplication
 

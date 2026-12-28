@@ -283,7 +283,7 @@ const ObservationEdit = () => {
     const [description, setDescription] = useState("");
     const [recommendation, setRecommendation] = useState("");
 
-    const transform = (data: any) => {
+    const transform = (data: any, options?: { previousData?: any }) => {
         data.description = description;
         data.recommendation = recommendation;
 
@@ -309,7 +309,13 @@ const ObservationEdit = () => {
             data.risk_acceptance_expiry_date = null;
         }
         data.origin_component_name_version = "";
-        data.origin_docker_image_name_tag = "";
+        // The digest is not part of the form, it is only kept with an unchanged origin_docker_image_name_tag
+        if (
+            data.origin_docker_image_name != options?.previousData?.origin_docker_image_name ||
+            data.origin_docker_image_tag != options?.previousData?.origin_docker_image_tag
+        ) {
+            data.origin_docker_image_name_tag = "";
+        }
         data.vulnerability_id ??= "";
         data.cvss3_vector ??= "";
         data.cvss4_vector ??= "";
