@@ -406,11 +406,13 @@ def _get_observations_before(
 ) -> dict[str, Observation]:
     """
     Returns the observations by identity_hash. Of several observations with the same identity_hash, the newest
-    unresolved one is updated by the import. The other unresolved ones get a key that no imported observation has,
-    so they are resolved like all observations not in the scan.
+    unresolved one is updated by the import, preferably an assessed one to keep its assessment. The other unresolved
+    ones get a key that no imported observation has, so they are resolved like all observations not in the scan.
     """
     observations_before: dict[str, Observation] = {}
-    for observation in sorted(observations, key=lambda o: (o.parser_status != Status.STATUS_RESOLVED, o.pk)):
+    for observation in sorted(
+        observations, key=lambda o: (o.parser_status != Status.STATUS_RESOLVED, bool(o.last_assessment), o.pk)
+    ):
         # One product instance for all observations, it collects the change timestamp of all their logs
         observation.product = import_parameters.product
         # The query filters by this branch, setting it saves reading it per observation, e.g. for Rego rules

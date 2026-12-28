@@ -7,6 +7,7 @@ from django.core.files.base import ContentFile, File
 from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from application.access_control.models import User
@@ -735,6 +736,30 @@ class TestFileUploadObservations(BaseTestCase):
 
         log = Observation_Log.objects.filter(observation=older).latest("id")
         self.assertEqual(Observation_Log_Comment.COMMENT_NOT_FOUND_IN_LATEST_SCAN, log.comment)
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_observations_same_identity_hash_keeps_assessment(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        product = Product.objects.get(id=1)
+        file_name = "unittests/fixtures/data_1/bandit.sarif"
+        self._import_file(product, file_name, "registry:5000/app:1.2")
+
+        assessed = Observation.objects.filter(product=product, current_status=Status.STATUS_OPEN).first()
+        newest = Observation.objects.get(pk=assessed.pk)
+        newest.pk = None
+        newest.save()
+        assessed.assessment_status = Status.STATUS_FALSE_POSITIVE
+        assessed.current_status = Status.STATUS_FALSE_POSITIVE
+        assessed.last_assessment = timezone.now()
+        assessed.save()
+
+        self._import_file(product, file_name, "registry:5000/app:1.3")
+
+        assessed.refresh_from_db()
+        newest.refresh_from_db()
+        self.assertEqual(Status.STATUS_FALSE_POSITIVE, assessed.current_status)
+        self.assertEqual("1.3", assessed.origin_docker_image_tag)
+        self.assertEqual(Status.STATUS_RESOLVED, newest.current_status)
 
     @patch("application.commons.services.global_request.get_current_request")
     @patch("application.import_observations.services.import_observations.check_security_gate")
