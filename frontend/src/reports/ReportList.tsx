@@ -18,6 +18,7 @@ import { getUserOptionText, has_attribute } from "../commons/functions";
 import ListHeader from "../commons/layout/ListHeader";
 import { AutocompleteInputMedium } from "../commons/layout/themes";
 import RunReportButton from "./RunReportButton";
+import ShowListButton from "./ShowListButton";
 import { REPORT_ENTITY_CHOICES, REPORT_FORMAT_CHOICES, renderFiltersShort, renderSortOrder } from "./functions";
 
 const listFilters = [
@@ -61,6 +62,7 @@ const ReportList = () => (
                             <TextField source="shared_by" label="Shared by" sortable={false} />
                         )}
                         <RunReportButton />
+                        <ShowListButton />
                     </Datagrid>
                 )}
             />

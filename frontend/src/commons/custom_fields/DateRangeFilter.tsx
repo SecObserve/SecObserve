@@ -84,6 +84,29 @@ export const resolveDateFilters = (filter: Record<string, any>, relative = false
         )
     );
 
+const toDay = (value: unknown): string => {
+    const date = new Date(typeof value === "string" ? value : "");
+    // The Swedish locale formats a date as 2026-10-01
+    return isNaN(date.getTime()) ? "" : date.toLocaleDateString("sv-SE");
+};
+
+// The inverse of resolveDateFilters with relative, to show the filters of a saved report in a list.
+// shortcut: fixed dates can be off by a day when the report was saved in another time zone, store the days to fix it
+export const restoreDateFilters = (params: Record<string, any>): Record<string, any> => {
+    const isDateParam = (key: string) =>
+        DATE_SOURCES.some((source) => [source + "_age", source + "_after", source + "_before"].includes(key));
+    const dateFilters = DATE_SOURCES.flatMap((source) => {
+        const preset = PRESETS.find((preset) => preset.age === params[source + "_age"]);
+        if (preset) {
+            return [[source, preset.token]];
+        }
+        const from = toDay(params[source + "_after"]);
+        const to = toDay(params[source + "_before"]);
+        return from || to ? [[source, from + ".." + to]] : [];
+    });
+    return Object.fromEntries([...Object.entries(params).filter(([key]) => !isDateParam(key)), ...dateFilters]);
+};
+
 const formatDay = (day: string, withYear: boolean) =>
     new Date(day + "T00:00:00").toLocaleDateString(date_format_locales(settings_date_format()), {
         day: "2-digit",
