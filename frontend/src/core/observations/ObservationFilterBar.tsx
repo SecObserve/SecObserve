@@ -93,6 +93,7 @@ export function observationFilters(
 
     secondary.push(
         ...originFilters(product, hide_component),
+        { column: SCAN, input: <TextInput source="vulnerability_id" label="Vulnerability ID" /> },
         { column: SCAN, input: <TextInput source="scanner" label="Scanner" /> },
         { column: SCAN, input: <TextInput source="upload_filename" label="Filename" /> },
         { column: SCAN, input: <TextInput source="api_configuration_name" label="API configuration" /> }
