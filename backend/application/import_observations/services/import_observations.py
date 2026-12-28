@@ -401,6 +401,28 @@ def _get_observations_of_same_check(import_parameters: ImportParameters) -> Quer
     return observations.filter(parser=import_parameters.parser)
 
 
+def _get_observations_before(
+    import_parameters: ImportParameters, observations: QuerySet[Observation]
+) -> dict[str, Observation]:
+    """
+    Returns the observations by identity_hash. Of several observations with the same identity_hash, the newest
+    unresolved one is updated by the import. The other unresolved ones get a key that no imported observation has,
+    so they are resolved like all observations not in the scan.
+    """
+    observations_before: dict[str, Observation] = {}
+    for observation in sorted(observations, key=lambda o: (o.parser_status != Status.STATUS_RESOLVED, o.pk)):
+        # One product instance for all observations, it collects the change timestamp of all their logs
+        observation.product = import_parameters.product
+        # The query filters by this branch, setting it saves reading it per observation, e.g. for Rego rules
+        observation.branch = import_parameters.branch
+        duplicate = observations_before.get(observation.identity_hash)
+        if duplicate and duplicate.parser_status != Status.STATUS_RESOLVED:
+            observations_before[f"duplicate {duplicate.pk}"] = duplicate
+        observations_before[observation.identity_hash] = observation
+
+    return observations_before
+
+
 def _process_data(  # pylint: disable=too-many-statements disable=too-many-locals
     import_parameters: ImportParameters, settings: Settings
 ) -> Tuple[int, int, int]:
@@ -418,21 +440,7 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
     vex_engine = VEX_Engine(import_parameters.product, import_parameters.branch)
 
     # Read current observations for the same vulnerability check, to find updated and resolved observations
-    observations_before: dict[str, Observation] = {}
-    for observation_before_for_dict in sorted(
-        observations_before_query, key=lambda o: (o.parser_status != Status.STATUS_RESOLVED, o.pk)
-    ):
-        # One product instance for all observations, it collects the change timestamp of all their logs
-        observation_before_for_dict.product = import_parameters.product
-        # The query filters by this branch, setting it saves reading it per observation, e.g. for Rego rules
-        observation_before_for_dict.branch = import_parameters.branch
-        # Of several observations with the same identity_hash, the newest unresolved one is updated. The other
-        # unresolved ones get a key that no imported observation has, so they are resolved like all observations
-        # not in the scan.
-        duplicate = observations_before.get(observation_before_for_dict.identity_hash)
-        if duplicate and duplicate.parser_status != Status.STATUS_RESOLVED:
-            observations_before[f"duplicate {duplicate.pk}"] = duplicate
-        observations_before[observation_before_for_dict.identity_hash] = observation_before_for_dict
+    observations_before = _get_observations_before(import_parameters, observations_before_query)
 
     references_by_observation, evidences_by_observation = _get_references_and_evidences(
         list(observations_before.values())

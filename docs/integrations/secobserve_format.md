@@ -44,7 +44,7 @@ Each observation supports the following keys.
 | `origin_component_cpe` | string | Common Platform Enumeration value of the affected component. |
 | `origin_docker_image_name` | string | Name of the affected container image. |
 | `origin_docker_image_tag` | string | Tag of the affected container image. |
-| `origin_docker_image_name_tag` | string | Name and tag separated by `:`. |
+| `origin_docker_image_name_tag` | string | Name and tag separated by `:`, optionally followed by `@` and the digest. |
 | `origin_endpoint_url` | string | URL of the affected endpoint. |
 | `origin_source_file` | string | Path of the affected source file. |
 | `origin_source_line_start` | integer or numeric string | First affected line in the source file. |

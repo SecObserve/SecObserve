@@ -628,6 +628,18 @@ class TestObservation(BaseTestCase):
         self.assertEqual("a" * 255, observation.origin_docker_image_tag)
         self.assertEqual("b" * 255, observation.origin_docker_image_digest)
 
+    def test_normalize_observation_fields_origin_docker_image_digest_in_name_with_tag(self):
+        observation = Observation(
+            title="docker", origin_docker_image_name="registry:5000/app@sha256:abc", origin_docker_image_tag="1.2"
+        )
+
+        for _ in range(2):
+            normalize_observation_fields(observation)
+            self.assertEqual("registry:5000/app", observation.origin_docker_image_name)
+            self.assertEqual("1.2", observation.origin_docker_image_tag)
+            self.assertEqual("sha256:abc", observation.origin_docker_image_digest)
+            self.assertEqual("registry:5000/app:1.2@sha256:abc", observation.origin_docker_image_name_tag)
+
     def test_normalize_observation_fields_origin_docker_image_digest_of_parser(self):
         observation = Observation(
             title="docker", origin_docker_image_name="app", origin_docker_image_digest="sha256:abc"

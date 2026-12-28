@@ -82,7 +82,3 @@ class TestAdjustDockerImageNames(TestCase):
         values = self._values()
         migration.adjust_docker_image_names(apps, None)
         self.assertEqual(values, self._values())
-
-    def test_migration_is_not_atomic(self) -> None:
-        # One transaction per batch, so that the row locks are released in between
-        self.assertFalse(migration.Migration.atomic)

@@ -351,9 +351,9 @@ def _normalize_origin_component(observation: Observation) -> None:  # pylint: di
 def _normalize_origin_docker(observation: Observation) -> None:
     if not observation.origin_docker_image_name_tag:
         if observation.origin_docker_image_name and observation.origin_docker_image_tag:
-            observation.origin_docker_image_name_tag = (
-                observation.origin_docker_image_name + ":" + observation.origin_docker_image_tag
-            )
+            # The name can contain a digest, which has to stay behind the tag
+            name, at, digest = observation.origin_docker_image_name.partition("@")
+            observation.origin_docker_image_name_tag = f"{name}:{observation.origin_docker_image_tag}{at}{digest}"
         else:
             observation.origin_docker_image_name_tag = observation.origin_docker_image_name
 
