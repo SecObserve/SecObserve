@@ -93,6 +93,7 @@ export function observationFilters(
 
     secondary.push(
         ...originFilters(product, hide_component),
+        { column: SCAN, input: <TextInput source="vulnerability_id" label="Vulnerability ID" /> },
         { column: SCAN, input: <TextInput source="scanner" label="Scanner" /> },
         { column: SCAN, input: <TextInput source="upload_filename" label="Filename" /> },
         { column: SCAN, input: <TextInput source="api_configuration_name" label="API configuration" /> }
@@ -124,7 +125,6 @@ export function observationFilters(
             input: <NullableBooleanInput source="has_potential_duplicates" label="Duplicates" />,
         });
     }
-    secondary.push({ column: TRIAGE, input: <TextInput source="vulnerability_id" label="Vulnerability ID" /> });
     if (!product || product.has_component) {
         if (feature_exploit_information()) {
             secondary.push({
