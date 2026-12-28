@@ -14,6 +14,7 @@ export const validate_required_4096 = [required(), maxLength(4096)];
 export const validate_100 = [maxLength(100)];
 export const validate_150 = [maxLength(150)];
 export const validate_255 = [maxLength(255)];
+export const validate_512 = [maxLength(512)];
 export const validate_513 = [maxLength(513)];
 export const validate_2048 = [maxLength(2048)];
 
