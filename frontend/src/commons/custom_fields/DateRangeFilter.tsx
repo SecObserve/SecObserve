@@ -49,15 +49,15 @@ const parseRange = (value: unknown): [string, string] | undefined => {
     return [from, to];
 };
 
+// The API parameter for a preset, computed by the backend at each request
+const ageParam = (source: string) => (source === AGE_SOURCE ? "age" : source + "_age");
+
 const dateParams = (source: string, value: unknown, relative: boolean): [string, string][] => {
     const preset = PRESETS.find((preset) => preset.token === value);
     if (preset) {
-        if (source === AGE_SOURCE) {
-            return [["age", preset.age]];
-        }
-        if (relative) {
-            // Computed by the backend at each request, a saved report keeps "Last 30 days" instead of fixed dates
-            return [[source + "_age", preset.age]];
+        // A saved report keeps "Last 30 days" instead of fixed dates
+        if (relative || source === AGE_SOURCE) {
+            return [[ageParam(source), preset.age]];
         }
         return [[source + "_after", startOfDay(undefined, -preset.days).toISOString()]];
     }
@@ -94,9 +94,9 @@ const toDay = (value: unknown): string => {
 // shortcut: fixed dates can be off by a day when the report was saved in another time zone, store the days to fix it
 export const restoreDateFilters = (params: Record<string, any>): Record<string, any> => {
     const isDateParam = (key: string) =>
-        DATE_SOURCES.some((source) => [source + "_age", source + "_after", source + "_before"].includes(key));
+        DATE_SOURCES.some((source) => [ageParam(source), source + "_after", source + "_before"].includes(key));
     const dateFilters = DATE_SOURCES.flatMap((source) => {
-        const preset = PRESETS.find((preset) => preset.age === params[source + "_age"]);
+        const preset = PRESETS.find((preset) => preset.age === params[ageParam(source)]);
         if (preset) {
             return [[source, preset.token]];
         }

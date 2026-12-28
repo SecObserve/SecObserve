@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 
 import { getSettingRowsPerPage } from "../access_control/users/functions";
 import { restoreDateFilters } from "../commons/custom_fields/DateRangeFilter";
+import { resetProductGroupLists, resetProductLists } from "../core/observations/functions";
 import { REPORT_ENTITY_CRYPTO_ASSETS, REPORT_ENTITY_LICENSE_COMPONENTS, REPORT_ENTITY_OBSERVATIONS } from "./functions";
 
 // Lists that are not synchronized with the location take their parameters only from the store
@@ -81,11 +82,14 @@ const ShowListButton = () => {
             return;
         }
 
-        // The tab sets the product or the product group itself
+        // The tab sets the product or the product group itself.
+        // The reset has to be done before storing the filters, otherwise it would remove them when the tab is opened.
         if (params.product_group) {
             delete filter.product_group;
+            resetProductGroupLists(String(params.product_group));
         } else {
             delete filter.product;
+            resetProductLists(String(params.product));
         }
         store.setItem(target.storeKey, {
             filter,
@@ -94,10 +98,6 @@ const ShowListButton = () => {
             perPage: getSettingRowsPerPage(),
             ...sort,
         });
-        if (report.entity === REPORT_ENTITY_OBSERVATIONS) {
-            // Otherwise the list removes the stored parameters, because the product group has changed
-            localStorage.setItem("observationgroupembeddedlist.product_group", String(params.product_group));
-        }
         if (report.entity === REPORT_ENTITY_LICENSE_COMPONENTS) {
             // The overview doesn't have all filters
             localStorage.setItem("license_view", "detail");
