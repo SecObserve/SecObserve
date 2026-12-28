@@ -39,6 +39,53 @@ OPENVEX_DOCUMENT = {
     ],
 }
 
+# PURL with 256 characters from https://security.access.redhat.com/data/csaf/v2/advisories/2026/rhsa-2026_94571.json
+LONG_PURL = (
+    "pkg:oci/spiffe-spire-controller-manager-rhel9"
+    "@sha256%3Ade0742231fc7d9b117455022301da4c9652762bd5668396657b5de83a98e1055"
+    "?arch=ppc64le&repository_url=registry.redhat.io/zero-trust-workload-identity-manager/"
+    "spiffe-spire-controller-manager-rhel9&tag=1793610792"
+)
+
+CSAF_DOCUMENT = {
+    "document": {
+        "category": "csaf_vex",
+        "csaf_version": "2.0",
+        "title": "Container images",
+        "publisher": {"category": "vendor", "name": "Example", "namespace": "https://example.com"},
+        "tracking": {
+            "id": "EXAMPLE-2",
+            "version": "1",
+            "status": "final",
+            "initial_release_date": "2026-12-23T00:00:00Z",
+            "current_release_date": "2026-12-23T00:00:00Z",
+            "revision_history": [{"number": "1", "date": "2026-12-23T00:00:00Z", "summary": "Initial"}],
+        },
+    },
+    "product_tree": {
+        "full_product_names": [
+            {
+                "product_id": "P1",
+                "name": "perl-base",
+                "product_identification_helper": {"purl": "pkg:rpm/suse/perl-base@5.26.1"},
+            },
+            {
+                "product_id": "P2",
+                "name": "spiffe-spire-controller-manager-rhel9",
+                "product_identification_helper": {"purl": LONG_PURL},
+            },
+        ]
+    },
+    "vulnerabilities": [
+        {
+            "cve": "CVE-2026-111943",
+            "notes": [{"category": "description", "text": "Example"}],
+            "product_status": {"fixed": ["P1"], "known_not_affected": ["P2"]},
+            "threats": [{"category": "impact", "details": "x" * 1028, "product_ids": ["P2"]}],
+        }
+    ],
+}
+
 
 def _cyclonedx(**analysis: str) -> dict:
     document = copy.deepcopy(CYCLONEDX_DOCUMENT)
@@ -52,11 +99,24 @@ class TestVEXImportValidation(BaseTestCase):
             import_vex(io.StringIO(json.dumps(document)))
         return str(e.exception.detail[0])
 
-    def test_cyclonedx_statement_too_long(self):
-        message = self._import(_cyclonedx(detail="x" * 256))
+    def test_csaf_long_purl_and_impact(self):
+        self.assertEqual(256, len(LONG_PURL))
+
+        import_vex(io.StringIO(json.dumps(CSAF_DOCUMENT)))
 
         self.assertEqual(
-            "VEX statement for CVE-2026-0001: impact: Ensure this value has at most 255 characters (it has 256).",
+            [
+                (LONG_PURL, "not_affected", "x" * 1028),
+                ("pkg:rpm/suse/perl-base@5.26.1", "fixed", ""),
+            ],
+            list(VEX_Statement.objects.order_by("id").values_list("product_purl", "status", "impact")),
+        )
+
+    def test_cyclonedx_statement_too_long(self):
+        message = self._import(_cyclonedx(detail="x" * 2049))
+
+        self.assertEqual(
+            "VEX statement for CVE-2026-0001: impact: Ensure this value has at most 2048 characters (it has 2049).",
             message,
         )
 
@@ -82,12 +142,12 @@ class TestVEXImportValidation(BaseTestCase):
 
     def test_openvex_statement_too_long(self):
         document = copy.deepcopy(OPENVEX_DOCUMENT)
-        document["statements"][0]["impact_statement"] = "x" * 256
+        document["statements"][0]["impact_statement"] = "x" * 2049
 
         message = self._import(document)
 
         self.assertEqual(
-            "VEX statement for CVE-2026-0001: impact: Ensure this value has at most 255 characters (it has 256).",
+            "VEX statement for CVE-2026-0001: impact: Ensure this value has at most 2048 characters (it has 2049).",
             message,
         )
 
@@ -101,13 +161,13 @@ class TestVEXImportValidation(BaseTestCase):
             return api_client.post("/api/vex/vex_import/", {"file": file}, format="multipart")
 
         self.assertEqual(204, upload(CYCLONEDX_DOCUMENT).status_code)
-        response = upload(_cyclonedx(detail="x" * 256))
+        response = upload(_cyclonedx(detail="x" * 2049))
 
         self.assertEqual(400, response.status_code)
         self.assertEqual(
             {
                 "message": "VEX statement for CVE-2026-0001: impact: "
-                "Ensure this value has at most 255 characters (it has 256)."
+                "Ensure this value has at most 2048 characters (it has 2049)."
             },
             response.data,
         )

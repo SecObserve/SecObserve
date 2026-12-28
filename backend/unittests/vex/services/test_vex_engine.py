@@ -4,10 +4,11 @@ from unittest.mock import ANY, MagicMock, call, patch
 from django.core.management import call_command
 from django.utils import timezone
 
+from application.commons.services.functions import clip_fields
 from application.core.models import Observation
 from application.core.types import Status
 from application.vex.models import VEX_Document, VEX_Statement
-from application.vex.services.vex_engine import VEX_Engine
+from application.vex.services.vex_engine import VEX_Engine, _match_purl
 from application.vex.types import VEX_Document_Type, VEX_Status
 from unittests.base_test_case import BaseTestCase
 
@@ -509,6 +510,18 @@ class TestApplyVEXStatementsForObservation(TestCase):
         mock_apply.assert_called_once_with(prod_stmt, obs, previous_stmt, ANY)
         # And so must the log helper
         mock_log.assert_called_once_with(obs, previous_stmt, ANY)
+
+
+class TestMatchPurl(TestCase):
+    def test_long_purl_matches_after_import(self):
+        # The import clips the fields of an observation, which must not cut off a part of the PURL
+        purl = f"pkg:oci/image@1.0?repository_url=registry.example.com/{'x' * 200}&tag=1793610792"
+        self.assertGreater(len(purl), 255)
+        observation = Observation(origin_component_purl=purl)
+
+        clip_fields("core", "Observation", observation)
+
+        self.assertTrue(_match_purl(purl, observation.origin_component_purl))
 
 
 class TestVEXEngineSavesOnlyChangedFields(BaseTestCase):

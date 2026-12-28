@@ -45,8 +45,8 @@ class Product(Model, DirtyFieldsMixin):  # pylint: disable=too-many-instance-att
 
     is_product_group = BooleanField(default=False)
     product_group = ForeignKey("self", on_delete=CASCADE, related_name="products", null=True, blank=True)
-    purl = CharField(max_length=255, blank=True)
-    cpe23 = CharField(max_length=255, blank=True)
+    purl = CharField(max_length=512, blank=True)
+    cpe23 = CharField(max_length=512, blank=True)
 
     repository_prefix = CharField(max_length=255, blank=True)
     repository_default_branch = ForeignKey(
@@ -218,8 +218,8 @@ class Branch(Model, DirtyFieldsMixin):
     is_default_branch = BooleanField(default=False)
     last_import = DateTimeField(null=True)
     housekeeping_protect = BooleanField(default=False)
-    purl = CharField(max_length=255, blank=True)
-    cpe23 = CharField(max_length=255, blank=True)
+    purl = CharField(max_length=512, blank=True)
+    cpe23 = CharField(max_length=512, blank=True)
     osv_linux_distribution = CharField(
         max_length=12,
         choices=OSVLinuxDistribution.OSV_LINUX_DISTRIBUTION_CHOICES,
@@ -324,7 +324,7 @@ class Component(Model):
     version = CharField(max_length=255, blank=True)
     name_version = CharField(max_length=513, blank=True)
     type = CharField(max_length=24, blank=True)
-    purl = CharField(max_length=255, blank=True)
+    purl = CharField(max_length=512, blank=True)
     purl_type = CharField(max_length=16, blank=True)
     purl_namespace = CharField(max_length=255, blank=True)
 
@@ -374,9 +374,9 @@ class Observation(Model):
     origin_component_version = CharField(max_length=255, blank=True)
     origin_component_name_version = CharField(max_length=513, blank=True)
     origin_component_type = CharField(max_length=24, choices=Component_Type.TYPE_CHOICES, blank=True)
-    origin_component_purl = CharField(max_length=255, blank=True)
+    origin_component_purl = CharField(max_length=512, blank=True)
     origin_component_purl_type = CharField(max_length=16, blank=True)
-    origin_component_cpe = CharField(max_length=255, blank=True)
+    origin_component_cpe = CharField(max_length=512, blank=True)
     origin_component_dependencies = TextField(max_length=32768, blank=True)
     origin_component_cyclonedx_bom_link = CharField(max_length=512, blank=True)
     origin_component_url = CharField(max_length=2048, blank=True)

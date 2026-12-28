@@ -5,7 +5,7 @@ import { BooleanInput, CreateBase, SimpleForm, useCreate, useNotify, useRefresh 
 import AddButton from "../../commons/custom_fields/AddButton";
 import OSVLinuxDistributionInput from "../../commons/custom_fields/OSVLinuxDistributionInput";
 import { ToolbarCancelSave } from "../../commons/custom_fields/ToolbarCancelSave";
-import { validate_255, validate_required_255 } from "../../commons/custom_validators";
+import { validate_512, validate_required_255 } from "../../commons/custom_validators";
 import { TextInputWide } from "../../commons/layout/themes";
 
 export type BranchCreateProps = {
@@ -73,8 +73,8 @@ const BranchCreate = ({ product }: BranchCreateProps) => {
                                 label="Default branch / version"
                                 defaultValue={product.repository_default_branch === null}
                             />
-                            <TextInputWide source="purl" label="PURL" validate={validate_255} />
-                            <TextInputWide source="cpe23" label="CPE 2.3" validate={validate_255} />
+                            <TextInputWide source="purl" label="PURL" validate={validate_512} />
+                            <TextInputWide source="cpe23" label="CPE 2.3" validate={validate_512} />
                             <BooleanInput
                                 source="housekeeping_protect"
                                 label="Protect from housekeeping"

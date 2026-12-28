@@ -6,7 +6,7 @@ import MarkdownEdit from "../../../commons/custom_fields/MarkdownEdit";
 import MarkdownField from "../../../commons/custom_fields/MarkdownField";
 import { ProductGroupReferenceField } from "../../../commons/custom_fields/ProductGroupReferenceField";
 import { ProductGroupReferenceInput } from "../../../commons/custom_fields/ProductGroupReferenceInput";
-import { validate_255, validate_required_255 } from "../../../commons/custom_validators";
+import { validate_512, validate_required_255 } from "../../../commons/custom_validators";
 import { TextInputWide } from "../../../commons/layout/themes";
 
 type ProductBasicsInputsProps = {
@@ -38,8 +38,8 @@ export const ProductBasicsInputs = ({
         />
         <ProductGroupReferenceInput defaultValue={productGroupId} />
         <Stack direction="row" spacing={4}>
-            <TextInputWide source="purl" validate={validate_255} label="PURL" />
-            <TextInputWide source="cpe23" validate={validate_255} label="CPE 2.3" />
+            <TextInputWide source="purl" validate={validate_512} label="PURL" />
+            <TextInputWide source="cpe23" validate={validate_512} label="CPE 2.3" />
         </Stack>
     </>
 );

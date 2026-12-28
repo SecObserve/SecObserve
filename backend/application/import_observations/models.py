@@ -128,7 +128,7 @@ class OSV_Cache(Model):
 
 
 class VulnerableCode_Cache(Model):
-    purl = CharField(max_length=255, unique=True)
+    purl = CharField(max_length=512, unique=True)
     data = JSONField(default=list)
     last_updated = DateTimeField(auto_now=True)
 

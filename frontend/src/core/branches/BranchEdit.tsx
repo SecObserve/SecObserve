@@ -5,7 +5,7 @@ import { BooleanInput, SimpleForm, useNotify, useRefresh, useUpdate } from "reac
 import EditButton from "../../commons/custom_fields/EditButton";
 import OSVLinuxDistributionInput from "../../commons/custom_fields/OSVLinuxDistributionInput";
 import { ToolbarCancelSave } from "../../commons/custom_fields/ToolbarCancelSave";
-import { validate_255, validate_required_255 } from "../../commons/custom_validators";
+import { validate_512, validate_required_255 } from "../../commons/custom_validators";
 import { TextInputWide } from "../../commons/layout/themes";
 
 export type BranchEditProps = {
@@ -82,8 +82,8 @@ const BranchEdit = ({ product }: BranchEditProps) => {
                     >
                         <TextInputWide source="name" validate={validate_required_255} autoFocus />
                         <BooleanInput source="is_default_branch" label="Default branch / version" />
-                        <TextInputWide source="purl" label="PURL" validate={validate_255} />
-                        <TextInputWide source="cpe23" label="CPE 2.3" validate={validate_255} />
+                        <TextInputWide source="purl" label="PURL" validate={validate_512} />
+                        <TextInputWide source="cpe23" label="CPE 2.3" validate={validate_512} />
                         <BooleanInput source="housekeeping_protect" label="Protect from housekeeping" />
                         {product?.osv_enabled && (
                             <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
