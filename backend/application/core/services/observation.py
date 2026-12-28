@@ -381,7 +381,8 @@ def _split_origin_docker_image_name_tag(observation: Observation) -> None:
     # A colon before the last slash belongs to the port of the registry
     path, slash, name_tag = image.rpartition("/")
     name, _, tag = name_tag.partition(":")
-    observation.origin_docker_image_name = path + slash + name
+    # Clipped here, because saving splits the name again after the import has clipped all fields
+    observation.origin_docker_image_name = (path + slash + name)[:255]
     observation.origin_docker_image_tag = tag
     if digest:
         observation.origin_docker_image_digest = digest

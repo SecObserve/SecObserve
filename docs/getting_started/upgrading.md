@@ -10,12 +10,6 @@
 
 * There will be specific upgrade instructions if necessary, e.g. when there are new configuration parameters.
 
-## Release 1.73.0
-
-**Notable changes**
-
-* Names of Docker images with a registry port or a digest, e.g. `registry:5000/app:1.2` or `app:1.2@sha256:...`, are now split correctly into name, tag and digest. Before, observations for these images could be closed and created again with every new version of the image. Existing observations are corrected during the upgrade and keep their assessments. If several open observations of the same vulnerability check differ only in the version of such an image, the next import keeps the newest one open and sets the others to **Resolved**. Rego rules that compare `origin_docker_image_name` or `origin_docker_image_tag` might have to be adapted for these images.
-
 ## Release 1.70.0
 
 **Notable changes**
