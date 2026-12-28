@@ -13,7 +13,7 @@ BATCH_SIZE = 1000
 
 def adjust_docker_image_names(apps, schema_editor):
     # Names with a registry port or a digest have been split wrongly, the name is part of the identity_hash.
-    # Observations that have the same identity_hash afterwards are resolved by the next import.
+    # Of observations that have the same identity_hash afterwards, the import updates the newest unresolved one.
     Observation = apps.get_model("core", "Observation")
     observation_ids = list(
         Observation.objects.filter(

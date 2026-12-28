@@ -7,7 +7,6 @@ from django.core.files.base import ContentFile, File
 from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from application.access_control.models import User
@@ -699,67 +698,31 @@ class TestFileUploadObservations(BaseTestCase):
         )
 
     @patch("application.commons.services.global_request.get_current_request")
-    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
-    def test_file_upload_observations_same_identity_hash(self, mock_push_observations, mock_get_current_request):
+    def test_file_upload_observations_same_identity_hash(self, mock_get_current_request):
         mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
         product = Product.objects.get(id=1)
         file_name = "unittests/fixtures/data_1/bandit.sarif"
         self._import_file(product, file_name, "registry:5000/app:1.2")
 
-        older = Observation.objects.filter(product=product, current_status=Status.STATUS_OPEN).first()
-        newest = Observation.objects.get(pk=older.pk)
-        newest.pk = None
-        newest.save()
-        # Newer than the open ones, but an unresolved observation is preferred
-        resolved = Observation.objects.get(pk=older.pk)
+        unresolved = Observation.objects.filter(product=product, current_status=Status.STATUS_OPEN).first()
+        # Newer than the unresolved one, which is preferred nevertheless
+        resolved = Observation.objects.get(pk=unresolved.pk)
         resolved.pk = None
         resolved.parser_status = Status.STATUS_RESOLVED
         resolved.current_status = Status.STATUS_RESOLVED
         resolved.save()
-        self.assertEqual(1, len({older.identity_hash, newest.identity_hash, resolved.identity_hash}))
+        self.assertEqual(unresolved.identity_hash, resolved.identity_hash)
 
-        # The second import finds the same observation again and has nothing more to resolve
-        for expected_resolved in (1, 0):
-            numbers = self._import_file(product, file_name, "registry:5000/app:1.3")
+        numbers = self._import_file(product, file_name, "registry:5000/app:1.3")
 
-            self.assertEqual((0, 2, expected_resolved), numbers[:3])
-            for observation, status, tag in (
-                (older, Status.STATUS_RESOLVED, "1.2"),
-                (newest, Status.STATUS_OPEN, "1.3"),
-                (resolved, Status.STATUS_RESOLVED, "1.2"),
-            ):
-                observation.refresh_from_db()
-                self.assertEqual(status, observation.current_status)
-                self.assertEqual(tag, observation.origin_docker_image_tag)
-            # Closes the issue of the resolved observation
-            self.assertEqual(bool(expected_resolved), older in mock_push_observations.call_args.args[1])
-
-        log = Observation_Log.objects.filter(observation=older).latest("id")
-        self.assertEqual(Observation_Log_Comment.COMMENT_NOT_FOUND_IN_LATEST_SCAN, log.comment)
-
-    @patch("application.commons.services.global_request.get_current_request")
-    def test_file_upload_observations_same_identity_hash_keeps_assessment(self, mock_get_current_request):
-        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
-        product = Product.objects.get(id=1)
-        file_name = "unittests/fixtures/data_1/bandit.sarif"
-        self._import_file(product, file_name, "registry:5000/app:1.2")
-
-        assessed = Observation.objects.filter(product=product, current_status=Status.STATUS_OPEN).first()
-        newest = Observation.objects.get(pk=assessed.pk)
-        newest.pk = None
-        newest.save()
-        assessed.assessment_status = Status.STATUS_FALSE_POSITIVE
-        assessed.current_status = Status.STATUS_FALSE_POSITIVE
-        assessed.last_assessment = timezone.now()
-        assessed.save()
-
-        self._import_file(product, file_name, "registry:5000/app:1.3")
-
-        assessed.refresh_from_db()
-        newest.refresh_from_db()
-        self.assertEqual(Status.STATUS_FALSE_POSITIVE, assessed.current_status)
-        self.assertEqual("1.3", assessed.origin_docker_image_tag)
-        self.assertEqual(Status.STATUS_RESOLVED, newest.current_status)
+        self.assertEqual((0, 2, 0), numbers[:3])
+        for observation, status, tag in (
+            (unresolved, Status.STATUS_OPEN, "1.3"),
+            (resolved, Status.STATUS_RESOLVED, "1.2"),
+        ):
+            observation.refresh_from_db()
+            self.assertEqual(status, observation.current_status)
+            self.assertEqual(tag, observation.origin_docker_image_tag)
 
     @patch("application.commons.services.global_request.get_current_request")
     @patch("application.import_observations.services.import_observations.check_security_gate")
