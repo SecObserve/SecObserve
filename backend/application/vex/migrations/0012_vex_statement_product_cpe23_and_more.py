@@ -15,8 +15,4 @@ class Migration(migrations.Migration):
             name="product_cpe23",
             field=models.CharField(blank=True, max_length=512),
         ),
-        migrations.AddIndex(
-            model_name="vex_statement",
-            index=models.Index(fields=["product_cpe23"], name="vex_vex_sta_product_fec47e_idx"),
-        ),
     ]

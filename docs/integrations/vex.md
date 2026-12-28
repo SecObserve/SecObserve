@@ -101,5 +101,5 @@ CPEs in version 2.2, e.g. `cpe:/o:redhat:enterprise_linux:8`, are converted to v
 
 To get the right VEX statements for a product or branch, its CPE should
 
-* be the one the vendor uses in the VEX documents. SUSE for example lists many fixed packages for the module `cpe:2.3:o:suse:sle-module-basesystem:15:sp7:*:*:*:*:*:*`, not for `sles`.
+* be the one the vendor uses in the VEX documents. SUSE for example lists many fixed packages for the module `cpe:2.3:o:suse:sle-module-basesystem:15:sp7:*:*:*:*:*:*`, not for `sles`. Red Hat uses `cpe:/o:redhat:enterprise_linux:8::baseos` for the BaseOS packages of RHEL 8, but `cpe:/a:redhat:enterprise_linux:8::appstream` for its AppStream packages. Because the `part` is different, a product or branch with the `o` CPE doesn't get the statements for AppStream packages, and vice versa.
 * contain the version. Without a version, the statements for all versions of the platform match, even if they have a different status.

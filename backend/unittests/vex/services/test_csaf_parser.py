@@ -2,12 +2,12 @@ from rest_framework.exceptions import ValidationError
 
 from application.vex.models import VEX_Statement
 from application.vex.services.csaf_parser import (
+    _applies_to_product,
     _get_cpe23,
     _get_impact,
     _get_justification,
     _get_remediation,
     _process_product_groups,
-    _resolve_product_ids,
     parse_csaf_data,
 )
 from unittests.base_test_case import BaseTestCase
@@ -32,10 +32,12 @@ class TestCSAFParser(BaseTestCase):
     def test_process_product_groups_empty(self):
         self.assertEqual({}, _process_product_groups({}))
 
-    def test_resolve_product_ids(self):
+    def test_applies_to_product(self):
         item = {"product_ids": ["PRODUCT-3"], "group_ids": ["GROUP-1", "GROUP-UNKNOWN"]}
 
-        self.assertEqual({"PRODUCT-1", "PRODUCT-2", "PRODUCT-3"}, _resolve_product_ids(item, self.groups))
+        for product_id, expected in {"PRODUCT-2": True, "PRODUCT-3": True, "PRODUCT-4": False}.items():
+            with self.subTest(product_id=product_id):
+                self.assertEqual(expected, _applies_to_product(item, product_id, self.groups))
 
     def test_get_remediation_group(self):
         vulnerability = {

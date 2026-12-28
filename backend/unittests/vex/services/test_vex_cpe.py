@@ -8,6 +8,7 @@ from application.commons.models import Settings
 from application.core.models import Branch, Observation, Observation_Log, Product
 from application.core.types import Status
 from application.import_observations.models import Parser
+from application.vex.models import VEX_Document, VEX_Statement
 from application.vex.services.vex_engine import VEX_Engine
 from application.vex.services.vex_import import import_vex
 from unittests.base_test_case import BaseTestCase
@@ -85,8 +86,8 @@ class TestVEXCPE(BaseTestCase):
             origin_component_purl=purl,
         )
 
-    def _import_vex(self) -> None:
-        import_vex(io.StringIO(json.dumps(CSAF_DOCUMENT)))
+    def _import_vex(self, document: dict = CSAF_DOCUMENT) -> None:
+        import_vex(io.StringIO(json.dumps(document)))
 
     def _apply_engine(self, observation: Observation) -> None:
         observation = Observation.objects.get(pk=observation.pk)
@@ -121,6 +122,49 @@ class TestVEXCPE(BaseTestCase):
 
         self._apply_engine(observation)
         self._assert_vex_status(Status.STATUS_NOT_AFFECTED, observation)
+
+    def test_newest_statement_wins(self):
+        status = {"known_affected": ["rhel_8_client:libtirpc"], "known_not_affected": ["rhel_8_server:libtirpc"]}
+        cpe_document = {
+            **CSAF_DOCUMENT,
+            "vulnerabilities": [{"cve": "CVE-2018-14622", "product_status": status}],
+        }
+        # One OpenVEX product is matched by the product, the other one by the component
+        openvex_documents = [
+            {
+                "@context": "https://openvex.dev/ns/v0.2.0",
+                "@id": "https://example.com/openvex",
+                "author": "Example",
+                "timestamp": "2026-12-23T00:00:00Z",
+                "version": 1,
+                "statements": [
+                    {"vulnerability": {"name": "CVE-2018-14622"}, "products": [{"@id": purl}], "status": vex_status}
+                    for vex_status in ("under_investigation", "fixed")
+                ],
+            }
+            for purl in ("pkg:generic/product", "pkg:rpm/redhat/libtirpc")
+        ]
+        observation = self._create_observation(RHEL_8)
+        Product.objects.filter(pk=observation.product.pk).update(purl="pkg:generic/product")
+
+        for document, expected in [
+            (cpe_document, Status.STATUS_NOT_AFFECTED),
+            *[(document, Status.STATUS_RESOLVED) for document in openvex_documents],
+        ]:
+            # The order of a set of statements depends on their ids, every import gets new ones
+            for i in range(8):
+                with self.subTest(document=document, i=i):
+                    self._import_vex(document)
+                    self._assert_vex_status(expected, observation)
+
+                    self._apply_engine(observation)
+                    self._assert_vex_status(expected, observation)
+
+                    # Shifts the ids of the next import by one
+                    VEX_Statement.objects.create(
+                        document=VEX_Document.objects.latest("id"), vulnerability_id="other", status="affected"
+                    )
+            VEX_Document.objects.all().delete()
 
     def test_no_match(self):
         for product_cpe23, purl in [

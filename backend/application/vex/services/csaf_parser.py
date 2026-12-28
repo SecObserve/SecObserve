@@ -359,18 +359,17 @@ def _get_description(vulnerability: dict) -> str:
     return ""
 
 
-def _resolve_product_ids(item: dict, groups: dict[str, list[str]]) -> set[str]:
-    ids = set(item.get("product_ids", []))
-    for group_id in item.get("group_ids", []):
-        ids.update(groups.get(group_id, []))
-    return ids
+def _applies_to_product(item: dict, product_id: str, groups: dict[str, list[str]]) -> bool:
+    return product_id in item.get("product_ids", []) or any(
+        product_id in groups.get(group_id, []) for group_id in item.get("group_ids", [])
+    )
 
 
 def _get_remediation(vulnerability: dict, product_id: str, groups: dict[str, list[str]]) -> str:
     remediations = vulnerability.get("remediations", [])
     for remediation in remediations:
         if remediation.get("category") == "mitigation":
-            if product_id in _resolve_product_ids(remediation, groups):
+            if _applies_to_product(remediation, product_id, groups):
                 return remediation.get("details", "")
 
     return ""
@@ -379,7 +378,7 @@ def _get_remediation(vulnerability: dict, product_id: str, groups: dict[str, lis
 def _get_justification(vulnerability: dict, product_id: str, groups: dict[str, list[str]]) -> str:
     flags = vulnerability.get("flags", [])
     for flag in flags:
-        if product_id in _resolve_product_ids(flag, groups):
+        if _applies_to_product(flag, product_id, groups):
             return flag.get("label", "")
 
     return ""
@@ -389,7 +388,7 @@ def _get_impact(vulnerability: dict, product_id: str, groups: dict[str, list[str
     threats = vulnerability.get("threats", [])
     for threat in threats:
         if threat.get("category") == "impact":
-            if product_id in _resolve_product_ids(threat, groups):
+            if _applies_to_product(threat, product_id, groups):
                 return threat.get("details", "")
 
     return ""
