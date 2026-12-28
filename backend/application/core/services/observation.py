@@ -383,9 +383,9 @@ def _split_origin_docker_image_name_tag(observation: Observation) -> None:
     name, _, tag = name_tag.partition(":")
     # Clipped here, because saving splits the name again after the import has clipped all fields
     observation.origin_docker_image_name = (path + slash + name)[:255]
-    observation.origin_docker_image_tag = tag
+    observation.origin_docker_image_tag = tag[:255]
     if digest:
-        observation.origin_docker_image_digest = digest
+        observation.origin_docker_image_digest = digest[:255]
 
 
 def _normalize_origin_endpoint(observation: Observation) -> None:

@@ -426,10 +426,11 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
         observation_before_for_dict.product = import_parameters.product
         # The query filters by this branch, setting it saves reading it per observation, e.g. for Rego rules
         observation_before_for_dict.branch = import_parameters.branch
-        # Of several observations with the same identity_hash, the newest unresolved one is updated. The others
-        # get a key that no imported observation has, so they are resolved like all observations not in the scan.
+        # Of several observations with the same identity_hash, the newest unresolved one is updated. The other
+        # unresolved ones get a key that no imported observation has, so they are resolved like all observations
+        # not in the scan.
         duplicate = observations_before.get(observation_before_for_dict.identity_hash)
-        if duplicate:
+        if duplicate and duplicate.parser_status != Status.STATUS_RESOLVED:
             observations_before[f"duplicate {duplicate.pk}"] = duplicate
         observations_before[observation_before_for_dict.identity_hash] = observation_before_for_dict
 
