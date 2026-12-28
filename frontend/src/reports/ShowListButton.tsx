@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 
 import { getSettingRowsPerPage } from "../access_control/users/functions";
 import { restoreDateFilters } from "../commons/custom_fields/DateRangeFilter";
-import { resetProductGroupLists, resetProductLists } from "../core/observations/functions";
+import { STORE_KEY_PRODUCT_GROUP, resetProductGroupLists, resetProductLists } from "../core/observations/functions";
 import { REPORT_ENTITY_CRYPTO_ASSETS, REPORT_ENTITY_LICENSE_COMPONENTS, REPORT_ENTITY_OBSERVATIONS } from "./functions";
 
 // Lists that are not synchronized with the location take their parameters only from the store
@@ -23,7 +23,7 @@ const getTarget = (entity: string, filter: Record<string, any>): Target | null =
             if (product_group) {
                 return {
                     path: `/product_groups/${product_group}/show/observations`,
-                    storeKey: "observations.embedded.group",
+                    storeKey: STORE_KEY_PRODUCT_GROUP,
                 };
             }
             return { path: fromMainList ? "/observations" : `/products/${product}/show` };
