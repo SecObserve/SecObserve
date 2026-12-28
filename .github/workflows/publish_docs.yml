@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - fix/deploy_docs
+      - chore/scanners_in_diagram
 
 permissions: {}
 
