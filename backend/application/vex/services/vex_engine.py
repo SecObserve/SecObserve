@@ -162,13 +162,7 @@ def _match_purls(vex_statement: VEX_Statement, observation: Observation) -> bool
     )
 
     if vex_statement.product_cpe23:
-        product_cpe23 = (
-            observation.branch.cpe23 if observation.branch and observation.branch.cpe23 else observation.product.cpe23
-        )
-        return _match_cpe23(vex_statement.product_cpe23, product_cpe23) and (
-            not vex_statement.component_purl
-            or _match_purl(vex_statement.component_purl, observation.origin_component_purl)
-        )
+        return _match_product_cpe23(vex_statement, observation)
 
     if not vex_statement.product_purl and not vex_statement.component_purl:
         return False
@@ -184,6 +178,23 @@ def _match_purls(vex_statement: VEX_Statement, observation: Observation) -> bool
         return _match_purl(vex_statement.product_purl, observation.origin_component_purl)
 
     return False
+
+
+def _match_product_cpe23(vex_statement: VEX_Statement, observation: Observation) -> bool:
+    product_cpe23 = (
+        observation.branch.cpe23 if observation.branch and observation.branch.cpe23 else observation.product.cpe23
+    )
+    if not _match_cpe23(vex_statement.product_cpe23, product_cpe23):
+        return False
+    if vex_statement.component_purl:
+        return _match_purl(vex_statement.component_purl, observation.origin_component_purl)
+    # Without a component, a statement for a variant (e.g. a cloud image of SUSE) says nothing about the platform
+    return all(
+        vex_attribute in ("*", product_attribute)
+        for vex_attribute, product_attribute in zip(
+            _split_cpe23(vex_statement.product_cpe23), _split_cpe23(product_cpe23)
+        )
+    )
 
 
 def _match_purl(vex_purl_str: Optional[str], observation_purl_str: Optional[str]) -> bool:

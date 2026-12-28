@@ -97,7 +97,7 @@ Two PURLs match if:
 CPEs in version 2.2, e.g. `cpe:/o:redhat:enterprise_linux:8`, are converted to version 2.3 during the import. Two CPEs match if:
 
 * The `part`, `vendor` and `product` are the same in both CPEs.
-* All other attributes are either the same in both CPEs or have the value `*` in at least one of them.
+* All other attributes are either the same in both CPEs or have the value `*` in at least one of them. If the VEX statement contains no component PURL, only the CPE of the VEX statement may have the value `*` where the attributes differ. Otherwise a statement for a single cloud image of SUSE would be applied to all packages of the platform.
 
 To get the right VEX statements for a product or branch, its CPE should
 

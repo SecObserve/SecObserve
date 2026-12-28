@@ -166,6 +166,35 @@ class TestVEXCPE(BaseTestCase):
                     )
             VEX_Document.objects.all().delete()
 
+    def test_statement_without_component(self):
+        sles = "cpe:2.3:o:suse:sles:15:sp5:*:*:*:*:*:*"
+        image = "cpe:2.3:o:suse:sles:15:sp5:chost-amazon:suse-sles-15-sp5-chost-byos-v20240807:*:*:*:*"
+        for vex_cpe23, product_cpe23, expected in [
+            # A fixed cloud image doesn't fix the packages of the platform
+            (image, sles, ""),
+            (image, image, Status.STATUS_RESOLVED),
+            (sles, sles, Status.STATUS_RESOLVED),
+            (sles, image, Status.STATUS_RESOLVED),
+        ]:
+            with self.subTest(vex_cpe23=vex_cpe23, product_cpe23=product_cpe23):
+                document = {
+                    **CSAF_DOCUMENT,
+                    "product_tree": {
+                        "full_product_names": [
+                            {"product_id": "platform", "product_identification_helper": {"cpe": vex_cpe23}}
+                        ]
+                    },
+                    "vulnerabilities": [{"cve": "CVE-2018-14622", "product_status": {"recommended": ["platform"]}}],
+                }
+                observation = self._create_observation(product_cpe23)
+
+                self._import_vex(document)
+                self._assert_vex_status(expected, observation)
+
+                self._apply_engine(observation)
+                self._assert_vex_status(expected, observation)
+                observation.product.delete()
+
     def test_no_match(self):
         for product_cpe23, purl in [
             (RHEL_8.replace(":8:", ":9:"), "pkg:rpm/redhat/libtirpc@1.1.4"),
