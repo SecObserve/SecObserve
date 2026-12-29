@@ -214,9 +214,12 @@ const ObservationLogApprovalList = ({ product, is_product_group = false }: Obser
                                     />
                                 )}
                                 {has_attribute("observation_data.origin_docker_image_name_tag_short", data, sort) && (
-                                    <TextField
+                                    <FunctionField
                                         source="observation_data.origin_docker_image_name_tag_short"
                                         label="Container"
+                                        render={(record) =>
+                                            record.observation_data.origin_docker_image_name_tag_short.split("@")[0]
+                                        }
                                         sx={{ wordBreak: "break-word" }}
                                     />
                                 )}
