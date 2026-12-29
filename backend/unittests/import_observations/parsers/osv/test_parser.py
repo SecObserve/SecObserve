@@ -936,6 +936,32 @@ Recommended alternatives:
 
         self.assertEqual([], affected)
 
+    def test_get_package_name_and_query_version_source_package(self):
+        parser = OSVParser()
+        cases = [
+            # The source package has the same version as the binary package
+            ("pkg:deb/debian/libssl3@3.0.11-1?upstream=openssl", "Debian:12", "openssl", "3.0.11-1"),
+            ("pkg:deb/ubuntu/libssl3@3.0.2-0?upstream=openssl", "Ubuntu:Pro:22.04:LTS", "openssl", "3.0.2-0"),
+            ("pkg:apk/alpine/libcrypto3@3.1.4-r0?upstream=openssl", "Alpine:v3.18", "openssl", "3.1.4-r0"),
+            # The source package has another version
+            ("pkg:deb/debian/bsdutils@1:2.38.1-5?upstream=util-linux%402.38.1-5", "Debian", "util-linux", "2.38.1-5"),
+            # No usable source package
+            ("pkg:deb/debian/libssl3@3.0.11-1", "Debian:12", "libssl3", "3.0.11-1"),
+            ("pkg:deb/debian/libssl3@3.0.11-1?arch=amd64", "Debian:12", "libssl3", "3.0.11-1"),
+            ("pkg:deb/debian/libssl3@3.0.11-1?upstream=%403.0.11-2", "Debian:12", "libssl3", "3.0.11-1"),
+            # The OSV ecosystem is unknown or doesn't list source packages only
+            ("pkg:deb/debian/libssl3@3.0.11-1?upstream=openssl", None, "libssl3", "3.0.11-1"),
+            ("pkg:deb/debian/libssl3@3.0.11-1?upstream=openssl", "TuxCare:Debian:10", "libssl3", "3.0.11-1"),
+            ("pkg:deb/dhi/libssl3@3.5.1-1?upstream=openssl", "Docker Hardened Images:Debian", "libssl3", "3.5.1-1"),
+            ("pkg:apk/wolfi/libcrypto3@3.5.1-r0?upstream=openssl", "Wolfi", "libcrypto3", "3.5.1-r0"),
+            ("pkg:maven/org.json/json@20190722?upstream=other", "Maven", "org.json:json", "20190722"),
+        ]
+        for purl, osv_ecosystem, expected_name, expected_version in cases:
+            with self.subTest(purl=purl, osv_ecosystem=osv_ecosystem):
+                parsed_purl = PackageURL.from_string(purl)
+                self.assertEqual(expected_name, parser.get_package_name(parsed_purl, osv_ecosystem))
+                self.assertEqual(expected_version, parser.get_query_version(parsed_purl, osv_ecosystem))
+
 
 class TestOSVParserCache(BaseTestCase):
     def test_osv_cache_is_read_once_per_scan(self):
