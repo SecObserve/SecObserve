@@ -129,8 +129,8 @@ class OSVScanner(BaseScanner):
             return OSVQuery(RequestPURL(purl=purl))
 
         return OSVQuery(
-            RequestNameEcosystem(name=parsed_purl.name, ecosystem=ecosystem),
-            self.parser.get_query_version(parsed_purl),
+            RequestNameEcosystem(name=self.parser.get_package_name(parsed_purl, ecosystem), ecosystem=ecosystem),
+            self.parser.get_query_version(parsed_purl, ecosystem),
         )
 
     def _query_packages(self, queries: list[OSVQuery]) -> None:
