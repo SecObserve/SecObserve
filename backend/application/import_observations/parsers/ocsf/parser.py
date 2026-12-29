@@ -7,6 +7,7 @@ from py_ocsf_models.events.findings.detection_finding import (
     StatusID,
 )
 from py_ocsf_models.events.findings.finding import ActivityID
+from py_ocsf_models.events.findings.severity_id import SeverityID
 from rest_framework.exceptions import ValidationError
 from semver import Version
 
@@ -20,6 +21,15 @@ from application.import_observations.parsers.ocsf.types import Origin
 from application.import_observations.types import Parser_Filetype, Parser_Type
 
 logger = logging.getLogger("secobserve.import_observations.parsers.ocsf")
+
+SEVERITIES = {
+    SeverityID.Informational: Severity.SEVERITY_NONE,
+    SeverityID.Low: Severity.SEVERITY_LOW,
+    SeverityID.Medium: Severity.SEVERITY_MEDIUM,
+    SeverityID.High: Severity.SEVERITY_HIGH,
+    SeverityID.Critical: Severity.SEVERITY_CRITICAL,
+    SeverityID.Fatal: Severity.SEVERITY_CRITICAL,
+}
 
 
 class OCSFParser(BaseParser, BaseFileParser):
@@ -206,6 +216,10 @@ def get_scanner(finding: DetectionFinding) -> str:
 
 
 def get_severity(finding: DetectionFinding) -> str:
+    if finding.severity_id in SEVERITIES:
+        return SEVERITIES[finding.severity_id]
+
+    # For the severity_id Other, the text contains the severity of the source
     if finding.severity:
         severity = finding.severity.capitalize()
         if (severity, severity) in Severity.SEVERITY_CHOICES:

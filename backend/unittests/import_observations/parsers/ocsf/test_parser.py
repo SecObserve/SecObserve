@@ -1,3 +1,4 @@
+import json
 from os import path
 
 from application.core.models import Product
@@ -191,6 +192,33 @@ class TestOCSFParser(ParserTestCase):
             self.assertEqual("", observation.origin_kubernetes_namespace)
             self.assertEqual("", observation.origin_kubernetes_resource_type)
             self.assertEqual("", observation.origin_kubernetes_resource_name)
+
+    def test_severities(self):
+        with open(path.dirname(__file__) + "/files/prowler_multiple_findings.json") as testfile:
+            finding = json.load(testfile)[1]
+
+        for severity_id, severity, expected in [
+            (0, "Unknown", Severity.SEVERITY_UNKNOWN),
+            (1, "Informational", Severity.SEVERITY_NONE),
+            (2, "Low", Severity.SEVERITY_LOW),
+            (3, "Medium", Severity.SEVERITY_MEDIUM),
+            (4, "High", Severity.SEVERITY_HIGH),
+            (5, "Critical", Severity.SEVERITY_CRITICAL),
+            (6, "Fatal", Severity.SEVERITY_CRITICAL),
+            (99, "Other", Severity.SEVERITY_UNKNOWN),
+            (99, "High", Severity.SEVERITY_HIGH),
+            (4, None, Severity.SEVERITY_HIGH),
+            (99, None, Severity.SEVERITY_UNKNOWN),
+        ]:
+            with self.subTest(severity_id=severity_id, severity=severity):
+                finding["severity_id"] = severity_id
+                finding.pop("severity", None)
+                if severity:
+                    finding["severity"] = severity
+
+                observations, _ = OCSFParser().get_observations([finding], Product(name="product"), None)
+
+                self.assertEqual([expected], [observation.parser_severity for observation in observations])
 
     def test_github_provider(self):
         """Test that 'github' returns 'GitHub'"""
