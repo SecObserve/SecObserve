@@ -333,6 +333,8 @@ class ApiTokenFilter(FilterSet):
             ("user", "user"),
             ("name", "name"),
             ("expiration_date", "expiration_date"),
+            ("created", "created"),
+            ("last_used", "last_used"),
         )
     )
 

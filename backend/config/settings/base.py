@@ -205,6 +205,7 @@ MIDDLEWARE = [
     "application.commons.services.global_request.GlobalRequestMiddleware",
     "application.notifications.api.exception_handler.ExceptionNotificationMiddleware",
     "application.access_control.services.legacy_api_token.LegacyAPITokenMiddleware",
+    "application.access_control.services.api_token_authentication.APITokenLastUsedMiddleware",
     "application.commons.services.request_cache.RequestCacheMiddleware",
     "application.commons.services.security_headers.SecurityHeadersMiddleware",
 ]

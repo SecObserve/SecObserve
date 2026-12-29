@@ -10,6 +10,7 @@ from django.db.models import (
     CharField,
     CheckConstraint,
     DateField,
+    DateTimeField,
     ForeignKey,
     Index,
     IntegerChoices,
@@ -178,6 +179,9 @@ class API_Token_Multiple(Model):
     # SHA-256 of the token to look it up, not set for tokens that have not been used since the field was introduced
     api_token_digest = CharField(max_length=64, null=True, unique=True)
     expiration_date = DateField(null=True)
+    # Not set for tokens that have been created before the field was introduced
+    created = DateTimeField(auto_now_add=True, null=True)
+    last_used = DateTimeField(null=True)
 
     class Meta:
         verbose_name = "API token"

@@ -35,6 +35,10 @@ API tokens are used for other integration scenarios, e.g. to call the REST API f
 
 API tokens can be created for a product or a user.
 
+The lists of API tokens show when a token was created and when it was last used, for example to find tokens that are not needed anymore.
+The last use is updated at most once per minute, when a request has been authenticated successfully.
+Both dates are empty if they are not known: for tokens created before the introduction of these dates, unless the creation is recorded in the [audit trail](../usage/audit_trail.md), and for tokens that have not been used since then.
+
 ##### Product API token
 
 ![Create product API token 1](../assets/images/screenshot_product_api_token_1.png)

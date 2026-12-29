@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
 
 from rest_framework.exceptions import ValidationError
@@ -65,6 +65,8 @@ class ProductAPIToken:
     role: int
     name: str
     expiration_date: Optional[date]
+    created: Optional[datetime]
+    last_used: Optional[datetime]
 
 
 def get_product_api_tokens(product: Product) -> list[ProductAPIToken]:
@@ -85,6 +87,8 @@ def get_product_api_tokens(product: Product) -> list[ProductAPIToken]:
                         role=product_member.role,
                         name=api_token.name,
                         expiration_date=api_token.expiration_date,
+                        created=api_token.created,
+                        last_used=api_token.last_used,
                     )
                 )
             except API_Token_Multiple.DoesNotExist:

@@ -55,6 +55,8 @@ const ApiTokenEmbeddedList = ({ type, product, user }: ApiTokenEmbeddedListProps
                         {type === "product" && <SelectField source="role" choices={ROLE_CHOICES} />}
                         <TextField source="name" />
                         <DateField source="expiration_date" />
+                        <DateField source="created" showTime />
+                        <DateField source="last_used" showTime />
                         <WithRecord
                             render={(api_token) => (
                                 <Fragment>
