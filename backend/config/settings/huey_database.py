@@ -20,6 +20,10 @@ class ReconnectPostgresqlDatabase(ReconnectMixin, PostgresqlDatabase):
         (OperationalError, "server closed the connection"),
         (OperationalError, "terminating connection"),
         (OperationalError, "the connection is closed"),
+        # The connection was dropped without a TLS shutdown, e.g. because a pooler was replaced
+        (OperationalError, "unexpected eof while reading"),
+        # PgBouncer lost the connection to PostgreSQL, e.g. because of idle_session_timeout
+        (OperationalError, "server conn crashed"),
     )
 
 
