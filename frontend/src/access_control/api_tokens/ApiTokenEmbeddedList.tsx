@@ -35,7 +35,7 @@ const ApiTokenEmbeddedList = ({ type, product, user }: ApiTokenEmbeddedListProps
         resource: resource,
         sort: sort,
         disableSyncWithLocation: true,
-        storeKey: "api_tokens.embedded",
+        storeKey: `${resource}.embedded`,
     });
 
     if (listContext.isLoading) {

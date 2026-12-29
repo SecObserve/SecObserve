@@ -1,7 +1,8 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from unittest.mock import patch
 
 from rest_framework.exceptions import ValidationError
+from rest_framework.test import APIClient
 
 from application.access_control.models import API_Token_Multiple, User
 from application.access_control.services.user_api_token import get_api_token_digest
@@ -199,3 +200,44 @@ class TestProductApiToken(BaseTestCase):
         user_mock.assert_called_with(username__startswith="-product-None-")
         product_member_mock.assert_called_with(self.product_1, user)
         api_token_mock.assert_called_with(user=user)
+
+    def test_get_product_api_tokens_ordering(self):
+        product = Product.objects.create(name="token_product")
+        other_product = Product.objects.create(name="other_product")
+        for name, role, last_used in (
+            ("b_recently", Roles.Owner, datetime(2026, 2, 1, tzinfo=timezone.utc)),
+            ("c_never", Roles.Reader, None),
+            ("a_earlier", Roles.Upload, datetime(2026, 1, 1, tzinfo=timezone.utc)),
+        ):
+            create_product_api_token(product, role, name, None)
+            API_Token_Multiple.objects.filter(name=name).update(last_used=last_used)
+        # The role in another product must neither duplicate the token nor change the order
+        reader = User.objects.get(api_token_multiple__name="c_never")
+        Product_Member.objects.create(product=other_product, user=reader, role=Roles.Owner)
+
+        def get_names(ordering):
+            return [api_token.name for api_token in get_product_api_tokens(product, ordering)]
+
+        self.assertEqual(["c_never", "a_earlier", "b_recently"], get_names("role"))
+        self.assertEqual(["b_recently", "a_earlier", "c_never"], get_names("-role"))
+        self.assertEqual(["a_earlier", "b_recently", "c_never"], get_names("name"))
+        self.assertEqual(["c_never", "b_recently", "a_earlier"], get_names("-name"))
+        # The database decides about the position of empty values, like in the other lists
+        for ordering in ("last_used", "-last_used"):
+            self.assertEqual(
+                list(API_Token_Multiple.objects.order_by(ordering).values_list("name", flat=True)),
+                get_names(ordering),
+            )
+        self.assertCountEqual(["a_earlier", "b_recently", "c_never"], get_names("user__password"))
+
+    def test_product_api_tokens_ordering_parameter(self):
+        user = User.objects.create(username="superuser", is_superuser=True)
+        product = Product.objects.create(name="token_product")
+        create_product_api_token(product, Roles.Upload, "a", None)
+        create_product_api_token(product, Roles.Upload, "b", None)
+        api_client = APIClient()
+        api_client.force_authenticate(user)
+
+        for ordering, names in (("name", ["a", "b"]), ("-name", ["b", "a"])):
+            response = api_client.get("/api/product_api_tokens/", {"product": product.pk, "ordering": ordering})
+            self.assertEqual(names, [api_token["name"] for api_token in response.data["results"]])
