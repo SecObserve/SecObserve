@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
 
 from rest_framework.exceptions import ValidationError
@@ -13,6 +13,15 @@ from application.access_control.services.user_api_token import (
 from application.authorization.services.roles_permissions import Roles
 from application.core.models import Product, Product_Member
 from application.core.queries.product_member import get_product_member
+
+# Fields to sort the product API tokens by, relative to the user of the API token
+ORDERING_FIELDS = {
+    "role": "product_member__role",
+    "name": "api_token_multiple__name",
+    "expiration_date": "api_token_multiple__expiration_date",
+    "created": "api_token_multiple__created",
+    "last_used": "api_token_multiple__last_used",
+}
 
 
 def create_product_api_token(product: Product, role: Roles, name: str, expiration_date: Optional[date]) -> str:
@@ -65,10 +74,18 @@ class ProductAPIToken:
     role: int
     name: str
     expiration_date: Optional[date]
+    created: Optional[datetime]
+    last_used: Optional[datetime]
 
 
-def get_product_api_tokens(product: Product) -> list[ProductAPIToken]:
+def get_product_api_tokens(product: Product, ordering: str = "") -> list[ProductAPIToken]:
     users = User.objects.filter(username__startswith=f"-product-{product.pk}-")
+    ordering_field = ORDERING_FIELDS.get(ordering.removeprefix("-"))
+    if ordering_field:
+        # The user can be a member of other products too, only the role in this product counts
+        users = users.filter(product_member__product=product).order_by(
+            f"-{ordering_field}" if ordering.startswith("-") else ordering_field, "pk"
+        )
     if not users:
         return []
 
@@ -85,6 +102,8 @@ def get_product_api_tokens(product: Product) -> list[ProductAPIToken]:
                         role=product_member.role,
                         name=api_token.name,
                         expiration_date=api_token.expiration_date,
+                        created=api_token.created,
+                        last_used=api_token.last_used,
                     )
                 )
             except API_Token_Multiple.DoesNotExist:

@@ -639,6 +639,12 @@ class ProductApiTokenViewset(ViewSet):
     @extend_schema(
         parameters=[
             OpenApiParameter(name="product", location=OpenApiParameter.QUERY, required=True, type=int),
+            OpenApiParameter(
+                name="ordering",
+                location=OpenApiParameter.QUERY,
+                description="role, name, expiration_date, created or last_used, descending with a leading -",
+                type=str,
+            ),
         ],
     )
     def list(self, request: Request) -> Response:
@@ -649,7 +655,7 @@ class ProductApiTokenViewset(ViewSet):
             raise ValidationError("Product id must be an integer")
         product = _get_product(int(str(product_id)))
         user_has_permission_or_403(product, Permissions.Product_View)
-        tokens = get_product_api_tokens(product)
+        tokens = get_product_api_tokens(product, request.query_params.get("ordering", ""))
         serializer = ProductApiTokenSerializer(tokens, many=True)
         response_data = {"results": serializer.data}
         return Response(response_data)

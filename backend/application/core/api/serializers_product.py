@@ -8,6 +8,7 @@ from rest_framework.serializers import (
     BooleanField,
     CharField,
     DateField,
+    DateTimeField,
     IntegerField,
     ListField,
     ModelSerializer,
@@ -894,6 +895,8 @@ class ProductApiTokenSerializer(Serializer):
     role = IntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
     name = CharField(max_length=32)
     expiration_date = DateField(required=False, allow_null=True)
+    created = DateTimeField(read_only=True, allow_null=True)
+    last_used = DateTimeField(read_only=True, allow_null=True)
 
 
 class SecurityGateCountSerializer(Serializer):

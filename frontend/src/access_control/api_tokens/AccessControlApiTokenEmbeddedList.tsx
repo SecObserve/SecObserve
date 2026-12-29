@@ -95,6 +95,8 @@ const AccessControlApiTokenEmbeddedList = () => {
                         />
                         <TextField source="name" />
                         <DateField source="expiration_date" />
+                        <DateField source="created" showTime />
+                        <DateField source="last_used" showTime />
                     </Datagrid>
                     <CustomPagination />
                 </div>

@@ -35,7 +35,7 @@ const ApiTokenEmbeddedList = ({ type, product, user }: ApiTokenEmbeddedListProps
         resource: resource,
         sort: sort,
         disableSyncWithLocation: true,
-        storeKey: "api_tokens.embedded",
+        storeKey: `${resource}.embedded`,
     });
 
     if (listContext.isLoading) {
@@ -55,6 +55,8 @@ const ApiTokenEmbeddedList = ({ type, product, user }: ApiTokenEmbeddedListProps
                         {type === "product" && <SelectField source="role" choices={ROLE_CHOICES} />}
                         <TextField source="name" />
                         <DateField source="expiration_date" />
+                        <DateField source="created" showTime />
+                        <DateField source="last_used" showTime />
                         <WithRecord
                             render={(api_token) => (
                                 <Fragment>
