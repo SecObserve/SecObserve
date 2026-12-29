@@ -3,6 +3,7 @@ import {
     BooleanField,
     ChipField,
     Datagrid,
+    FunctionField,
     ListBase,
     ListView,
     NumberField,
@@ -86,9 +87,10 @@ export const ObservationDatagrid = ({
                         />
                     )}
                     {has_attribute("origin_docker_image_name_tag_short", data, sort) && (
-                        <TextField
+                        <FunctionField
                             source="origin_docker_image_name_tag_short"
                             label="Container"
+                            render={(record) => record.origin_docker_image_name_tag_short.split("@")[0]}
                             sx={{ wordBreak: "break-word" }}
                         />
                     )}

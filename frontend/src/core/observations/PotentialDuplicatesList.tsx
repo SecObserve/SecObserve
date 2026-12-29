@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import {
     ChipField,
     Datagrid,
+    FunctionField,
     ListContextProvider,
     ResourceContextProvider,
     TextField,
@@ -90,9 +91,14 @@ const PotentialDuplicatesList = ({ observation }: PotentialDuplicatesListProps) 
                                 data,
                                 sort
                             ) && (
-                                <TextField
+                                <FunctionField
                                     source="potential_duplicate_observation.origin_docker_image_name_tag_short"
                                     label="Container"
+                                    render={(record) =>
+                                        record.potential_duplicate_observation.origin_docker_image_name_tag_short.split(
+                                            "@"
+                                        )[0]
+                                    }
                                     sx={{ wordBreak: "break-word" }}
                                 />
                             )}
