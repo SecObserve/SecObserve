@@ -79,7 +79,7 @@ def _resolve_component(
     ecosystem = parser.get_osv_ecosystem(parsed_purl, product, branch)
     if not ecosystem:
         return None
-    return ecosystem, _normalize_package_name(ecosystem, parser.get_package_name(parsed_purl))
+    return ecosystem, _normalize_package_name(ecosystem, parser.get_package_name(parsed_purl, ecosystem))
 
 
 def read_changed_records(
