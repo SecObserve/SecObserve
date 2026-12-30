@@ -49,7 +49,7 @@ To correctly identify other Linux packages, the Linux distribution and version h
 
 If the Linux distribution is set, or for Alpine and Debian packages if it can be determined from the PURL, OSV is queried with the name, ecosystem and version of the package instead of the PURL.
 
-OSV lists the vulnerabilities of Alpine, Debian and Ubuntu packages under the name of the source package, e.g. `openssl` for the package `libssl3`. SecObserve takes the name of the source package, and its version if it is different, from the qualifier `upstream` of the PURL, which is set for example by Syft. Without this qualifier, vulnerabilities are only found for packages that have the same name as their source package.
+OSV lists the vulnerabilities of Alpine, Debian and Ubuntu packages under the name of the source package, e.g. `openssl` for the package `libssl3`. SecObserve takes the name of the source package, and its version if it is different, from the qualifier `upstream` of the PURL, which is set for example by Syft. Without this qualifier, vulnerabilities are only found for packages that have the same name as their source package. The source package is not used for Debian and Ubuntu packages if it is `linux` or starts with `linux-`, e.g. for `linux-libc-dev`. These are mostly header packages of the kernel, and OSV lists thousands of vulnerabilities for the kernel that don't affect them.
 
 For Red Hat, SUSE and openSUSE only the beginning of the version needs to be set, e.g. `enterprise_linux:9` for all ecosystems of Red Hat Enterprise Linux 9. For all other Linux distributions the complete version has to be set. Alpine packages are only found if a version is set, e.g. `v3.18`, or if it can be determined from the PURL.
 
