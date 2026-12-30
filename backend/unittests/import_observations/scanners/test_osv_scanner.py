@@ -632,6 +632,18 @@ class TestOSVScannerLinuxQueries(BaseTestCase):
             with self.subTest(purl=purl):
                 self._assert_purl_query(purl)
 
+    def test_source_package_not_used_for_kernel(self):
+        # Queried like a package without a source package: Debian by name, Ubuntu by purl
+        self._assert_name_query(
+            "pkg:deb/debian/linux-libc-dev@6.1.55-1?arch=amd64&distro=debian-12&upstream=linux",
+            "linux-libc-dev",
+            "Debian:12",
+            "6.1.55-1",
+        )
+        self._assert_purl_query(
+            "pkg:deb/ubuntu/linux-libc-dev@5.15.0-91.101?arch=amd64&distro=ubuntu-22.04&upstream=linux"
+        )
+
     @patch("requests.Session.post")
     def test_mixed_batch_maps_results_to_components(self, mock_requests_post):
         mock_requests_post.return_value = _response(
@@ -877,3 +889,22 @@ class TestOSVScannerSourcePackageObservations(BaseTestCase):
         observations = self._observations("pkg:deb/debian/libuuid1@2.38.1-5?distro=debian-12", "2.38.1-5")
 
         self.assertEqual([], observations)
+
+    def test_recommendation(self):
+        fixed_range = {"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "2.38.2-1"}]}
+        affected = {"package": {"name": "util-linux", "ecosystem": "Debian:12"}, "ranges": [fixed_range]}
+        OSV_Cache.objects.filter(osv_id="DEBIAN-CVE-2024-28085").update(
+            data=dumps({"id": "DEBIAN-CVE-2024-28085", "affected": [affected]})
+        )
+
+        # The source package has its own version
+        observations = self._observations(
+            "pkg:deb/debian/bsdutils@1:2.38.1-5%2Bb1?distro=debian-12&upstream=util-linux%402.38.1-5", "1:2.38.1-5+b1"
+        )
+        self.assertEqual("Update to version 2.38.2-1 of the source package util-linux", observations[0].recommendation)
+
+        # The source package has the same version as the binary package
+        observations = self._observations(
+            "pkg:deb/debian/libuuid1@2.38.1-5?distro=debian-12&upstream=util-linux", "2.38.1-5"
+        )
+        self.assertEqual("Update to version 2.38.2-1", observations[0].recommendation)
