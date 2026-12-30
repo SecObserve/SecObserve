@@ -6,7 +6,6 @@ from django.db.models.query import QuerySet
 from django.utils import timezone
 
 from application.access_control.services.current_user import get_current_user
-from application.commons.models import Settings
 from application.core.models import (
     Observation,
     Product,
@@ -36,25 +35,11 @@ EVALUATION_RESULT_MAPPING = {
 }
 
 
-def get_product_by_id(
-    product_id: int,
-    is_product_group: bool = None,
-    with_observation_annotations: bool = False,
-    with_metrics_annotations: bool = False,
-) -> Optional[Product]:
+def get_product_by_id(product_id: int, is_product_group: bool = None) -> Optional[Product]:
     try:
         if is_product_group is None:
             return Product.objects.get(id=product_id)
-        product = Product.objects.get(id=product_id, is_product_group=is_product_group)
-        if with_observation_annotations or with_metrics_annotations:
-            settings = Settings.load()
-            populate_product_count_annotations(
-                [product],
-                is_product_group=is_product_group,
-                use_metrics=with_metrics_annotations and not with_observation_annotations,
-                include_license_counts=settings.feature_license_management,
-            )
-        return product
+        return Product.objects.get(id=product_id, is_product_group=is_product_group)
     except Product.DoesNotExist:
         return None
 

@@ -9,6 +9,7 @@ from application.core.queries.observation import (
 )
 from application.core.services.security_gate import (
     SEVERITIES,
+    SEVERITY_TITLES,
     check_security_gate,
     check_security_gate_observation,
     check_security_gates,
@@ -23,688 +24,168 @@ from unittests.base_test_case import BaseTestCase
 from unittests.core.observation_fixtures import ObservationFixtureMixin
 
 
-class TestSecurityGate(BaseTestCase):
-    @patch("application.core.services.security_gate.emit_security_gate_event")
-    @patch("application.core.models.Product.save")
-    @patch("application.core.services.security_gate.send_product_security_gate_notification")
-    def test_security_gate_event_only_when_changed(self, _notification_mock, _save_mock, emit_mock):
-        product = Product(security_gate_passed=True, security_gate_active=False)
-        check_security_gate(product)
-        emit_mock.assert_called_once_with(product)
-
-        emit_mock.reset_mock()
-        check_security_gate(product)
-        emit_mock.assert_not_called()
-
-    @patch("application.core.models.Product.save")
-    @patch("application.core.services.security_gate.send_product_security_gate_notification")
-    def test_check_security_gate_unchanged(self, notification_mock, save_mock):
-        product = Product(security_gate_passed=None, security_gate_active=False)
-
-        check_security_gate(product)
-
-        self.assertIsNone(product.security_gate_passed)
-        save_mock.assert_not_called()
-        notification_mock.assert_not_called()
-
-    @patch("application.core.models.Product.save")
-    @patch("application.core.services.security_gate.send_product_security_gate_notification")
-    def test_check_security_gate_false_and_changed(self, notification_mock, save_mock):
-        product = Product(security_gate_passed=True, security_gate_active=False)
-
-        check_security_gate(product)
-
-        self.assertIsNone(product.security_gate_passed)
-        save_mock.assert_called()
-        notification_mock.assert_called_with(product)
-
-    @patch("application.core.models.Product.save")
-    @patch("application.core.services.security_gate.send_product_security_gate_notification")
-    def test_check_security_gate_false_and_changed_product_group(self, notification_mock, save_mock):
-        product_group = Product(is_product_group=True, security_gate_active=False)
-        product = Product(
-            product_group=product_group,
-            security_gate_passed=True,
-            security_gate_active=True,
+class TestCheckSecurityGate(BaseTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.parser = Parser.objects.create(
+            name="parser", type=Parser_Type.TYPE_MANUAL, source=Parser_Source.SOURCE_MANUAL
         )
+
+    def setUp(self):
+        super().setUp()
+        self.notification_mock = self._patch("send_product_security_gate_notification")
+        self.emit_mock = self._patch("emit_security_gate_event")
+
+    def _patch(self, name):
+        patcher = patch(f"application.core.services.security_gate.{name}")
+        self.addCleanup(patcher.stop)
+        return patcher.start()
+
+    def _create_observations(self, product, severity, number=2):
+        for index in range(number):
+            Observation.objects.create(
+                title=f"{severity}_{index}",
+                product=product,
+                parser=self.parser,
+                parser_severity=SEVERITY_TITLES[severity],
+                parser_status=Status.STATUS_OPEN,
+                import_last_seen=timezone.now(),
+            )
+
+    @staticmethod
+    def _thresholds(exceeded_severity=None):
+        # 2 observations exceed only the threshold of the given severity
+        return {
+            f"security_gate_threshold_{severity}": 1 if severity == exceeded_severity else 3 for severity in SEVERITIES
+        }
+
+    def _assert_check(self, product, expected, changed):
+        self.notification_mock.reset_mock()
+        self.emit_mock.reset_mock()
 
         check_security_gate(product)
 
-        self.assertIsNone(product.security_gate_passed)
-        save_mock.assert_called()
-        notification_mock.assert_called_with(product)
+        self.assertIs(product.security_gate_passed, expected)
+        self.assertNotIn("security_gate_passed", product.get_dirty_fields())
+        self.assertIs(Product.objects.get(pk=product.pk).security_gate_passed, expected)
+        if changed:
+            self.notification_mock.assert_called_once_with(product)
+            self.emit_mock.assert_called_once_with(product)
+        else:
+            self.notification_mock.assert_not_called()
+            self.emit_mock.assert_not_called()
 
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_true_critical(self, get_product_mock):
-        product = Product(
-            id=999,
-            security_gate_passed=False,
-            security_gate_active=True,
-            security_gate_threshold_critical=1,
-        )
-        product.active_critical_observation_count = 2
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
+    def test_product_group_is_rejected(self):
+        with self.assertRaises(ValueError):
+            check_security_gate(Product(is_product_group=True))
 
-        get_product_mock.return_value = product
+    def test_disabled_unchanged(self):
+        product = Product.objects.create(name="product", security_gate_active=False)
 
-        check_security_gate(product)
+        self._assert_check(product, None, changed=False)
 
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
+    def test_disabled_and_changed(self):
+        product = Product.objects.create(name="product", security_gate_passed=True, security_gate_active=False)
 
-    @patch("application.core.services.security_gate.get_product_by_id")
-    @patch("application.core.models.Product.save")
-    @patch("application.notifications.models.Notification.save")
-    def test_check_security_gate_true_critical_product_group(
-        self, notification_save_mock, product_save_mock, get_product_mock
-    ):
-        product_group = Product(
-            is_product_group=True,
-            security_gate_active=True,
-            security_gate_threshold_critical=1,
-        )
-        product = Product(
-            id=999,
-            product_group=product_group,
-            security_gate_passed=True,
-            security_gate_active=False,
-        )
-        product.active_critical_observation_count = 2
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
+        self._assert_check(product, None, changed=True)
+        self._assert_check(product, None, changed=False)
 
-        get_product_mock.return_value = product
-
-        with self.captureOnCommitCallbacks(execute=True):
-            check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-        product_save_mock.assert_called()
-        notification_save_mock.assert_called()
-
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_true_high(self, get_product_mock):
-        product = Product(
-            id=999,
-            security_gate_passed=False,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=1,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 2
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
+    def test_disabled_and_changed_product_group(self):
+        product_group = Product.objects.create(name="group", is_product_group=True, security_gate_active=False)
+        product = Product.objects.create(
+            name="product", product_group=product_group, security_gate_passed=True, security_gate_active=True
         )
 
-    @patch("application.core.services.security_gate.get_product_by_id")
-    @patch("application.core.models.Product.save")
-    @patch("application.notifications.models.Notification.save")
-    def test_check_security_gate_true_high_product_group(
-        self, notification_save_mock, product_save_mock, get_product_mock
-    ):
-        product_group = Product(
-            is_product_group=True,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=1,
-        )
-        product = Product(
-            id=999,
-            product_group=product_group,
-            security_gate_passed=True,
-            security_gate_active=False,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 2
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
+        self._assert_check(product, None, changed=True)
 
-        get_product_mock.return_value = product
+    def test_exceeded_threshold_of_product(self):
+        for severity in SEVERITIES:
+            with self.subTest(severity=severity):
+                product = Product.objects.create(
+                    name=severity, security_gate_passed=True, security_gate_active=True, **self._thresholds(severity)
+                )
+                self._create_observations(product, severity)
 
-        with self.captureOnCommitCallbacks(execute=True):
-            check_security_gate(product)
+                self._assert_check(product, False, changed=True)
+                self._assert_check(product, False, changed=False)
 
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-        product_save_mock.assert_called()
-        notification_save_mock.assert_called()
+    def test_exceeded_threshold_of_product_group(self):
+        for severity in SEVERITIES:
+            with self.subTest(severity=severity):
+                product_group = Product.objects.create(
+                    name=f"group_{severity}",
+                    is_product_group=True,
+                    security_gate_active=True,
+                    **self._thresholds(severity),
+                )
+                product = Product.objects.create(
+                    name=severity, product_group=product_group, security_gate_passed=True, security_gate_active=False
+                )
+                self._create_observations(product, severity)
 
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_true_medium(self, get_product_mock):
-        product = Product(
-            id=999,
-            security_gate_passed=False,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=3,
-            security_gate_threshold_medium=1,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 2
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-
-    @patch("application.core.services.security_gate.get_product_by_id")
-    @patch("application.core.models.Product.save")
-    @patch("application.notifications.models.Notification.save")
-    def test_check_security_gate_true_medium_product_group(
-        self, notification_save_mock, product_save_mock, get_product_mock
-    ):
-        product_group = Product(
-            is_product_group=True,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=3,
-            security_gate_threshold_medium=1,
-        )
-        product = Product(
-            id=999,
-            product_group=product_group,
-            security_gate_passed=True,
-            security_gate_active=False,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 2
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
-
-        get_product_mock.return_value = product
-
-        with self.captureOnCommitCallbacks(execute=True):
-            check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-        product_save_mock.assert_called()
-        notification_save_mock.assert_called()
-
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_true_low(self, get_product_mock):
-        product = Product(
-            id=999,
-            security_gate_passed=False,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=3,
-            security_gate_threshold_medium=3,
-            security_gate_threshold_low=1,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 2
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-
-    @patch("application.core.services.security_gate.get_product_by_id")
-    @patch("application.core.models.Product.save")
-    @patch("application.notifications.models.Notification.save")
-    def test_check_security_gate_true_low_product_group(
-        self, notification_save_mock, product_save_mock, get_product_mock
-    ):
-        product_group = Product(
-            id=999,
-            is_product_group=True,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=3,
-            security_gate_threshold_medium=3,
-            security_gate_threshold_low=1,
-        )
-        product = Product(
-            id=999,
-            product_group=product_group,
-            security_gate_passed=True,
-            security_gate_active=False,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 2
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
-
-        get_product_mock.return_value = product
-
-        with self.captureOnCommitCallbacks(execute=True):
-            check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-        product_save_mock.assert_called()
-        notification_save_mock.assert_called()
-
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_true_none(self, get_product_mock):
-        product = Product(
-            id=999,
-            security_gate_passed=False,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=3,
-            security_gate_threshold_medium=3,
-            security_gate_threshold_low=3,
-            security_gate_threshold_none=1,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 2
-        product.active_unknown_observation_count = 0
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-
-    @patch("application.core.services.security_gate.get_product_by_id")
-    @patch("application.core.models.Product.save")
-    @patch("application.notifications.models.Notification.save")
-    def test_check_security_gate_true_none_product_group(
-        self, notification_save_mock, product_save_mock, get_product_mock
-    ):
-        product_group = Product(
-            is_product_group=True,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=3,
-            security_gate_threshold_medium=3,
-            security_gate_threshold_low=3,
-            security_gate_threshold_none=1,
-        )
-        product = Product(
-            id=999,
-            product_group=product_group,
-            security_gate_passed=True,
-            security_gate_active=False,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 2
-        product.active_unknown_observation_count = 0
-
-        get_product_mock.return_value = product
-
-        with self.captureOnCommitCallbacks(execute=True):
-            check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-        product_save_mock.assert_called()
-        notification_save_mock.assert_called()
-
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_true_unknown(self, get_product_mock):
-        product = Product(
-            id=999,
-            security_gate_passed=False,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=3,
-            security_gate_threshold_medium=3,
-            security_gate_threshold_low=3,
-            security_gate_threshold_none=3,
-            security_gate_threshold_unknown=1,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 2
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-
-    @patch("application.core.services.security_gate.get_product_by_id")
-    @patch("application.core.models.Product.save")
-    @patch("application.notifications.models.Notification.save")
-    def test_check_security_gate_true_unknown_product_group(
-        self, notification_save_mock, product_save_mock, get_product_mock
-    ):
-        product_group = Product(
-            is_product_group=True,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=3,
-            security_gate_threshold_medium=3,
-            security_gate_threshold_low=3,
-            security_gate_threshold_none=3,
-            security_gate_threshold_unknown=1,
-        )
-        product = Product(
-            id=999,
-            product_group=product_group,
-            security_gate_passed=True,
-            security_gate_active=False,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 2
-
-        get_product_mock.return_value = product
-
-        with self.captureOnCommitCallbacks(execute=True):
-            check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-        product_save_mock.assert_called()
-        notification_save_mock.assert_called()
-
-    @patch("application.core.services.security_gate.get_product_by_id")
-    @patch("application.core.models.Product.save")
-    def test_check_security_gate_true_no_match(self, product_save_mock, get_product_mock):
-        product = Product(
-            id=999,
-            security_gate_passed=True,
-            security_gate_active=True,
-            security_gate_threshold_critical=3,
-            security_gate_threshold_high=3,
-            security_gate_threshold_medium=3,
-            security_gate_threshold_low=3,
-            security_gate_threshold_none=3,
-            security_gate_threshold_unknown=3,
-        )
-        product.active_critical_observation_count = 2
-        product.active_high_observation_count = 2
-        product.active_medium_observation_count = 2
-        product.active_low_observation_count = 2
-        product.active_none_observation_count = 2
-        product.active_unknown_observation_count = 2
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertTrue(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-        product_save_mock.assert_not_called()
+                self._assert_check(product, False, changed=True)
 
     @patch("application.commons.models.Settings.load")
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_none_critical(self, get_product_mock, mock_settings_load):
-        settings = Settings()
-        settings.security_gate_threshold_critical = 1
-        mock_settings_load.return_value = settings
+    def test_exceeded_threshold_of_settings(self, mock_settings_load):
+        for severity in SEVERITIES:
+            with self.subTest(severity=severity):
+                mock_settings_load.return_value = Settings(**self._thresholds(severity))
+                product = Product.objects.create(name=severity, security_gate_passed=True)
+                self._create_observations(product, severity)
 
-        product = Product(
-            id=999,
-            security_gate_passed=False,
+                self._assert_check(product, False, changed=True)
+
+    def test_no_exceeded_threshold_of_product(self):
+        product = Product.objects.create(
+            name="product", security_gate_passed=True, security_gate_active=True, **self._thresholds()
         )
-        product.active_critical_observation_count = 2
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
+        for severity in SEVERITIES:
+            self._create_observations(product, severity)
 
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
+        self._assert_check(product, True, changed=False)
 
     @patch("application.commons.models.Settings.load")
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_none_high(self, get_product_mock, mock_settings_load):
-        settings = Settings()
-        settings.security_gate_threshold_critical = 3
-        settings.security_gate_threshold_high = 1
-        mock_settings_load.return_value = settings
+    def test_no_exceeded_threshold_of_settings(self, mock_settings_load):
+        mock_settings_load.return_value = Settings(**self._thresholds())
+        product = Product.objects.create(name="product", security_gate_passed=True)
+        for severity in SEVERITIES:
+            self._create_observations(product, severity)
 
-        product = Product(
-            id=999,
-            security_gate_passed=False,
+        self._assert_check(product, True, changed=False)
+
+    def test_threshold_changed_during_an_import(self):
+        # (result before the import, result of the import, new threshold, correct result for 2 observations)
+        for before, imported, threshold, expected in ((True, False, 3, True), (False, True, 1, False)):
+            with self.subTest(threshold=threshold):
+                product = Product.objects.create(
+                    name=f"product_{threshold}", security_gate_active=True, security_gate_passed=before
+                )
+                self._create_observations(product, "critical")
+                stale_product = Product.objects.get(pk=product.pk)
+                Product.objects.filter(pk=product.pk).update(security_gate_passed=imported)
+
+                stale_product.security_gate_threshold_critical = threshold
+                stale_product.save()
+
+                self.assertIs(Product.objects.get(pk=product.pk).security_gate_passed, expected)
+
+    def test_import_uses_thresholds_changed_in_the_meantime(self):
+        product = Product.objects.create(
+            name="product", security_gate_active=True, security_gate_passed=True, security_gate_threshold_critical=0
         )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 2
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
+        self._create_observations(product, "critical")
+        Product.objects.filter(pk=product.pk).update(security_gate_threshold_critical=3)
 
-        get_product_mock.return_value = product
+        self._assert_check(product, True, changed=False)
 
-        check_security_gate(product)
+    def test_outdated_instance_is_corrected_without_notification(self):
+        product = Product.objects.create(name="product", security_gate_active=False, security_gate_passed=True)
+        Product.objects.filter(pk=product.pk).update(security_gate_passed=None)
 
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
+        self._assert_check(product, None, changed=False)
 
-    @patch("application.commons.models.Settings.load")
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_none_medium(self, get_product_mock, mock_settings_load):
-        settings = Settings()
-        settings.security_gate_threshold_critical = 3
-        settings.security_gate_threshold_high = 3
-        settings.security_gate_threshold_medium = 1
-        mock_settings_load.return_value = settings
 
-        product = Product(
-            id=999,
-            security_gate_passed=False,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 2
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-
-    @patch("application.commons.models.Settings.load")
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_none_low(self, get_product_mock, mock_settings_load):
-        settings = Settings()
-        settings.security_gate_threshold_critical = 3
-        settings.security_gate_threshold_high = 3
-        settings.security_gate_threshold_medium = 3
-        settings.security_gate_threshold_low = 1
-        mock_settings_load.return_value = settings
-
-        product = Product(
-            id=999,
-            security_gate_passed=False,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 2
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 0
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-
-    @patch("application.commons.models.Settings.load")
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_none_none(self, get_product_mock, mock_settings_load):
-        settings = Settings()
-        settings.security_gate_threshold_critical = 3
-        settings.security_gate_threshold_high = 3
-        settings.security_gate_threshold_medium = 3
-        settings.security_gate_threshold_low = 3
-        settings.security_gate_threshold_none = 1
-        mock_settings_load.return_value = settings
-
-        product = Product(
-            id=999,
-            security_gate_passed=False,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 2
-        product.active_unknown_observation_count = 0
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-
-    @patch("application.commons.models.Settings.load")
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_none_unknown(self, get_product_mock, mock_settings_load):
-        settings = Settings()
-        settings.security_gate_threshold_critical = 3
-        settings.security_gate_threshold_high = 3
-        settings.security_gate_threshold_medium = 3
-        settings.security_gate_threshold_low = 3
-        settings.security_gate_threshold_none = 3
-        settings.security_gate_threshold_unknown = 1
-        mock_settings_load.return_value = settings
-
-        product = Product(
-            id=999,
-            security_gate_passed=False,
-        )
-        product.active_critical_observation_count = 0
-        product.active_high_observation_count = 0
-        product.active_medium_observation_count = 0
-        product.active_low_observation_count = 0
-        product.active_none_observation_count = 0
-        product.active_unknown_observation_count = 2
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertFalse(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-
-    @patch("application.commons.models.Settings.load")
-    @patch("application.core.services.security_gate.get_product_by_id")
-    def test_check_security_gate_none_no_match(self, get_product_mock, mock_settings_load):
-        settings = Settings()
-        settings.security_gate_threshold_critical = 3
-        settings.security_gate_threshold_high = 3
-        settings.security_gate_threshold_medium = 3
-        settings.security_gate_threshold_low = 3
-        settings.security_gate_threshold_none = 3
-        settings.security_gate_threshold_unknown = 3
-        mock_settings_load.return_value = settings
-
-        product = Product(
-            id=999,
-            security_gate_passed=True,
-        )
-        product.active_critical_observation_count = 2
-        product.active_high_observation_count = 2
-        product.active_medium_observation_count = 2
-        product.active_low_observation_count = 2
-        product.active_none_observation_count = 2
-        product.active_unknown_observation_count = 2
-
-        get_product_mock.return_value = product
-
-        check_security_gate(product)
-
-        self.assertTrue(product.security_gate_passed)
-        get_product_mock.assert_called_once_with(
-            product_id=999, is_product_group=False, with_observation_annotations=True
-        )
-
+class TestCheckSecurityGateObservation(BaseTestCase):
     @patch("application.core.services.security_gate.check_security_gate")
     def test_check_security_gate_observation_same_branch(self, mock):
         self.product_1.repository_default_branch = self.branch_1
