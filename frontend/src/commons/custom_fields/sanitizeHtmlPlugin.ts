@@ -12,8 +12,8 @@ import {
     realmPlugin,
 } from "@mdxeditor/editor";
 
-type MdxJsxAttribute = ReturnType<GenericHTMLNode["getAttributes"]>[number];
 type MdastHTMLAttributes = MdastHTMLNode["attributes"];
+type MdxJsxAttribute = Extract<MdastHTMLAttributes[number], { type: "mdxJsxAttribute" }>;
 
 // Markdown content is untrusted, so raw HTML in the editor may only produce these tags.
 // All other tags are shown as text. img is not listed, it is handled by the image plugin.
@@ -204,7 +204,7 @@ class SafeHTMLNode extends GenericHTMLNode {
     }
 }
 
-function $createSafeHTMLNode(tag: KnownHTMLTagType, type: MdxNodeType, attributes: MdxJsxAttribute[]): SafeHTMLNode {
+function $createSafeHTMLNode(tag: KnownHTMLTagType, type: MdxNodeType, attributes: MdastHTMLAttributes): SafeHTMLNode {
     return lexical.$applyNodeReplacement(new SafeHTMLNode(tag, type, attributes));
 }
 
@@ -226,9 +226,7 @@ const SafeHTMLVisitor: MdastImportVisitor<MdastHTMLNode> = {
     testNode: isMdastHTMLNode,
     visitNode({ mdastNode, actions }) {
         // All attributes are kept, including expression attributes, to export them unchanged.
-        // GenericHTMLNode is typed with MdxJsxAttribute only, but MDXEditor passes all attributes as well.
-        const attributes = mdastNode.attributes as MdxJsxAttribute[];
-        actions.addAndStepInto($createSafeHTMLNode(mdastNode.name, mdastNode.type, attributes));
+        actions.addAndStepInto($createSafeHTMLNode(mdastNode.name, mdastNode.type, mdastNode.attributes));
     },
     priority: -50,
 };
