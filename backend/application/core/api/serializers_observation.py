@@ -388,7 +388,7 @@ class ObservationUpdateSerializer(ModelSerializer):
         push_observation_to_issue_tracker(observation, get_current_user())
         if observation.branch:
             observation.branch.last_import = timezone.now()
-            observation.branch.save()
+            observation.branch.save(update_fields=["last_import"])
 
         return observation
 
@@ -482,7 +482,7 @@ class ObservationCreateSerializer(ModelSerializer):
         push_observation_to_issue_tracker(observation, get_current_user())
         if observation.branch:
             observation.branch.last_import = timezone.now()
-            observation.branch.save()
+            observation.branch.save(update_fields=["last_import"])
 
         return observation
 
