@@ -949,6 +949,16 @@ Recommended alternatives:
             ("pkg:deb/debian/libssl3@3.0.11-1", "Debian:12", "libssl3", "3.0.11-1"),
             ("pkg:deb/debian/libssl3@3.0.11-1?arch=amd64", "Debian:12", "libssl3", "3.0.11-1"),
             ("pkg:deb/debian/libssl3@3.0.11-1?upstream=%403.0.11-2", "Debian:12", "libssl3", "3.0.11-1"),
+            # The source package is the kernel
+            ("pkg:deb/debian/linux-libc-dev@6.1.55-1?upstream=linux", "Debian:12", "linux-libc-dev", "6.1.55-1"),
+            (
+                "pkg:deb/ubuntu/linux-aws-headers-5.15.0-1050@5.15.0-1050.55?upstream=linux-aws",
+                "Ubuntu:22.04:LTS",
+                "linux-aws-headers-5.15.0-1050",
+                "5.15.0-1050.55",
+            ),
+            # Not a kernel, but the PAM library
+            ("pkg:apk/alpine/linux-pam-dev@1.5.2-r10?upstream=linux-pam", "Alpine:v3.18", "linux-pam", "1.5.2-r10"),
             # The OSV ecosystem is unknown or doesn't list source packages only
             ("pkg:deb/debian/libssl3@3.0.11-1?upstream=openssl", None, "libssl3", "3.0.11-1"),
             ("pkg:deb/debian/libssl3@3.0.11-1?upstream=openssl", "TuxCare:Debian:10", "libssl3", "3.0.11-1"),
