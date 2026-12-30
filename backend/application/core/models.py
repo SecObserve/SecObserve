@@ -39,7 +39,7 @@ from application.issue_tracker.types import Issue_Tracker
 from application.licenses.types import Component_Type
 
 
-class Product(Model, DirtyFieldsMixin):  # pylint: disable=too-many-instance-attributes
+class Product(DirtyFieldsMixin, Model):  # pylint: disable=too-many-instance-attributes
     name = CharField(max_length=255, unique=True)
     description = TextField(max_length=2048, blank=True)
 
@@ -196,19 +196,9 @@ class Product(Model, DirtyFieldsMixin):  # pylint: disable=too-many-instance-att
         return self.name
 
     def save(self, *args: Any, **kwargs: Any) -> None:
-        # An instance loaded before a concurrent change must not reset the change timestamps,
-        # the product metrics are only recalculated when they change.
+        # An instance loaded before a concurrent change must not reset the fields it hasn't changed itself
         if not self._state.adding and kwargs.get("update_fields") is None:
-            unchanged_fields = {"last_observation_change", "last_license_change"} - self.get_dirty_fields().keys()
-            if unchanged_fields:
-                deferred_fields = self.get_deferred_fields()
-                kwargs["update_fields"] = [
-                    field.name
-                    for field in self._meta.concrete_fields
-                    if not field.primary_key
-                    and field.name not in unchanged_fields
-                    and field.attname not in deferred_fields
-                ]
+            kwargs["update_fields"] = self.get_dirty_fields(check_relationship=True).keys()
         super().save(*args, **kwargs)
 
 

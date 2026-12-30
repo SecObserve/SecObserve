@@ -92,6 +92,22 @@ class TestProductSave(BaseTestCase):
         self.assertEqual(product.last_observation_change, saved_product.last_observation_change)
         self.assertEqual(product.last_license_change, saved_product.last_license_change)
 
+    def test_instance_loaded_before_an_import_does_not_reset_its_results(self):
+        product = Product.objects.create(name="product")
+        stale_product = Product.objects.get(pk=product.pk)
+        Product.objects.filter(pk=stale_product.pk).update(has_source=True, security_gate_passed=False)
+        product_group = Product.objects.create(name="product_group", is_product_group=True)
+
+        stale_product.description = "description"
+        stale_product.product_group = product_group
+        stale_product.save()
+
+        saved_product = Product.objects.get(pk=stale_product.pk)
+        self.assertEqual("description", saved_product.description)
+        self.assertEqual(product_group, saved_product.product_group)
+        self.assertTrue(saved_product.has_source)
+        self.assertIs(saved_product.security_gate_passed, False)
+
     def test_changed_timestamp_is_saved(self):
         product = Product.objects.create(name="product")
         last_license_change = product.last_license_change
@@ -102,3 +118,14 @@ class TestProductSave(BaseTestCase):
         saved_product = Product.objects.get(pk=product.pk)
         self.assertEqual(product.last_observation_change, saved_product.last_observation_change)
         self.assertEqual(last_license_change, saved_product.last_license_change)
+
+    def test_changed_field_of_partly_loaded_product_is_saved(self):
+        product = Product.objects.create(name="product")
+        partly_loaded_product = Product.objects.only("name").get(pk=product.pk)
+
+        # Reading the field loads it from the database
+        self.assertFalse(partly_loaded_product.has_source)
+        partly_loaded_product.has_source = True
+        partly_loaded_product.save()
+
+        self.assertTrue(Product.objects.get(pk=product.pk).has_source)

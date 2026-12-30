@@ -11,7 +11,6 @@ from application.core.queries.observation import (
 )
 from application.core.queries.product import (
     get_default_branch_filter,
-    get_product_by_id,
     populate_product_count_annotations,
 )
 from application.core.types import Severity, Status
@@ -43,26 +42,23 @@ def check_security_gate(product: Product) -> None:
     if product.is_product_group:
         raise ValueError(f"{product.name} is a product group")
 
+    # The instance might have been loaded before a concurrent change of the thresholds or the result
+    current_product = Product.objects.select_related("product_group").get(pk=product.pk)
     new_security_gate_passed = None
 
-    thresholds = get_security_gate_thresholds(product)
+    thresholds = get_security_gate_thresholds(current_product)
     if thresholds is not None:
-        annotated_product = get_product_by_id(
-            product_id=product.pk, is_product_group=False, with_observation_annotations=True
-        )
-        if not annotated_product:
-            raise ValueError(f"Product {product.pk} not found while calculating security gate.")
-
+        populate_product_count_annotations([current_product], is_product_group=False)
         new_security_gate_passed = evaluate_security_gate(
-            annotated_product, thresholds, get_security_gate_priority_thresholds(product)
+            current_product, thresholds, get_security_gate_priority_thresholds(current_product)
         )
 
-    _update_security_gate(product, new_security_gate_passed)
+    _update_security_gate(product, new_security_gate_passed, current_product.security_gate_passed)
 
 
 def check_security_gates(products: QuerySet[Product]) -> None:
     # Many products at once, e.g. when the thresholds they inherit have changed: the observations are counted for a
-    # batch of products in one query, without the license counts that check_security_gate() loads as well.
+    # batch of products in one query.
     settings = Settings.load()
     for batch in batched(products.select_related("product_group"), SECURITY_GATES_BATCH_SIZE):
         thresholds_of_products = [
@@ -86,14 +82,19 @@ def check_security_gates(products: QuerySet[Product]) -> None:
             security_gate_passed = (
                 evaluate_security_gate(product, thresholds, priority_thresholds) if thresholds is not None else None
             )
-            _update_security_gate(product, security_gate_passed)
+            _update_security_gate(product, security_gate_passed, product.security_gate_passed)
 
 
-def _update_security_gate(product: Product, new_security_gate_passed: Optional[bool]) -> None:
-    if product.security_gate_passed != new_security_gate_passed:
+def _update_security_gate(
+    product: Product, new_security_gate_passed: Optional[bool], current_security_gate_passed: Optional[bool]
+) -> None:
+    changed = current_security_gate_passed != new_security_gate_passed
+    # An outdated instance is saved as well, otherwise its field would stay dirty and be written by a later save
+    if changed or product.security_gate_passed != new_security_gate_passed:
         product.security_gate_passed = new_security_gate_passed
         # Only this field, the product might be in the middle of saving other changes (audit trail)
         product.save(update_fields=["security_gate_passed"])
+    if changed:
         send_product_security_gate_notification(product)
         emit_security_gate_event(product)
 

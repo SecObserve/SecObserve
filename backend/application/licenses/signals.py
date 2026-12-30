@@ -44,7 +44,7 @@ def license_component_post_save(  # pylint: disable=unused-argument
     # sender is needed according to Django documentation
     if not raw and (created or "evaluation_result" in instance.get_dirty_fields().keys()):
         instance.product.last_license_change = timezone.now()
-        instance.product.save()
+        instance.product.save(update_fields=["last_license_change"])
 
 
 @receiver(post_delete, sender=License_Component)
@@ -55,4 +55,4 @@ def license_component_post_delete(  # pylint: disable=unused-argument
         return
 
     instance.product.last_license_change = timezone.now()
-    instance.product.save()
+    instance.product.save(update_fields=["last_license_change"])

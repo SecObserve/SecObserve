@@ -368,7 +368,7 @@ def assessment_approval(  # pylint: disable=too-many-positional-arguments
         )
         # The approval applies the assessment without a new observation log, which would mark the product as changed
         product.last_observation_change = timezone.now()
-        product.save()
+        product.save(update_fields=["last_observation_change"])
 
         push_observation_to_issue_tracker(observation_log.observation, get_current_user())
 

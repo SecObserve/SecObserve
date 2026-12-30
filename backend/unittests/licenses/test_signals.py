@@ -27,7 +27,7 @@ class TestLicenseSignals(SimpleTestCase):
 
         license_component_post_delete(License_Component, component, origin=component)
 
-        product.save.assert_called_once_with()
+        product.save.assert_called_once_with(update_fields=["last_license_change"])
 
     def test_product_cascade_skips_redundant_product_update(self) -> None:
         product = MagicMock(spec=Product)

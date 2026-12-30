@@ -22,9 +22,11 @@ def set_default_branch(branch: Branch, created: bool) -> None:
 
 
 def _set_repository_default_branch(product: Product, branch: Optional[Branch]) -> None:
+    update_fields = ["repository_default_branch"]
     if product.repository_default_branch_id != (branch.pk if branch else None):
         # The metrics count the observations and licenses of the default branch
         product.last_observation_change = timezone.now()
         product.last_license_change = product.last_observation_change
+        update_fields += ["last_observation_change", "last_license_change"]
     product.repository_default_branch = branch
-    product.save()
+    product.save(update_fields=update_fields)

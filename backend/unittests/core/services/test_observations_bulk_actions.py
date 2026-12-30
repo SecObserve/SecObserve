@@ -128,7 +128,7 @@ class TestObservationsBulkActions(BaseTestCase):
             call(self.product_1, "issue_2", self.user_internal),
         ]
         check_security_gate_mock.assert_called_once()
-        self.product_1.save.assert_called_once()
+        self.product_1.save.assert_called_once_with(update_fields=["last_observation_change"])
 
     @patch("application.core.models.Observation.objects.filter")
     def test_check_observations_count(self, mock):

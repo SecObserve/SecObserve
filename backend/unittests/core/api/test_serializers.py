@@ -1401,6 +1401,48 @@ class TestObservationCreateSerializerWebhook(BaseTestCase):
         mock_emit.assert_not_called()
 
 
+class TestObservationSerializerBranch(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.product = Product.objects.create(name="product")
+        self.branch = Branch.objects.create(product=self.product, name="branch")
+        # Settings changed after the branch has been loaded
+        Branch.objects.filter(pk=self.branch.pk).update(purl="pkg:generic/changed", housekeeping_protect=True)
+        parser, _ = Parser.objects.get_or_create(
+            name="Manual", defaults={"type": Parser_Type.TYPE_MANUAL, "source": Parser_Source.SOURCE_MANUAL}
+        )
+        self.values = {
+            "product": self.product,
+            "branch": self.branch,
+            "title": "observation",
+            "parser": parser,
+            "parser_severity": Severity.SEVERITY_HIGH,
+            "parser_status": Status.STATUS_OPEN,
+            "import_last_seen": timezone.now(),
+        }
+
+    def _assert_only_last_import_changed(self):
+        branch = Branch.objects.get(pk=self.branch.pk)
+        self.assertIsNotNone(branch.last_import)
+        self.assertEqual("pkg:generic/changed", branch.purl)
+        self.assertTrue(branch.housekeeping_protect)
+
+    @patch("application.core.services.observation_log.get_current_user")
+    def test_create_keeps_changed_branch_settings(self, mock_user):
+        mock_user.return_value = User.objects.create(username="author")
+
+        ObservationCreateSerializer().create(self.values)
+
+        self._assert_only_last_import_changed()
+
+    def test_update_keeps_changed_branch_settings(self):
+        observation = Observation.objects.create(**self.values)
+
+        ObservationUpdateSerializer().update(observation, {"description": "description"})
+
+        self._assert_only_last_import_changed()
+
+
 class TestBranchServiceProductChange(BaseTestCase):
     def test_validate_branch_product_change(self):
         branch = Branch(product=Product(name="product_1"), name="branch")
