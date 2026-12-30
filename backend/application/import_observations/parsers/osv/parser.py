@@ -172,7 +172,7 @@ class OSVParser(BaseParser):
                             osv_cvss4_vector = affected_cvss4_vector
 
                         if fixed_version:
-                            recommendation = f"Update to version {fixed_version}"
+                            recommendation = self._get_recommendation(fixed_version, parsed_purl, product, branch)
 
                         break
 
@@ -444,6 +444,18 @@ class OSVParser(BaseParser):
         _, source_version = _get_source_package(parsed_purl, self.get_osv_ecosystem(parsed_purl, product, branch))
         return source_version or license_component.component_version
 
+    def _get_recommendation(
+        self, fixed_version: str, parsed_purl: PackageURL, product: Product, branch: Optional[Branch]
+    ) -> str:
+        """The fixed version is a version of the source package. That is only mentioned if the source package
+        has its own version, otherwise the fixed version fits the component as well."""
+        source_name, source_version = _get_source_package(
+            parsed_purl, self.get_osv_ecosystem(parsed_purl, product, branch)
+        )
+        if source_version:
+            return f"Update to version {fixed_version} of the source package {source_name}"
+        return f"Update to version {fixed_version}"
+
     def _get_configured_osv_ecosystem(self, product: Product, branch: Optional[Branch]) -> Optional[str]:
         if branch and branch.osv_linux_distribution and branch.osv_linux_release:
             return f"{branch.osv_linux_distribution}:{branch.osv_linux_release}"
@@ -707,11 +719,18 @@ def _get_dhi_osv_ecosystem(parsed_purl: PackageURL) -> Optional[str]:
 def _get_source_package(parsed_purl: PackageURL, osv_ecosystem: Optional[str]) -> tuple[str, str]:
     """The name and version of the source package, if the OSV ecosystem lists source packages. SBOM generators
     like Syft write it into the qualifier "upstream" of the purl, as "<name>" or, if its version differs from
-    the version of the binary package, as "<name>@<version>". Both are empty if they are not known."""
+    the version of the binary package, as "<name>@<version>". Both are empty if they are not known or if the
+    source package is the kernel."""
     distribution = (osv_ecosystem or "").split(":", 1)[0]
     if distribution not in OSV_Source_Package_Distributions.get(parsed_purl.type, frozenset()):
         return "", ""
 
     upstream = parsed_purl.qualifiers.get("upstream") if isinstance(parsed_purl.qualifiers, dict) else None
     name, _, version = (upstream or "").partition("@")
+
+    # The kernel has thousands of vulnerabilities, but its source package is mostly found for headers, e.g.
+    # "linux-libc-dev". Alpine is not included, its "linux-pam" is the PAM library and not a kernel.
+    if parsed_purl.type == "deb" and (name == "linux" or name.startswith("linux-")):
+        return "", ""
+
     return (name, version) if name else ("", "")
