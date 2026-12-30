@@ -445,6 +445,8 @@ def _process_data(  # pylint: disable=too-many-statements disable=too-many-local
         imported_observation.vulnerability_id
         for imported_observation in import_parameters.imported_observations
         if (imported_observation.vulnerability_id or "").startswith("CVE-")
+        # Not clipped yet, PostgreSQL rejects NUL characters in queries as well
+        and "\0" not in imported_observation.vulnerability_id
     ]
     epss_scores = get_epss_scores_by_cves(cves)
     exploit_informations = get_exploit_information_by_cves(cves)

@@ -13,9 +13,6 @@ def get_or_create_component(component: Component) -> Optional[Component]:
         return None
 
     _prepare_component(component)
-    component.identity_hash = _get_identity_hash(component)
-    # Clipped after the hash, otherwise long purls with different versions would be the same component
-    clip_fields("core", "Component", component)
 
     # type(component) instead of Component, so that data migrations can pass an instance of the
     # historical model from apps.get_model() and have the row written through that model.
@@ -51,8 +48,6 @@ def get_or_create_components(components: list[Component]) -> list[Optional[Compo
             continue
 
         _prepare_component(component)
-        component.identity_hash = _get_identity_hash(component)
-        clip_fields("core", "Component", component)
         identity_hashes.append(component.identity_hash)
         components_to_store.setdefault(component.identity_hash, component)
 
@@ -131,6 +126,10 @@ def _prepare_component(component: Component) -> None:
         component.purl_namespace = ""
 
     _prepare_name_version(component)
+
+    component.identity_hash = _get_identity_hash(component)
+    # Clipped after the hash, otherwise long purls with different versions would be the same component
+    clip_fields("core", "Component", component)
 
 
 def _prepare_name_version(component: Component) -> None:

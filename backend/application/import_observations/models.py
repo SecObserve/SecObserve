@@ -1,3 +1,5 @@
+from typing import Any
+
 from dirtyfields import DirtyFieldsMixin
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import (
@@ -21,6 +23,7 @@ from django.utils import timezone
 from encrypted_model_fields.fields import EncryptedCharField
 
 from application.access_control.models import User
+from application.commons.services.functions import clip_fields
 from application.core.models import Branch, Product, Service
 from application.import_observations.types import (
     Parser_Source,
@@ -116,6 +119,11 @@ class Vulnerability_Check(Model):
             "filename",
             "api_configuration_name",
         )
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        # The scanner is read from the imported file
+        clip_fields("import_observations", "Vulnerability_Check", self)
+        super().save(*args, **kwargs)
 
 
 class OSV_Cache(Model):

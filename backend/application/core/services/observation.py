@@ -301,9 +301,6 @@ def _normalize_description(observation: Observation) -> None:
         while observation.description.endswith("\n"):
             observation.description = observation.description[:-1]
 
-        # \u0000 can lead to SQL exceptions
-        observation.description = observation.description.replace("\u0000", "REDACTED_NULL")
-
 
 def _normalize_origin_component(observation: Observation) -> None:  # pylint: disable=too-many-branches
     if not observation.origin_component_name_version:

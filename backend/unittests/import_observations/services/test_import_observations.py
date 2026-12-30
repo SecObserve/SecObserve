@@ -1235,6 +1235,80 @@ class TestFileUploadObservations(BaseTestCase):
                 )
             )
 
+    @patch("application.import_observations.services.import_observations.get_exploit_information_by_cves")
+    @patch("application.import_observations.services.import_observations.get_epss_scores_by_cves")
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_observations_null_characters(self, mock_get_current_request, mock_epss, mock_exploit):
+        """PostgreSQL rejects NUL characters, SQLite doesn't"""
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        mock_epss.return_value = {}
+        mock_exploit.return_value = {}
+        register_parser("secobserve", "SecObserveParser")
+        observation = {
+            "title": "title\0",
+            "description": "description\0",
+            "recommendation": "recommendation\0",
+            "parser_severity": Severity.SEVERITY_HIGH,
+            "vulnerability_id": "CVE-2024-1\0",
+            "origin_component_name": "component\0",
+            "origin_component_version": "1.0\0",
+            "origin_source_file": "file\0",
+            "references": ["https://example.com/\0"],
+            "scanner": "scanner\0",
+        }
+        other_observation = {"title": "other", "vulnerability_id": "CVE-2024-2", "scanner": "scanner"}
+
+        with tempfile.TemporaryDirectory() as directory:
+            file_name = os.path.join(directory, "null_characters.json")
+            with open(file_name, "w") as file:
+                json.dump({"format": "SecObserve", "observations": [observation, other_observation]}, file)
+
+            product = Product.objects.get(id=1)
+            self.assertEqual((2, 0, 0), self._import_file(product, file_name)[:3])
+            self.assertEqual((0, 2, 0), self._import_file(product, file_name)[:3])
+
+        for mock in (mock_epss, mock_exploit):
+            self.assertEqual([call(["CVE-2024-2"])] * 2, mock.call_args_list)
+
+        imported_observation = Observation.objects.get(title="titleREDACTED_NULL")
+        self.assertEqual("descriptionREDACTED_NULL", imported_observation.description)
+        vulnerability_check = Vulnerability_Check.objects.get(filename="null_characters.json")
+        self.assertEqual("scannerREDACTED_NULL", vulnerability_check.scanner)
+        for instance in (
+            imported_observation,
+            imported_observation.origin_component,
+            imported_observation.references.get(),
+            imported_observation.evidences.get(),
+            vulnerability_check,
+        ):
+            for field in instance._meta.concrete_fields:
+                self.assertNotIn("\0", str(getattr(instance, field.attname)), field.name)
+
+    @patch("application.commons.services.global_request.get_current_request")
+    def test_file_upload_observations_numbers_in_text_fields(self, mock_get_current_request):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        register_parser("secobserve", "SecObserveParser")
+        observation = {
+            "title": 5,
+            "description": 6,
+            "vulnerability_id": 7,
+            "origin_component_name": "component",
+            "origin_component_version": 1.0,
+            "scanner": 8,
+        }
+
+        with tempfile.TemporaryDirectory() as directory:
+            file_name = os.path.join(directory, "numbers.json")
+            with open(file_name, "w") as file:
+                json.dump({"format": "SecObserve", "observations": [observation]}, file)
+
+            product = Product.objects.get(id=1)
+            self.assertEqual((1, 0, 0), self._import_file(product, file_name)[:3])
+            self.assertEqual((0, 1, 0), self._import_file(product, file_name)[:3])
+
+        imported_observation = Observation.objects.get(title="5")
+        self.assertEqual("component:1.0", imported_observation.origin_component_name_version)
+
     @patch("application.import_observations.services.import_observations.archive_uploaded_file")
     @patch("application.commons.services.global_request.get_current_request")
     def test_file_upload_archives_file(self, mock_get_current_request, mock_archive_uploaded_file):

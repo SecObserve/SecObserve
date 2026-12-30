@@ -31,11 +31,16 @@ def clip_fields(application: str, model: str, my_object: Any) -> None:
     Model = apps.get_model(application, model)
     for field in Model._meta.get_fields():
         if isinstance(field, (CharField, TextField)):
+            value = getattr(my_object, field.name)
+            if isinstance(value, str) and "\0" in value:
+                # PostgreSQL rejects NUL characters. Replaced before clipping, because it makes the value longer
+                value = value.replace("\0", "REDACTED_NULL")
+                setattr(my_object, field.name, value)
+
             # field.max_length instead of deconstruct(), which builds a kwargs dict for every
             # field of every object that is clipped during an import.
             max_length = field.max_length
             if max_length:
-                value = getattr(my_object, field.name)
                 if value and len(value) > max_length:
                     setattr(my_object, field.name, value[: max_length - 4] + " ...")
                     value = getattr(my_object, field.name)
