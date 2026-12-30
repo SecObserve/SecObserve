@@ -4,8 +4,10 @@ from unittest.mock import patch
 
 from django.core.management import call_command
 from django.db import connection
+from django.db.models import CharField
 from django.test.utils import CaptureQueriesContext
 
+from application.commons.services.functions import clip_fields
 from application.core.models import Component, Observation, Service
 from application.core.services.observation import (
     _get_string_to_hash,
@@ -718,6 +720,28 @@ class TestObservation(BaseTestCase):
 
                 self.assertEqual(url, observation.origin_endpoint_url)
                 self.assertEqual("", observation.origin_endpoint_hostname)
+
+    def test_normalize_observation_fields_long_values(self):
+        """Test that saving, which normalizes again, doesn't restore values clipped by the import"""
+        for values in (
+            {"origin_endpoint_url": f"https://{'a' * 300}/x"},
+            {"origin_endpoint_url": f"{'a' * 300}:x"},
+            {"origin_component_name": "a" * 300, "origin_component_version": "1.0"},
+            {"origin_component_name": "a", "origin_component_version": "1" * 300},
+            {"origin_component_name": "a", "origin_component_purl": f"pkg:{'a' * 20}/x@1.0"},
+        ):
+            with self.subTest(values=values):
+                observation = Observation(title="long_values", **values)
+
+                normalize_observation_fields(observation)
+                clip_fields("core", "Observation", observation)
+                normalize_observation_fields(observation)
+
+                # SQLite doesn't enforce the length
+                for instance in filter(None, (observation, observation.origin_component)):
+                    for field in instance._meta.concrete_fields:
+                        if isinstance(field, CharField):
+                            self.assertLessEqual(len(getattr(instance, field.name)), field.max_length, field.name)
 
     # --- update_impact_score and fix_available ---
 

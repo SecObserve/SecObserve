@@ -262,7 +262,7 @@ def _to_database_integer(value: Any) -> Optional[int]:
     # Not limited to the maximum of the validators, a dropped source line would change the identity hash
     try:
         number = int(value)
-    except (TypeError, ValueError, OverflowError):
+    except Exception:
         return None
     return number if abs(number) <= MAX_DATABASE_INTEGER else None
 
@@ -330,10 +330,9 @@ def _normalize_origin_component(observation: Observation) -> None:  # pylint: di
 
     if observation.origin_component_name_version is None:
         observation.origin_component_name_version = ""
-    if observation.origin_component_name is None:
-        observation.origin_component_name = ""
-    if observation.origin_component_version is None:
-        observation.origin_component_version = ""
+    # Clipped here, because saving splits the name again after the import has clipped all fields
+    observation.origin_component_name = (observation.origin_component_name or "")[:255]
+    observation.origin_component_version = (observation.origin_component_version or "")[:255]
     if observation.origin_component_type is None:
         observation.origin_component_type = ""
     if observation.origin_component_purl is None:
@@ -350,7 +349,7 @@ def _normalize_origin_component(observation: Observation) -> None:  # pylint: di
     if observation.origin_component_purl:
         try:
             purl = PackageURL.from_string(observation.origin_component_purl)
-            observation.origin_component_purl_type = purl.type
+            observation.origin_component_purl_type = purl.type[:16]
         except ValueError:
             observation.origin_component_purl = ""
             observation.origin_component_purl_type = ""
@@ -421,8 +420,9 @@ def _normalize_origin_endpoint(observation: Observation) -> None:
             pass  # invalid port: the other parts are still usable, invalid URL: all parts stay empty
 
     if parse_result:
-        observation.origin_endpoint_scheme = parse_result.scheme
-        observation.origin_endpoint_hostname = parse_result.hostname or ""
+        # Clipped here, because saving parses the URL again after the import has clipped all fields
+        observation.origin_endpoint_scheme = parse_result.scheme[:255]
+        observation.origin_endpoint_hostname = (parse_result.hostname or "")[:255]
         observation.origin_endpoint_port = port
         observation.origin_endpoint_path = parse_result.path
         observation.origin_endpoint_params = parse_result.params
@@ -439,18 +439,6 @@ def _normalize_origin_endpoint(observation: Observation) -> None:
 
     if observation.origin_endpoint_url is None:
         observation.origin_endpoint_url = ""
-    if observation.origin_endpoint_scheme is None:
-        observation.origin_endpoint_scheme = ""
-    if observation.origin_endpoint_hostname is None:
-        observation.origin_endpoint_hostname = ""
-    if observation.origin_endpoint_path is None:
-        observation.origin_endpoint_path = ""
-    if observation.origin_endpoint_params is None:
-        observation.origin_endpoint_params = ""
-    if observation.origin_endpoint_query is None:
-        observation.origin_endpoint_query = ""
-    if observation.origin_endpoint_fragment is None:
-        observation.origin_endpoint_fragment = ""
 
 
 def _normalize_origin_cloud(observation: Observation) -> None:
