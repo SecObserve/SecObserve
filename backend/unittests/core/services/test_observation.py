@@ -649,6 +649,26 @@ class TestObservation(BaseTestCase):
 
         self.assertEqual("sha256:abc", observation.origin_docker_image_digest)
 
+    def test_normalize_observation_fields_origin_endpoint_invalid_port(self):
+        observation = Observation(title="invalid_port", origin_endpoint_url="https://host:99999/x")
+
+        normalize_observation_fields(observation)
+
+        self.assertEqual("https://host:99999/x", observation.origin_endpoint_url)
+        self.assertEqual("https", observation.origin_endpoint_scheme)
+        self.assertEqual("host", observation.origin_endpoint_hostname)
+        self.assertIsNone(observation.origin_endpoint_port)
+        self.assertEqual("/x", observation.origin_endpoint_path)
+
+    def test_normalize_observation_fields_origin_endpoint_invalid_url(self):
+        observation = Observation(title="invalid_url", origin_endpoint_url="https://[::1/x")
+
+        normalize_observation_fields(observation)
+
+        self.assertEqual("https://[::1/x", observation.origin_endpoint_url)
+        self.assertEqual("", observation.origin_endpoint_hostname)
+        self.assertIsNone(observation.origin_endpoint_port)
+
     # --- update_impact_score and fix_available ---
 
     def test_no_origin_component_name(self):
@@ -760,6 +780,28 @@ class TestObservation(BaseTestCase):
 
         self.assertTrue(self.observation.fix_available)
         self.assertEqual(self.observation.update_impact_score, 200)  # 8 major versions diff
+
+    def test_fix_available_true_with_regex_characters_in_component_name(self):
+        """Test when the component name is not a valid regular expression"""
+        self.observation.origin_component_name = "Foo (x64"
+        self.observation.recommendation = "Upgrade Foo (x64 to version 1.2.0 or 2.0.0"
+        self.observation.origin_component_version = "1.0.0"
+
+        _normalize_update_impact_score_and_fix_available(self.observation)
+
+        self.assertTrue(self.observation.fix_available)
+        self.assertEqual(self.observation.update_impact_score, 20)  # 2 minor versions diff
+
+    def test_fix_available_true_with_date_based_version(self):
+        """Test that the score is limited to the maximum of the field"""
+        self.observation.origin_component_name = "test-component"
+        self.observation.recommendation = "Upgrade to version 1.0.20240115100000"
+        self.observation.origin_component_version = "1.0.1"
+
+        _normalize_update_impact_score_and_fix_available(self.observation)
+
+        self.assertTrue(self.observation.fix_available)
+        self.assertEqual(self.observation.update_impact_score, 999999)
 
 
 def _observation_equal(expected_observation, actual_observation, msg=None):
