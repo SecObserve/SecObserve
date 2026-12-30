@@ -139,3 +139,17 @@ class TestSetBranchService(TestCase):
         self.assertEqual(branch, self.product.repository_default_branch)
         self.assertGreater(self.product.last_observation_change, last_change)
         self.assertGreater(self.product.last_license_change, last_change)
+
+    def test_changed_default_branch_keeps_changed_settings(self):
+        branch = Branch.objects.select_related("product").get(pk=self.branch_non_default.pk)
+        product = branch.product
+        # Settings changed after the product has been loaded
+        Product.objects.filter(pk=product.pk).update(description="changed", security_gate_threshold_critical=7)
+
+        branch.is_default_branch = True
+        branch.save()
+
+        product = Product.objects.get(pk=product.pk)
+        self.assertEqual("changed", product.description)
+        self.assertEqual(7, product.security_gate_threshold_critical)
+        self.assertEqual(branch, product.repository_default_branch)

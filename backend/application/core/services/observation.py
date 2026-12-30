@@ -660,7 +660,7 @@ def set_product_flags(observation: Observation) -> None:
         product_changed = True
 
     if product_changed:
-        observation.product.save()
+        observation.product.save_dirty_fields()
 
 
 def get_field_values(observation: Observation) -> dict[str, Any]:

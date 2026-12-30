@@ -8,7 +8,7 @@ from django.db.models import CharField
 from django.test.utils import CaptureQueriesContext
 
 from application.commons.services.functions import clip_fields
-from application.core.models import Component, Observation, Service
+from application.core.models import Component, Observation, Product, Service
 from application.core.services.observation import (
     _get_string_to_hash,
     _normalize_update_impact_score_and_fix_available,
@@ -19,6 +19,7 @@ from application.core.services.observation import (
     get_identity_hash,
     normalize_observation_fields,
     save_changed_fields,
+    set_product_flags,
 )
 from application.core.types import Severity, Status
 from unittests.base_test_case import BaseTestCase
@@ -30,6 +31,20 @@ class TestObservation(BaseTestCase):
         self.observation = Observation()
 
         return super().setUp()
+
+    # --- product flags ---
+
+    def test_set_product_flags_keeps_changed_settings(self):
+        product = Product.objects.create(name="product")
+        # Settings changed after the product has been loaded
+        Product.objects.filter(pk=product.pk).update(description="changed", security_gate_threshold_critical=7)
+
+        set_product_flags(Observation(product=product, origin_source_file="source_file"))
+
+        product = Product.objects.get(pk=product.pk)
+        self.assertEqual("changed", product.description)
+        self.assertEqual(7, product.security_gate_threshold_critical)
+        self.assertTrue(product.has_source)
 
     # --- identity hash ---
 

@@ -327,6 +327,18 @@ class TestHousekeeping(BaseTestCase):
 
         self.assertTrue(product.has_endpoint)
 
+    def test_set_product_flags_keeps_changed_settings(self):
+        product = Product.objects.create(name="product", has_source=True)
+        # Settings changed after the product has been loaded
+        Product.objects.filter(pk=product.pk).update(description="changed", security_gate_threshold_critical=7)
+
+        set_product_flags(product)
+
+        product = Product.objects.get(pk=product.pk)
+        self.assertEqual("changed", product.description)
+        self.assertEqual(7, product.security_gate_threshold_critical)
+        self.assertFalse(product.has_source)
+
     def test_delete_orphaned_components(self):
         num_deleted_components = delete_orphaned_components()
 
