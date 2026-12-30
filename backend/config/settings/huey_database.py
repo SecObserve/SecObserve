@@ -24,6 +24,8 @@ class ReconnectPostgresqlDatabase(ReconnectMixin, PostgresqlDatabase):
         (OperationalError, "unexpected eof while reading"),
         # PgBouncer lost the connection to PostgreSQL, e.g. because of idle_session_timeout
         (OperationalError, "server conn crashed"),
+        # PgBouncer closed the idle connection itself, because its setting client_idle_timeout is used
+        (OperationalError, "client_idle_timeout"),
     )
 
 
