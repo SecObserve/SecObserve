@@ -118,3 +118,14 @@ class TestProductSave(BaseTestCase):
         saved_product = Product.objects.get(pk=product.pk)
         self.assertEqual(product.last_observation_change, saved_product.last_observation_change)
         self.assertEqual(last_license_change, saved_product.last_license_change)
+
+    def test_changed_field_of_partly_loaded_product_is_saved(self):
+        product = Product.objects.create(name="product")
+        partly_loaded_product = Product.objects.only("name").get(pk=product.pk)
+
+        # Reading the field loads it from the database
+        self.assertFalse(partly_loaded_product.has_source)
+        partly_loaded_product.has_source = True
+        partly_loaded_product.save()
+
+        self.assertTrue(Product.objects.get(pk=product.pk).has_source)
