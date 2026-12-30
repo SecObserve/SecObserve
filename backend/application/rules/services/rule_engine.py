@@ -61,7 +61,7 @@ class Rule_Engine:
                     Rule_Status.RULE_STATUS_AUTO_APPROVED,
                 ],
             )
-        self.rules: list[Rule] = list(product_parser_rules)
+        self.rules: list[Rule] = list(product_parser_rules.order_by("pk"))
 
         if product.product_group:
             product_group_parser_rules = Rule.objects.filter(
@@ -75,7 +75,7 @@ class Rule_Engine:
                         Rule_Status.RULE_STATUS_AUTO_APPROVED,
                     ],
                 )
-            self.rules += list(product_group_parser_rules)
+            self.rules += list(product_group_parser_rules.order_by("pk"))
 
         if product.apply_general_rules:
             general_rules = Rule.objects.filter(
@@ -90,7 +90,7 @@ class Rule_Engine:
                         Rule_Status.RULE_STATUS_AUTO_APPROVED,
                     ],
                 )
-            self.rules += list(general_rules)
+            self.rules += list(general_rules.order_by("pk"))
 
         self.rego_interpreters: dict[Any, RegoInterpreter] = {}
         for rule in self.rules:

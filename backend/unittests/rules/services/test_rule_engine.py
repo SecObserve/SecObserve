@@ -7,6 +7,8 @@ from unittest.mock import MagicMock, call, patch
 
 import jsonpickle
 from django.core.management import call_command
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from regopy import Input
 
 from application.commons.services.request_cache import (
@@ -22,12 +24,18 @@ from application.rules.types import Rule_Status, Rule_Type
 from unittests.base_test_case import BaseTestCase
 
 
+def _rules_query(*rules: Rule) -> MagicMock:
+    query = MagicMock()
+    query.order_by.return_value = list(rules)
+    return query
+
+
 class TestRuleEngine(BaseTestCase):
     def _rule_filter_conditionally(self, *args, **kwargs):
         if kwargs.get("product") == self.product_1:
-            return [self.product_rule_1]
+            return _rules_query(self.product_rule_1)
         elif kwargs.get("product__isnull") is True:
-            return [self.general_rule]
+            return _rules_query(self.general_rule)
         else:
             raise Exception("wrong parameters for _rule_filter_conditionally")
 
@@ -35,7 +43,7 @@ class TestRuleEngine(BaseTestCase):
 
     @patch("application.rules.models.Rule.objects.filter")
     def test_init_donot_apply_general_rules(self, mock_rule):
-        mock_rule.return_value = [self.product_rule_1]
+        mock_rule.return_value = _rules_query(self.product_rule_1)
 
         self.product_1.apply_general_rules = False
         rule_engine = Rule_Engine(self.product_1)
@@ -73,7 +81,7 @@ class TestRuleEngine(BaseTestCase):
     @patch("application.rules.models.Rule.objects.filter")
     def test_init_product_rules_need_approval(self, mock_rule):
         product_qs = MagicMock()
-        product_qs.filter.return_value = [self.product_rule_1]
+        product_qs.filter.return_value = _rules_query(self.product_rule_1)
         mock_rule.return_value = product_qs
 
         self.product_1.apply_general_rules = False
@@ -88,11 +96,11 @@ class TestRuleEngine(BaseTestCase):
     @patch("application.rules.models.Rule.objects.filter")
     def test_init_general_rules_need_approval(self, mock_rule, mock_settings):
         general_qs = MagicMock()
-        general_qs.filter.return_value = [self.general_rule]
+        general_qs.filter.return_value = _rules_query(self.general_rule)
 
         def _filter(*args, **kwargs):
             if kwargs.get("product") == self.product_1:
-                return [self.product_rule_1]
+                return _rules_query(self.product_rule_1)
             elif kwargs.get("product__isnull") is True:
                 return general_qs
             else:
@@ -117,9 +125,9 @@ class TestRuleEngine(BaseTestCase):
     def test_init_product_group_rules_need_approval(self, mock_rule):
         group_rule = Rule(name="group_rule", product=self.product_group_1)
         product_qs = MagicMock()
-        product_qs.filter.return_value = [self.product_rule_1]
+        product_qs.filter.return_value = _rules_query(self.product_rule_1)
         group_qs = MagicMock()
-        group_qs.filter.return_value = [group_rule]
+        group_qs.filter.return_value = _rules_query(group_rule)
 
         def _filter(*args, **kwargs):
             if kwargs.get("product") == self.product_1:
@@ -146,12 +154,31 @@ class TestRuleEngine(BaseTestCase):
         product_qs.filter.assert_called_once_with(approval_status__in=["Approved", "Auto approved"])
         group_qs.filter.assert_called_once_with(approval_status__in=["Approved", "Auto approved"])
 
+    def test_init_rules_have_a_fixed_order(self):
+        product_group = Product.objects.create(name="group", is_product_group=True)
+        product = Product.objects.create(name="product", product_group=product_group)
+        expected_rules = [
+            Rule.objects.create(name=name, product=rule_product)
+            for rule_product in [product, product_group, None]
+            for name in ["rule_b", "rule_a"]
+        ]
+
+        with CaptureQueriesContext(connection) as queries:
+            rule_engine = Rule_Engine(product)
+
+        self.assertEqual(expected_rules, rule_engine.rules)
+        # SQLite returns the rules in this order even without sorting, PostgreSQL doesn't
+        rule_queries = [query["sql"] for query in queries if 'FROM "rules_rule"' in query["sql"]]
+        self.assertEqual(3, len(rule_queries))
+        for rule_query in rule_queries:
+            self.assertTrue(rule_query.endswith('ORDER BY "rules_rule"."id" ASC'), rule_query)
+
     @patch("regopy.Input")
     @patch("application.rules.services.rule_engine.jsonpickle.dumps", return_value="{}")
     @patch("application.rules.services.rego_interpreter.RegoInterpreter")
     @patch("application.rules.models.Rule.objects.filter")
     def test_check_rule_rego_lazy_loads_interpreter(self, mock_rule, mock_rego_interpreter, _mock_dumps, mock_input):
-        mock_rule.return_value = []
+        mock_rule.return_value = Rule.objects.none()
         mock_rego_interpreter.return_value.query.return_value = {"severity": "High"}
         rule_engine = Rule_Engine(self.product_1)
         rule = Rule(
@@ -195,7 +222,7 @@ class TestRuleEngine(BaseTestCase):
     @patch("application.rules.services.rego_interpreter.RegoInterpreter")
     @patch("application.rules.models.Rule.objects.filter")
     def test_check_rule_rego_risk_accepted_sets_expiry_date(self, mock_rule, mock_rego_interpreter, *_mocks):
-        mock_rule.return_value = []
+        mock_rule.return_value = Rule.objects.none()
 
         observation = self._check_rego_risk_accepted(mock_rego_interpreter, Status.STATUS_OPEN)
 
@@ -209,7 +236,7 @@ class TestRuleEngine(BaseTestCase):
     @patch("application.rules.services.rego_interpreter.RegoInterpreter")
     @patch("application.rules.models.Rule.objects.filter")
     def test_check_rule_rego_already_risk_accepted_keeps_expiry_date(self, mock_rule, mock_rego_interpreter, *_mocks):
-        mock_rule.return_value = []
+        mock_rule.return_value = Rule.objects.none()
 
         observation = self._check_rego_risk_accepted(mock_rego_interpreter, Status.STATUS_RISK_ACCEPTED)
 
@@ -254,7 +281,7 @@ class TestRuleEngineRegoInput(BaseTestCase):
     @patch("application.rules.services.rego_interpreter.RegoInterpreter")
     @patch("application.rules.models.Rule.objects.filter")
     def test_check_rule_rego_input_only_database_fields(self, mock_rule, mock_rego_interpreter, mock_input):
-        mock_rule.return_value = []
+        mock_rule.return_value = Rule.objects.none()
         mock_rego_interpreter.return_value.query.return_value = {}
 
         Reference.objects.create(observation_id=1, url="https://example.com/reference")
