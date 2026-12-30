@@ -1,7 +1,7 @@
 import hashlib
 import logging
 import re
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 from urllib.parse import urlparse
 
@@ -17,6 +17,8 @@ logger = logging.getLogger("secobserve.core")
 VERSION_REGEX = r"(?:\s|^)+(?:\d+:)?v?(\d+[\.\d]*)"  # NOSONAR
 VERSION_REGEX_COMPILED = re.compile(VERSION_REGEX)
 # The regex will never be used on an empty string
+
+MAX_DATABASE_INTEGER = 2147483647
 
 
 def get_identity_hash(observation: Observation) -> str:
@@ -209,6 +211,7 @@ def normalize_observation_fields(observation: Observation) -> None:
     _normalize_origin_cloud(observation)
     _normalize_origin_kubernetes(observation)
 
+    _normalize_integers(observation)
     _normalize_cvss_scores(observation)
     _normalize_severity(observation)
     _normalize_status(observation)
@@ -249,6 +252,21 @@ def _normalize_vulnerability_ids(observation: Observation) -> None:
         observation.vulnerability_id_aliases = ""
 
 
+def _normalize_integers(observation: Observation) -> None:
+    observation.cwe = _to_database_integer(observation.cwe)
+    observation.origin_source_line_start = _to_database_integer(observation.origin_source_line_start)
+    observation.origin_source_line_end = _to_database_integer(observation.origin_source_line_end)
+
+
+def _to_database_integer(value: Any) -> Optional[int]:
+    # Not limited to the maximum of the validators, a dropped source line would change the identity hash
+    try:
+        number = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if abs(number) <= MAX_DATABASE_INTEGER else None
+
+
 def _normalize_cvss_scores(observation: Observation) -> None:
     if observation.cvss3_score is not None:
         observation.cvss3_score = _to_cvss_score(observation.cvss3_score)
@@ -256,10 +274,14 @@ def _normalize_cvss_scores(observation: Observation) -> None:
         observation.cvss4_score = _to_cvss_score(observation.cvss4_score)
 
 
-def _to_cvss_score(value: Decimal | float | int | str) -> Decimal:
+def _to_cvss_score(value: Decimal | float | int | str) -> Optional[Decimal]:
     # Parsers and the CVSS 4 calculator deliver float or string, the database returns Decimal with one decimal place.
     # Without the conversion, an unchanged score would be detected as a change.
-    return Decimal(str(value)).quantize(Decimal("0.1"))
+    try:
+        score = Decimal(str(value)).quantize(Decimal("0.1"))
+        return score if 0 <= score <= 10 else None
+    except InvalidOperation:
+        return None
 
 
 def _normalize_cvss_vectors(observation: Observation) -> None:
@@ -396,11 +418,11 @@ def _normalize_origin_endpoint(observation: Observation) -> None:
             parse_result = urlparse(observation.origin_endpoint_url)
             port = parse_result.port
         except ValueError:
-            pass  # with an invalid port, the other parts are still usable
+            pass  # invalid port: the other parts are still usable, invalid URL: all parts stay empty
 
     if parse_result:
         observation.origin_endpoint_scheme = parse_result.scheme
-        observation.origin_endpoint_hostname = str(parse_result.hostname)
+        observation.origin_endpoint_hostname = parse_result.hostname or ""
         observation.origin_endpoint_port = port
         observation.origin_endpoint_path = parse_result.path
         observation.origin_endpoint_params = parse_result.params

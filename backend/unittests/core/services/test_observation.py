@@ -390,6 +390,11 @@ class TestObservation(BaseTestCase):
             (5, Decimal("5.0")),
             (Decimal("7.25"), Decimal("7.2")),
             (None, None),
+            ("n/a", None),
+            ("", None),
+            ("NaN", None),
+            (100, None),
+            (-1, None),
         ]:
             with self.subTest(score=score):
                 observation = Observation(title="cvss", cvss3_score=score, cvss4_score=score)
@@ -401,6 +406,41 @@ class TestObservation(BaseTestCase):
                 if expected is not None:
                     self.assertIsInstance(observation.cvss3_score, Decimal)
                     self.assertIsInstance(observation.cvss4_score, Decimal)
+
+    def test_normalize_observation_fields_invalid_cvss_score_with_vector(self):
+        observation = Observation(
+            title="cvss", cvss3_score="n/a", cvss3_vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+        )
+
+        normalize_observation_fields(observation)
+
+        self.assertEqual(Decimal("9.8"), observation.cvss3_score)
+        self.assertEqual(Severity.SEVERITY_CRITICAL, observation.current_severity)
+
+    def test_normalize_observation_fields_integers(self):
+        for value, expected in [
+            (79, 79),
+            ("79", 79),
+            (1000000, 1000000),
+            (2147483647, 2147483647),
+            (2147483648, None),
+            (99999999999, None),
+            ("CWE-79", None),
+            ("", None),
+            ([], None),
+            (float("inf"), None),
+            (None, None),
+        ]:
+            with self.subTest(value=value):
+                observation = Observation(
+                    title="integers", cwe=value, origin_source_line_start=value, origin_source_line_end=value
+                )
+
+                normalize_observation_fields(observation)
+
+                self.assertEqual(expected, observation.cwe)
+                self.assertEqual(expected, observation.origin_source_line_start)
+                self.assertEqual(expected, observation.origin_source_line_end)
 
     def test_normalize_observation_fields_origin_component_name_version_1(self):
         before_observation = Observation(title="empty", origin_component_name_version="component_name")
@@ -669,6 +709,16 @@ class TestObservation(BaseTestCase):
         self.assertEqual("", observation.origin_endpoint_hostname)
         self.assertIsNone(observation.origin_endpoint_port)
 
+    def test_normalize_observation_fields_origin_endpoint_without_host(self):
+        for url in ("host:8080", "/x"):
+            with self.subTest(url=url):
+                observation = Observation(title="without_host", origin_endpoint_url=url)
+
+                normalize_observation_fields(observation)
+
+                self.assertEqual(url, observation.origin_endpoint_url)
+                self.assertEqual("", observation.origin_endpoint_hostname)
+
     # --- update_impact_score and fix_available ---
 
     def test_no_origin_component_name(self):
@@ -785,6 +835,17 @@ class TestObservation(BaseTestCase):
         """Test when the component name is not a valid regular expression"""
         self.observation.origin_component_name = "Foo (x64"
         self.observation.recommendation = "Upgrade Foo (x64 to version 1.2.0 or 2.0.0"
+        self.observation.origin_component_version = "1.0.0"
+
+        _normalize_update_impact_score_and_fix_available(self.observation)
+
+        self.assertTrue(self.observation.fix_available)
+        self.assertEqual(self.observation.update_impact_score, 20)  # 2 minor versions diff
+
+    def test_fix_available_true_with_plus_in_component_name(self):
+        """Test when the component name is a valid regular expression, which doesn't match itself"""
+        self.observation.origin_component_name = "libstdc++"
+        self.observation.recommendation = "Upgrade libstdc++ to version 1.2.0 or 2.0.0"
         self.observation.origin_component_version = "1.0.0"
 
         _normalize_update_impact_score_and_fix_available(self.observation)
