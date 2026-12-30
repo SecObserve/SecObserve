@@ -57,10 +57,14 @@ def _push_observation_to_issue_tracker_background(observation: Observation, user
             if observation.numerical_severity <= numerical_minimum_severity:
                 if issue:
                     issue_tracker.update_issue(observation, issue)
+                    if observation.issue_tracker_issue_closed:
+                        observation.issue_tracker_issue_closed = False
+                        observation.save(update_fields=["issue_tracker_issue_closed", "modified"])
                 else:
                     issue_id = issue_tracker.create_issue(observation)
                     observation.issue_tracker_issue_id = issue_id
-                    observation.save(update_fields=["issue_tracker_issue_id", "modified"])
+                    observation.issue_tracker_issue_closed = False
+                    observation.save(update_fields=["issue_tracker_issue_id", "issue_tracker_issue_closed", "modified"])
             else:
                 if issue and not observation.issue_tracker_issue_closed:
                     issue_tracker.close_issue(observation, issue)
