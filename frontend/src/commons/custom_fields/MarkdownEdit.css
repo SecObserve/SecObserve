@@ -24,6 +24,8 @@
 }
 
 .mdxeditor {
+    /* MDXEditor's inline-size containment would shrink the editor to the width of its label */
+    container-type: normal;
     border: 1px solid var(--border);
     border-radius: 10px;
 }
@@ -56,12 +58,10 @@
     border-color: #555555 !important;
 }
 
-/* Dropdown list container */
-.dark-theme [class*="_selectContent"],
-.dark-theme [class*="_selectDropdown"] {
-    background-color: #2d2d2d !important;
-    color: #cccccc !important;
-    border-color: #555555 !important;
+/* MDXEditor uses white as background of menus and popovers, even in its dark theme */
+.mdxeditor.dark-theme,
+.mdxeditor-popup-container.dark-theme {
+    --basePageBg: #2d2d2d;
 }
 
 /* Individual options */
