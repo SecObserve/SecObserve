@@ -1,3 +1,6 @@
+from application.core.models import Observation
+from application.import_observations.models import Parser
+from application.import_observations.types import Parser_Type
 from unittests.authorization.api.test_authorization import (
     APITest,
     TestAuthorizationBase,
@@ -192,3 +195,25 @@ class TestAuthorizationObservations(TestAuthorizationBase):
                 expected_data,
             )
         )
+
+    def test_authorization_observations_cvss_score_out_of_range(self):
+        Observation.objects.filter(pk=1).update(parser=Parser.objects.get(type=Parser_Type.TYPE_MANUAL))
+
+        for method, url, field, name, score in (
+            ("post", "/api/observations/", "cvss3_score", "CVSS3", "10.1"),
+            ("post", "/api/observations/", "cvss3_score", "CVSS3", "-1.0"),
+            ("post", "/api/observations/", "cvss4_score", "CVSS4", "10.1"),
+            ("post", "/api/observations/", "cvss4_score", "CVSS4", "-1.0"),
+            ("patch", "/api/observations/1/", "cvss3_score", "CVSS3", "10.1"),
+        ):
+            with self.subTest(method=method, field=field, score=score):
+                self._test_api(
+                    APITest(
+                        "db_internal_write",
+                        method,
+                        url,
+                        {"product": 1, "title": "cvss_score", field: score},
+                        400,
+                        f"{{'message': 'Non field errors: {name} score ({score}) is not between 0 and 10'}}",
+                    )
+                )

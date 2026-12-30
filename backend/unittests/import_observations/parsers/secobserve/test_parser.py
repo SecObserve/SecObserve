@@ -1,6 +1,8 @@
 from json import load, loads
 from os import path
 
+from rest_framework.exceptions import ValidationError
+
 from application.core.models import Product
 from application.import_observations.parsers.secobserve.parser import SecObserveParser
 from application.import_observations.services.parser_detector import detect_parser
@@ -93,3 +95,35 @@ class TestSecObserveParser(ParserTestCase):
 
             self.assertEqual("SecObserve", scanner)
             self.assertEqual(1, len(observations))
+
+    def test_numbers_and_null_in_text_fields(self):
+        observation_data = {
+            "title": 5,
+            "description": None,
+            "vulnerability_id": 7,
+            "origin_component_name": "component",
+            "origin_component_version": 1.0,
+            "scanner": 8,
+        }
+
+        observations, scanner = SecObserveParser().get_observations(
+            {"observations": [observation_data]}, Product(name="product"), None
+        )
+
+        self.assertEqual("8", scanner)
+        self.assertEqual("5", observations[0].title)
+        self.assertEqual("", observations[0].description)
+        self.assertEqual("", observations[0].recommendation)
+        self.assertEqual("7", observations[0].vulnerability_id)
+        self.assertEqual("1.0", observations[0].origin_component_version)
+        self.assertEqual(observation_data, loads(observations[0].unsaved_evidences[0][1]))
+
+    def test_no_title(self):
+        for observation_data in ({"description": "description"}, {"title": None}):
+            with self.subTest(observation_data=observation_data):
+                with self.assertRaises(ValidationError) as e:
+                    SecObserveParser().get_observations(
+                        {"observations": [{"title": "title"}, observation_data]}, Product(name="product"), None
+                    )
+
+                self.assertEqual("Observation 2 has no title", str(e.exception.detail[0]))

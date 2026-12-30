@@ -56,6 +56,9 @@ Each observation supports the following keys.
 | `reference` | string | URL with additional information about the finding. |
 | `references` | list of strings | URLs with additional information about the finding. |
 
+A file with an observation without `title` is rejected.
+Numbers in string fields are stored as text.
+
 Set `parser_severity` to one of `Critical`, `High`, `Medium`, `Low`, `None`, or `Unknown`.
 Any other value is stored as `Unknown`.
 If `parser_severity` is missing or `Unknown`, the severity is calculated from the CVSS 3 vector or score.

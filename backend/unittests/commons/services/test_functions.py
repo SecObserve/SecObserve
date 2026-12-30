@@ -6,11 +6,39 @@ from rest_framework.exceptions import ValidationError
 
 from application.commons.models import Settings
 from application.commons.services.functions import (
+    clip_fields,
     get_base_url_frontend,
     get_start_of_day,
     validate_vex_remediations,
 )
+from application.core.models import Evidence, Observation
 from unittests.base_test_case import BaseTestCase
+
+
+class TestClipFields(BaseTestCase):
+    def test_clip_fields_null_characters(self):
+        observation = Observation(title="a\0b\0", description="description", recommendation=None)
+
+        clip_fields("core", "Observation", observation)
+
+        self.assertEqual("aREDACTED_NULLbREDACTED_NULL", observation.title)
+        self.assertEqual("description", observation.description)
+        self.assertIsNone(observation.recommendation)
+
+    def test_clip_fields_null_characters_without_max_length(self):
+        evidence = Evidence(name="name", evidence="a\0b")
+
+        clip_fields("core", "Evidence", evidence)
+
+        self.assertEqual("aREDACTED_NULLb", evidence.evidence)
+
+    def test_clip_fields_null_characters_replaced_before_clipping(self):
+        observation = Observation(title="\0" + "a" * 254)
+
+        clip_fields("core", "Observation", observation)
+
+        self.assertEqual("REDACTED_NULL" + "a" * 238 + " ...", observation.title)
+        self.assertEqual(255, len(observation.title))
 
 
 class TestValidateVexRemediations(BaseTestCase):
