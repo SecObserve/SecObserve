@@ -100,7 +100,7 @@ class TestIssueTracker(BaseTestCase):
         observation = Observation.objects.get(pk=1)
         observation.product.issue_tracker_active = True
         observation.current_status = Status.STATUS_OPEN
-        observation.issue_tracker_issue_id = "123"
+        Observation.objects.filter(pk=1).update(issue_tracker_issue_id="123")
 
         with self.captureOnCommitCallbacks(execute=True):
             push_observation_to_issue_tracker(observation, None)
@@ -138,7 +138,7 @@ class TestIssueTracker(BaseTestCase):
         observation = Observation.objects.get(pk=1)
         observation.product.issue_tracker_active = True
         observation.current_status = Status.STATUS_FALSE_POSITIVE
-        observation.issue_tracker_issue_id = "123"
+        Observation.objects.filter(pk=1).update(issue_tracker_issue_id="123")
 
         with self.captureOnCommitCallbacks(execute=True):
             push_observation_to_issue_tracker(observation, None)
@@ -199,8 +199,7 @@ class TestIssueTracker(BaseTestCase):
         observation.current_status = Status.STATUS_OPEN
         observation.current_severity = Severity.SEVERITY_HIGH
         observation.numerical_severity = Severity.NUMERICAL_SEVERITIES.get(observation.current_severity, 99)
-        observation.issue_tracker_issue_id = "123"
-        observation.issue_tracker_issue_closed = True
+        Observation.objects.filter(pk=1).update(issue_tracker_issue_id="123", issue_tracker_issue_closed=True)
 
         with self.captureOnCommitCallbacks(execute=True):
             push_observation_to_issue_tracker(observation, None)
@@ -233,7 +232,7 @@ class TestIssueTracker(BaseTestCase):
         observation.current_status = Status.STATUS_OPEN
         observation.current_severity = Severity.SEVERITY_HIGH
         observation.numerical_severity = Severity.NUMERICAL_SEVERITIES.get(observation.current_severity, 99)
-        observation.issue_tracker_issue_id = "123"
+        Observation.objects.filter(pk=1).update(issue_tracker_issue_id="123")
 
         with self.captureOnCommitCallbacks(execute=True):
             push_observation_to_issue_tracker(observation, None)
@@ -283,7 +282,7 @@ class TestIssueTracker(BaseTestCase):
         observation.current_status = Status.STATUS_OPEN
         observation.current_severity = Severity.SEVERITY_MEDIUM
         observation.numerical_severity = Severity.NUMERICAL_SEVERITIES.get(observation.current_severity, 99)
-        observation.issue_tracker_issue_id = "123"
+        Observation.objects.filter(pk=1).update(issue_tracker_issue_id="123")
 
         with self.captureOnCommitCallbacks(execute=True):
             push_observation_to_issue_tracker(observation, None)
@@ -310,8 +309,7 @@ class TestIssueTracker(BaseTestCase):
         observation.current_status = Status.STATUS_OPEN
         observation.current_severity = Severity.SEVERITY_MEDIUM
         observation.numerical_severity = Severity.NUMERICAL_SEVERITIES.get(observation.current_severity, 99)
-        observation.issue_tracker_issue_id = "123"
-        observation.issue_tracker_issue_closed = True
+        Observation.objects.filter(pk=1).update(issue_tracker_issue_id="123", issue_tracker_issue_closed=True)
 
         with self.captureOnCommitCallbacks(execute=True):
             push_observation_to_issue_tracker(observation, None)
@@ -324,36 +322,34 @@ class TestIssueTracker(BaseTestCase):
         factory_mock.assert_has_calls(expected_calls, any_order=False)
 
     @patch("application.issue_tracker.services.issue_tracker.issue_tracker_factory")
-    @patch("application.core.models.Observation.save")
-    def test_push_observation_to_issue_tracker_reopened_then_lower_than_minimum(self, observation_mock, factory_mock):
+    def test_push_observation_to_issue_tracker_reopened_then_lower_than_minimum(self, factory_mock):
         issue = Issue(id=1, title="title", description="description", labels="labels")
         factory_mock.return_value.get_issue.return_value = issue
+        Observation.objects.filter(pk=1).update(issue_tracker_issue_id="123", issue_tracker_issue_closed=True)
 
-        observation = Observation.objects.get(pk=1)
-        observation.product.issue_tracker_active = True
-        observation.product.issue_tracker_minimum_severity = Severity.SEVERITY_HIGH
-        observation.current_status = Status.STATUS_OPEN
-        observation.current_severity = Severity.SEVERITY_HIGH
-        observation.numerical_severity = Severity.NUMERICAL_SEVERITIES.get(observation.current_severity, 99)
-        observation.issue_tracker_issue_id = "123"
-        observation.issue_tracker_issue_closed = True
+        # Both copies are made before the first push, like the ones of tasks waiting in the queue
+        observations = []
+        for severity in (Severity.SEVERITY_HIGH, Severity.SEVERITY_MEDIUM):
+            observation = Observation.objects.get(pk=1)
+            observation.product.issue_tracker_active = True
+            observation.product.issue_tracker_minimum_severity = Severity.SEVERITY_HIGH
+            observation.current_status = Status.STATUS_OPEN
+            observation.current_severity = severity
+            observation.numerical_severity = Severity.NUMERICAL_SEVERITIES.get(severity, 99)
+            observations.append(observation)
 
         with self.captureOnCommitCallbacks(execute=True):
-            push_observation_to_issue_tracker(observation, None)
+            push_observation_to_issue_tracker(observations[0], None)
 
-        factory_mock.return_value.update_issue.assert_called_once_with(observation, issue)
+        factory_mock.return_value.update_issue.assert_called_once_with(observations[0], issue)
         factory_mock.return_value.close_issue.assert_not_called()
-        observation_mock.assert_called_once_with(update_fields=["issue_tracker_issue_closed", "modified"])
-        self.assertFalse(observation.issue_tracker_issue_closed)
-
-        observation.current_severity = Severity.SEVERITY_MEDIUM
-        observation.numerical_severity = Severity.NUMERICAL_SEVERITIES.get(observation.current_severity, 99)
+        self.assertFalse(Observation.objects.get(pk=1).issue_tracker_issue_closed)
 
         with self.captureOnCommitCallbacks(execute=True):
-            push_observation_to_issue_tracker(observation, None)
+            push_observation_to_issue_tracker(observations[1], None)
 
-        factory_mock.return_value.close_issue.assert_called_once_with(observation, issue)
-        self.assertTrue(observation.issue_tracker_issue_closed)
+        factory_mock.return_value.close_issue.assert_called_once_with(observations[1], issue)
+        self.assertTrue(Observation.objects.get(pk=1).issue_tracker_issue_closed)
 
     # --- push_deleted_observation_to_issue_tracker ---
 

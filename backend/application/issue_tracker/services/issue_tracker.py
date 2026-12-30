@@ -39,6 +39,8 @@ def push_observation_to_issue_tracker(observation: Observation, user: Optional[U
 def _push_observation_to_issue_tracker_background(observation: Observation, user: User) -> None:
     try:
         issue_tracker = issue_tracker_factory(observation.product)
+        # The observation is a copy from the time of queueing, an earlier task might have changed these fields
+        observation.refresh_from_db(fields=["issue_tracker_issue_id", "issue_tracker_issue_closed"])
         issue = _get_issue(observation, issue_tracker)
 
         # If the issue_tracker_issue_id is set but the issue does not exist, remove the id
