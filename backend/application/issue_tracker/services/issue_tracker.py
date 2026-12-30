@@ -39,6 +39,8 @@ def push_observation_to_issue_tracker(observation: Observation, user: Optional[U
 def _push_observation_to_issue_tracker_background(observation: Observation, user: User) -> None:
     try:
         issue_tracker = issue_tracker_factory(observation.product)
+        # The observation is a copy from the time of queueing, an earlier task might have changed these fields
+        observation.refresh_from_db(fields=["issue_tracker_issue_id", "issue_tracker_issue_closed"])
         issue = _get_issue(observation, issue_tracker)
 
         # If the issue_tracker_issue_id is set but the issue does not exist, remove the id
@@ -57,10 +59,14 @@ def _push_observation_to_issue_tracker_background(observation: Observation, user
             if observation.numerical_severity <= numerical_minimum_severity:
                 if issue:
                     issue_tracker.update_issue(observation, issue)
+                    if observation.issue_tracker_issue_closed:
+                        observation.issue_tracker_issue_closed = False
+                        observation.save(update_fields=["issue_tracker_issue_closed", "modified"])
                 else:
                     issue_id = issue_tracker.create_issue(observation)
                     observation.issue_tracker_issue_id = issue_id
-                    observation.save(update_fields=["issue_tracker_issue_id", "modified"])
+                    observation.issue_tracker_issue_closed = False
+                    observation.save(update_fields=["issue_tracker_issue_id", "issue_tracker_issue_closed", "modified"])
             else:
                 if issue and not observation.issue_tracker_issue_closed:
                     issue_tracker.close_issue(observation, issue)
