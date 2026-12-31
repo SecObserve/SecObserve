@@ -20,6 +20,9 @@ from application.import_observations.parsers.base_parser import (
 from application.import_observations.types import Parser_Filetype, Parser_Type
 from application.licenses.models import License_Component
 
+# Written by Trivy, followed by "<name> <version>" of the source package
+SOURCE_PACKAGE_PREFIX = "built package from: "
+
 
 class SPDXParser(BaseParser, BaseFileParser):
     @classmethod
@@ -87,6 +90,7 @@ class SPDXParser(BaseParser, BaseFileParser):
                 if external_reference.reference_type == "purl":
                     purl = external_reference.locator
                     break
+            purl = self._get_purl(package, purl, version)
 
             dependencies = self._get_dependencies(package.spdx_id, packages, relationships)
 
@@ -112,6 +116,14 @@ class SPDXParser(BaseParser, BaseFileParser):
             observations.append(license_component)
 
         return observations, scanner
+
+    def _get_purl(self, package: Package, purl: str, version: str) -> str:
+        source_info = package.source_info or ""
+        if not source_info.startswith(SOURCE_PACKAGE_PREFIX):
+            return purl
+
+        source_name, _, source_version = source_info.removeprefix(SOURCE_PACKAGE_PREFIX).strip().partition(" ")
+        return self.get_purl_with_source_package(purl, version, source_name, source_version)
 
     def _get_url(self, package: Package) -> str:
         if self._is_value(package.homepage):

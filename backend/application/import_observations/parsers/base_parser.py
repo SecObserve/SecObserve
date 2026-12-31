@@ -1,5 +1,7 @@
 from typing import Any, Optional
 
+from packageurl import PackageURL
+
 from application.core.models import Branch, Observation, Product
 from application.crypto_assets.models import Crypto_Asset
 from application.import_observations.models import Api_Configuration
@@ -36,6 +38,32 @@ class BaseParser:
                 return None
         else:
             return None
+
+    def get_purl_with_source_package(self, purl: str, version: str, source_name: str, source_version: str) -> str:
+        """Adds the source package of a Debian or Alpine package as the qualifier "upstream" to its purl, in the
+        format of Syft: "<name>" or, if its version differs from the version of the package, "<name>@<version>".
+        The OSV scan needs it, but e.g. Trivy exports the source package only outside of the purl."""
+        if not source_name or not purl.startswith(("pkg:apk/", "pkg:deb/")):
+            return purl
+
+        try:
+            parsed_purl = PackageURL.from_string(purl)
+        except ValueError:
+            return purl
+
+        qualifiers = parsed_purl.qualifiers if isinstance(parsed_purl.qualifiers, dict) else {}
+        upstream = source_name if source_version in ("", version) else f"{source_name}@{source_version}"
+        if "upstream" in qualifiers or upstream == parsed_purl.name:
+            return purl
+
+        return PackageURL(
+            type=parsed_purl.type,
+            namespace=parsed_purl.namespace,
+            name=parsed_purl.name,
+            version=parsed_purl.version,
+            qualifiers={**qualifiers, "upstream": upstream},
+            subpath=parsed_purl.subpath,
+        ).to_string()
 
 
 class BaseAPIParser:

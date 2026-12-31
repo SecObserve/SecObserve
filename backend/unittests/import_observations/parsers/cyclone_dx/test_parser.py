@@ -267,6 +267,51 @@ example/example-frontend:dev --> alpine:3.17.3"""
             self.assertEqual("20220614-r4", license_component.component_version)
             self.assertEqual(["MPL-2.0", "MIT"], license_component.unsaved_concluded_licenses)
 
+    def test_trivy_source_package(self):
+        with open(path.dirname(__file__) + "/files/trivy.json") as testfile:
+            _, parser_instance, data = detect_parser(testfile)
+            license_components, _ = parser_instance.get_license_components(data)
+
+        purls = {component.component_name: component.component_purl for component in license_components}
+        self.assertEqual("pkg:apk/alpine/libssl3@3.0.8-r3?distro=3.17.3&upstream=openssl", purls["libssl3"])
+
+    def test_trivy_source_package_epoch_and_release(self):
+        def _component(name: str, version: str, purl: str, source: dict[str, str]) -> dict:
+            properties = [{"name": f"aquasecurity:trivy:{key}", "value": value} for key, value in source.items()]
+            return {"type": "library", "name": name, "version": version, "purl": purl, "properties": properties}
+
+        libcrypt1 = "pkg:deb/debian/libcrypt1@4.4.33-2?arch=amd64&distro=debian-12.15&epoch=1"
+        bsdutils = "pkg:deb/debian/bsdutils@2.38.1-5%2Bdeb12u4?arch=amd64&distro=debian-12.15&epoch=1"
+        data = {
+            "bomFormat": "CycloneDX",
+            "components": [
+                _component(
+                    "libcrypt1",
+                    "1:4.4.33-2",
+                    libcrypt1,
+                    {"SrcName": "libxcrypt", "SrcVersion": "4.4.33", "SrcRelease": "2", "SrcEpoch": "1"},
+                ),
+                _component(
+                    "bsdutils",
+                    "1:2.38.1-5+deb12u4",
+                    bsdutils,
+                    {"SrcName": "util-linux", "SrcVersion": "2.38.1", "SrcRelease": "5+deb12u4"},
+                ),
+                {"type": "library", "name": "apt", "purl": "pkg:deb/debian/apt@2.6.2", "properties": None},
+            ],
+        }
+
+        license_components, _ = CycloneDXParser().get_license_components(data)
+
+        self.assertEqual(
+            [
+                f"{libcrypt1}&upstream=libxcrypt",
+                f"{bsdutils}&upstream=util-linux%402.38.1-5%2Bdeb12u4",
+                "pkg:deb/debian/apt@2.6.2",
+            ],
+            [component.component_purl for component in license_components],
+        )
+
     def test_dependency_cycle(self):
         with open(path.dirname(__file__) + "/files/dependency_cycle.json") as testfile:
             parser, parser_instance, data = detect_parser(testfile)

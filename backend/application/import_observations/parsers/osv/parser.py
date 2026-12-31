@@ -451,7 +451,7 @@ class OSVParser(BaseParser):
     def get_query_version(self, parsed_purl: PackageURL, osv_ecosystem: Optional[str]) -> Optional[str]:
         _, source_version = _get_source_package(parsed_purl, osv_ecosystem)
         version = source_version or parsed_purl.version
-        if version and parsed_purl.type == "rpm":
+        if version:
             # OSV compares a missing epoch as 0
             version, _ = self._get_version_and_parser(parsed_purl, version)
         return version
