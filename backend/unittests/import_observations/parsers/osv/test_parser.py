@@ -727,6 +727,63 @@ Recommended alternatives:
                 observations, _ = OSVParser().get_observations([osv_component], self.product_1, self.branch_1)
                 self.assertEqual(expected_recommendations, [observation.recommendation for observation in observations])
 
+    def test_get_packages(self):
+        dhi_debian = "Docker Hardened Images:Debian:13"
+        for purl, osv_ecosystem, expected_packages in (
+            ("pkg:deb/debian/libssl3@3.0.11-1?upstream=openssl", "Debian:12", [("openssl", "3.0.11-1")]),
+            (
+                "pkg:deb/dhi/libssl3@3.5.1-1?upstream=openssl",
+                dhi_debian,
+                [("libssl3", "3.5.1-1"), ("openssl", "3.5.1-1")],
+            ),
+            (
+                "pkg:deb/dhi/bsdutils@1:2.41-5?upstream=util-linux%402.41-5",
+                dhi_debian,
+                [("bsdutils", "1:2.41-5"), ("util-linux", "2.41-5")],
+            ),
+            ("pkg:deb/dhi/openssl@3.5.1-1", dhi_debian, [("openssl", "3.5.1-1")]),
+            ("pkg:deb/dhi/linux-libc-dev@6.12.1-1?upstream=linux", dhi_debian, [("linux-libc-dev", "6.12.1-1")]),
+        ):
+            with self.subTest(purl=purl):
+                self.assertEqual(
+                    expected_packages, OSVParser().get_packages(PackageURL.from_string(purl), osv_ecosystem)
+                )
+
+    def test_docker_hardened_images_source_and_binary_package(self):
+        modified = datetime(2026, 12, 1, tzinfo=timezone.utc)
+
+        def _affected(name, fixed_version):
+            return {
+                "package": {"ecosystem": "Docker Hardened Images:Debian:13", "name": name},
+                "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": fixed_version}]}],
+            }
+
+        source = _affected("util-linux", "2.41-6")
+        source_recommendation = "Update to version 2.41-6 of the source package util-linux"
+        for name, affected, expected_recommendations in (
+            ("source package", [source], [source_recommendation]),
+            ("binary package", [_affected("bsdutils", "1:2.41-7")], ["Update to version 1:2.41-7"]),
+            # The affected versions of the binary package are more specific
+            ("both, binary affected", [source, _affected("bsdutils", "1:2.41-7")], ["Update to version 1:2.41-7"]),
+            ("both, binary fixed", [source, _affected("bsdutils", "1:2.41-5")], []),
+            ("other package", [_affected("libuuid1", "2.41-6")], []),
+        ):
+            with self.subTest(name=name):
+                OSV_Cache.objects.update_or_create(
+                    osv_id="DHI-1",
+                    defaults={"modified": modified, "data": dumps({"id": "DHI-1", "affected": affected})},
+                )
+                osv_component = OSV_Component(
+                    license_component=License_Component(
+                        component_name="bsdutils",
+                        component_version="1:2.41-5",
+                        component_purl="pkg:deb/dhi/bsdutils@1:2.41-5?distro=dhi-13&upstream=util-linux%402.41-5",
+                    ),
+                    vulnerabilities={OSV_Vulnerability(id="DHI-1", modified=modified)},
+                )
+                observations, _ = OSVParser().get_observations([osv_component], self.product_1, self.branch_1)
+                self.assertEqual(expected_recommendations, [observation.recommendation for observation in observations])
+
     def test_get_cvss_correctly_labelled(self):
         osv_vulnerability = {
             "severity": [
@@ -1047,7 +1104,6 @@ Recommended alternatives:
             # The OSV ecosystem is unknown or doesn't list source packages only
             ("pkg:deb/debian/libssl3@3.0.11-1?upstream=openssl", None, "libssl3", "3.0.11-1"),
             ("pkg:deb/debian/libssl3@3.0.11-1?upstream=openssl", "TuxCare:Debian:10", "libssl3", "3.0.11-1"),
-            ("pkg:deb/dhi/libssl3@3.5.1-1?upstream=openssl", "Docker Hardened Images:Debian", "libssl3", "3.5.1-1"),
             ("pkg:apk/wolfi/libcrypto3@3.5.1-r0?upstream=openssl", "Wolfi", "libcrypto3", "3.5.1-r0"),
             ("pkg:maven/org.json/json@20190722?upstream=other", "Maven", "org.json:json", "20190722"),
         ]
