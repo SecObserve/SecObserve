@@ -106,6 +106,15 @@ class TestOsvDeltaScan(BaseTestCase):
 
         self.assertEqual({"Debian:12": {product.pk}}, get_component_index()["openssl"])
 
+    def test_get_component_index_uses_source_package(self):
+        product = Product.objects.create(name="p", osv_enabled=True, automatic_osv_scanning_enabled=True)
+        self._create_component(product, "pkg:deb/debian/libssl3@3.0.11-1?distro=debian-12&upstream=openssl")
+        self._create_component(product, "pkg:apk/wolfi/libcrypto3@3.5.1-r0?arch=x86_64&upstream=openssl")
+
+        self.assertEqual(
+            {"openssl": {"Debian:12": {product.pk}}, "libcrypto3": {"Wolfi": {product.pk}}}, get_component_index()
+        )
+
     @patch("application.import_observations.services.osv_delta_scan.requests.get")
     def test_read_changed_records(self, mock_get):
         now = timezone.now()

@@ -81,6 +81,13 @@ OSV_Docker_Hardened_Images_Distributions = {"apk": "Alpine", "deb": "Debian"}
 # The OSV API finds nothing for the purls of these packages if they have a distro qualifier
 OSV_Autodetected_Query_Packages = frozenset({("apk", "alpine"), ("deb", "debian")})
 
+# OSV lists the packages of these distributions by the name of their source package, e.g. "openssl" for "libssl3".
+# All others are left out deliberately, e.g. Wolfi and TuxCare, whose advisories name the binary packages as well.
+OSV_Source_Package_Distributions = {
+    "apk": frozenset({OSVLinuxDistribution.DISTRIBUTION_ALPINE}),
+    "deb": frozenset({OSVLinuxDistribution.DISTRIBUTION_DEBIAN, OSVLinuxDistribution.DISTRIBUTION_UBUNTU}),
+}
+
 # The release of these distributions can be set partially, e.g. "enterprise_linux:9" for all of
 # "enterprise_linux:9::*". This works when filtering the affected ecosystems, but the OSV API finds
 # nothing for it. So they are queried by the distribution, the parser then filters by the release.
@@ -138,6 +145,9 @@ class OSVParser(BaseParser):
                     continue
 
                 affected_ecosystems = self._get_affected_ecosystems(parsed_purl, osv_vulnerability, product, branch)
+                component_version = self._get_component_version(
+                    osv_component.license_component, parsed_purl, product, branch
+                )
 
                 component_in_versions = None
                 component_in_ranges = None
@@ -145,12 +155,10 @@ class OSVParser(BaseParser):
                 events = []
 
                 for affected_ecosystem in affected_ecosystems:
-                    component_in_versions = self._is_version_in_affected(
-                        osv_component.license_component.component_version, affected_ecosystem
-                    )
+                    component_in_versions = self._is_version_in_affected(component_version, affected_ecosystem)
                     component_in_ranges, fixed_version, affected_events = self._is_version_in_ranges(
                         parsed_purl,
-                        osv_component.license_component.component_version,
+                        component_version,
                         affected_ecosystem,
                     )
 
@@ -164,7 +172,7 @@ class OSVParser(BaseParser):
                             osv_cvss4_vector = affected_cvss4_vector
 
                         if fixed_version:
-                            recommendation = f"Update to version {fixed_version}"
+                            recommendation = self._get_recommendation(fixed_version, parsed_purl, product, branch)
 
                         break
 
@@ -368,9 +376,9 @@ class OSVParser(BaseParser):
 
         affected = []
 
-        package_name = self.get_package_name(parsed_purl)
-
         package_osv_ecosystem = self.get_osv_ecosystem(parsed_purl, product, branch)
+
+        package_name = self.get_package_name(parsed_purl, package_osv_ecosystem)
 
         for affected_item in osv_vulnerability.get("affected", []):
             package = affected_item.get("package", {})
@@ -402,8 +410,11 @@ class OSVParser(BaseParser):
                 return distribution
             return configured_osv_ecosystem
 
-        if (parsed_purl.type, parsed_purl.namespace) in OSV_Autodetected_Query_Packages:
-            return self._get_linux_package_osv_ecosystem(parsed_purl, None)
+        package_osv_ecosystem = self._get_linux_package_osv_ecosystem(parsed_purl, None)
+        source_name, _ = _get_source_package(parsed_purl, package_osv_ecosystem)
+        # The OSV API ignores the source package in a purl, so a package that has one is queried by name as well
+        if source_name or (parsed_purl.type, parsed_purl.namespace) in OSV_Autodetected_Query_Packages:
+            return package_osv_ecosystem
 
         return None
 
@@ -417,12 +428,33 @@ class OSVParser(BaseParser):
             parsed_purl, self._get_configured_osv_ecosystem(product, branch)
         )
 
-    def get_query_version(self, parsed_purl: PackageURL) -> Optional[str]:
-        version = parsed_purl.version
+    def get_query_version(self, parsed_purl: PackageURL, osv_ecosystem: Optional[str]) -> Optional[str]:
+        _, source_version = _get_source_package(parsed_purl, osv_ecosystem)
+        version = source_version or parsed_purl.version
         if version and parsed_purl.type == "rpm":
             # OSV compares a missing epoch as 0
             version, _ = self._get_rpm_version_and_parser(parsed_purl, version)
         return version
+
+    def _get_component_version(
+        self, license_component: License_Component, parsed_purl: PackageURL, product: Product, branch: Optional[Branch]
+    ) -> str:
+        """The version to compare with the affected versions. It is the version of the source package,
+        if OSV lists the source package and its version differs from the one of the component."""
+        _, source_version = _get_source_package(parsed_purl, self.get_osv_ecosystem(parsed_purl, product, branch))
+        return source_version or license_component.component_version
+
+    def _get_recommendation(
+        self, fixed_version: str, parsed_purl: PackageURL, product: Product, branch: Optional[Branch]
+    ) -> str:
+        """The fixed version is a version of the source package. That is only mentioned if the source package
+        has its own version, otherwise the fixed version fits the component as well."""
+        source_name, source_version = _get_source_package(
+            parsed_purl, self.get_osv_ecosystem(parsed_purl, product, branch)
+        )
+        if source_version:
+            return f"Update to version {fixed_version} of the source package {source_name}"
+        return f"Update to version {fixed_version}"
 
     def _get_configured_osv_ecosystem(self, product: Product, branch: Optional[Branch]) -> Optional[str]:
         if branch and branch.osv_linux_distribution and branch.osv_linux_release:
@@ -498,7 +530,11 @@ class OSVParser(BaseParser):
 
         return package_osv_ecosystem
 
-    def get_package_name(self, parsed_purl: PackageURL) -> str:
+    def get_package_name(self, parsed_purl: PackageURL, osv_ecosystem: Optional[str]) -> str:
+        source_name, _ = _get_source_package(parsed_purl, osv_ecosystem)
+        if source_name:
+            return source_name
+
         package_name = parsed_purl.name
         package_namespace = parsed_purl.namespace
         package_type = parsed_purl.type
@@ -678,3 +714,23 @@ def _get_dhi_osv_ecosystem(parsed_purl: PackageURL) -> Optional[str]:
         return None
 
     return f"{OSV_DOCKER_HARDENED_IMAGES}:{distribution}"
+
+
+def _get_source_package(parsed_purl: PackageURL, osv_ecosystem: Optional[str]) -> tuple[str, str]:
+    """The name and version of the source package, if the OSV ecosystem lists source packages. SBOM generators
+    like Syft write it into the qualifier "upstream" of the purl, as "<name>" or, if its version differs from
+    the version of the binary package, as "<name>@<version>". Both are empty if they are not known or if the
+    source package is the kernel."""
+    distribution = (osv_ecosystem or "").split(":", 1)[0]
+    if distribution not in OSV_Source_Package_Distributions.get(parsed_purl.type, frozenset()):
+        return "", ""
+
+    upstream = parsed_purl.qualifiers.get("upstream") if isinstance(parsed_purl.qualifiers, dict) else None
+    name, _, version = (upstream or "").partition("@")
+
+    # The kernel has thousands of vulnerabilities, but its source package is mostly found for headers, e.g.
+    # "linux-libc-dev". Alpine is not included, its "linux-pam" is the PAM library and not a kernel.
+    if parsed_purl.type == "deb" and (name == "linux" or name.startswith("linux-")):
+        return "", ""
+
+    return (name, version) if name else ("", "")

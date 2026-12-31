@@ -568,6 +568,82 @@ class TestOSVScannerLinuxQueries(BaseTestCase):
     def test_purl_without_version(self):
         self._assert_name_query("pkg:deb/debian/vim?distro=debian-12", "vim", "Debian:12", None)
 
+    def test_source_package(self):
+        self._assert_name_query(
+            "pkg:deb/debian/libssl3@3.0.11-1~deb12u1?arch=amd64&distro=debian-12&upstream=openssl",
+            "openssl",
+            "Debian:12",
+            "3.0.11-1~deb12u1",
+        )
+        self._assert_name_query(
+            "pkg:apk/alpine/libcrypto3@3.1.4-r0?arch=x86_64&distro=alpine-3.18.4&upstream=openssl",
+            "openssl",
+            "Alpine:v3.18",
+            "3.1.4-r0",
+        )
+        # Without a source package, Ubuntu packages are queried by their purl, see test_no_autodetection
+        self._assert_name_query(
+            "pkg:deb/ubuntu/libssl3@3.0.2-0ubuntu1.10?arch=amd64&distro=ubuntu-22.04&upstream=openssl",
+            "openssl",
+            "Ubuntu:22.04:LTS",
+            "3.0.2-0ubuntu1.10",
+        )
+
+    def test_source_package_with_other_version(self):
+        self._assert_name_query(
+            "pkg:deb/debian/bsdutils@1:2.38.1-5%2Bb1?arch=amd64&distro=debian-12&upstream=util-linux%402.38.1-5",
+            "util-linux",
+            "Debian:12",
+            "2.38.1-5",
+        )
+
+    def test_source_package_with_configured_distribution(self):
+        self._assert_name_query(
+            "pkg:deb/debian/libssl3@3.0.11-1~deb12u1?upstream=openssl",
+            "openssl",
+            "Debian:12",
+            "3.0.11-1~deb12u1",
+            Product(osv_linux_distribution="Debian", osv_linux_release="12"),
+        )
+
+    def test_source_package_not_used_for_other_distributions(self):
+        self._assert_name_query(
+            "pkg:deb/debian/libssl1.1@1.1.1n-0%2Bdeb10u6?upstream=openssl",
+            "libssl1.1",
+            "TuxCare:Debian:10",
+            "1.1.1n-0+deb10u6",
+            Product(osv_linux_distribution="TuxCare", osv_linux_release="Debian:10"),
+        )
+        # The qualifier of an RPM package is the file name of the source RPM
+        self._assert_name_query(
+            "pkg:rpm/rocky/openssl-libs@3.0.7-1.el9?distro=rocky-9&upstream=openssl-3.0.7-1.el9.src.rpm",
+            "openssl-libs",
+            "Rocky Linux:9",
+            "3.0.7-1.el9",
+            Product(osv_linux_distribution="Rocky Linux", osv_linux_release="9"),
+        )
+        for purl in (
+            "pkg:apk/chainguard/libcrypto3@3.1.4-r0?arch=x86_64&upstream=openssl",
+            "pkg:apk/wolfi/libcrypto3@3.1.4-r0?arch=x86_64&upstream=openssl",
+            "pkg:deb/dhi/libssl3@3.5.1-1?distro=debian-13&upstream=openssl",
+            # The distribution cannot be determined
+            "pkg:deb/ubuntu/libssl3@3.0.2-0ubuntu1.10?arch=amd64&upstream=openssl",
+        ):
+            with self.subTest(purl=purl):
+                self._assert_purl_query(purl)
+
+    def test_source_package_not_used_for_kernel(self):
+        # Queried like a package without a source package: Debian by name, Ubuntu by purl
+        self._assert_name_query(
+            "pkg:deb/debian/linux-libc-dev@6.1.55-1?arch=amd64&distro=debian-12&upstream=linux",
+            "linux-libc-dev",
+            "Debian:12",
+            "6.1.55-1",
+        )
+        self._assert_purl_query(
+            "pkg:deb/ubuntu/linux-libc-dev@5.15.0-91.101?arch=amd64&distro=ubuntu-22.04&upstream=linux"
+        )
+
     @patch("requests.Session.post")
     def test_mixed_batch_maps_results_to_components(self, mock_requests_post):
         mock_requests_post.return_value = _response(
@@ -674,6 +750,22 @@ class TestOSVScannerLinuxQueries(BaseTestCase):
         for osv_component in osv_components:
             self.assertEqual({"DEBIAN-1"}, {vulnerability.id for vulnerability in osv_component.vulnerabilities})
 
+    @patch("requests.Session.post")
+    def test_binary_packages_of_a_source_package_share_a_query(self, mock_requests_post):
+        mock_requests_post.return_value = _response([{}])
+
+        OSVScanner()._do_scan(
+            [
+                _component("pkg:deb/debian/openssl@3.0.11-1~deb12u1?distro=debian-12"),
+                _component("pkg:deb/debian/libssl3@3.0.11-1~deb12u1?distro=debian-12&upstream=openssl"),
+            ],
+            Product(),
+            None,
+        )
+
+        mock_requests_post.assert_called_once()
+        self.assertEqual(1, len(loads(mock_requests_post.call_args.kwargs["data"])["queries"]))
+
 
 class TestOSVScannerRedHatObservations(BaseTestCase):
     """The query of the scanner and the release filter of the parser work together."""
@@ -738,3 +830,81 @@ class TestOSVScannerRedHatObservations(BaseTestCase):
 
     def test_complete_release(self):
         self.assertEqual({"RHSA-RHEL9-BASEOS"}, self._observation_ids("enterprise_linux:9::baseos"))
+
+
+class TestOSVScannerSourcePackageObservations(BaseTestCase):
+    """The query of the scanner and the filter of the parser use the same source package."""
+
+    def setUp(self):
+        super().setUp()
+        OSV_Cache.objects.create(
+            osv_id="DEBIAN-CVE-2024-28085",
+            modified=datetime(2024, 1, 1, tzinfo=timezone.utc),
+            data=dumps(
+                {
+                    "id": "DEBIAN-CVE-2024-28085",
+                    "affected": [
+                        {"package": {"name": "util-linux", "ecosystem": "Debian:12"}, "versions": ["2.38.1-5"]}
+                    ],
+                }
+            ),
+        )
+
+    def _observations(self, purl, version):
+        scanner = OSVScanner()
+        with patch("requests.Session.post") as mock_requests_post:
+            mock_requests_post.return_value = _response([{"vulns": [_vulnerability("DEBIAN-CVE-2024-28085")]}])
+            osv_components = scanner._do_scan([_component(purl, version)], Product(), None)
+
+        observations, _ = scanner.parser.get_observations(osv_components, Product(), None)
+        return observations
+
+    def test_affected_source_version(self):
+        purl = "pkg:deb/debian/bsdutils@1:2.38.1-5%2Bb1?distro=debian-12&upstream=util-linux%402.38.1-5"
+
+        observations = self._observations(purl, "1:2.38.1-5+b1")
+
+        self.assertEqual(1, len(observations))
+        self.assertIn("**Confidence: High** (Component found in affected versions)", observations[0].description)
+        # The observation still shows the installed binary package
+        self.assertEqual(purl, observations[0].origin_component_purl)
+        self.assertEqual("1:2.38.1-5+b1", observations[0].origin_component_version)
+
+    def test_same_version_as_source_package(self):
+        observations = self._observations(
+            "pkg:deb/debian/libuuid1@2.38.1-5?distro=debian-12&upstream=util-linux", "2.38.1-5"
+        )
+
+        self.assertEqual(1, len(observations))
+
+    def test_fixed_source_version(self):
+        observations = self._observations(
+            "pkg:deb/debian/bsdutils@1:2.38.1-5%2Bdeb12u1?distro=debian-12&upstream=util-linux%402.38.1-5%2Bdeb12u1",
+            "1:2.38.1-5+deb12u1",
+        )
+
+        self.assertEqual([], observations)
+
+    def test_without_source_package(self):
+        observations = self._observations("pkg:deb/debian/libuuid1@2.38.1-5?distro=debian-12", "2.38.1-5")
+
+        self.assertEqual([], observations)
+
+    def test_recommendation(self):
+        fixed_range = {"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "2.38.2-1"}]}
+        affected = {"package": {"name": "util-linux", "ecosystem": "Debian:12"}, "ranges": [fixed_range]}
+        OSV_Cache.objects.filter(osv_id="DEBIAN-CVE-2024-28085").update(
+            data=dumps({"id": "DEBIAN-CVE-2024-28085", "affected": [affected]})
+        )
+
+        # The source package has its own version
+        observations = self._observations(
+            "pkg:deb/debian/bsdutils@1:2.38.1-5%2Bb1?distro=debian-12&upstream=util-linux%402.38.1-5", "1:2.38.1-5+b1"
+        )
+        self.assertEqual("Update to version 2.38.2-1 of the source package util-linux", observations[0].recommendation)
+
+        # The source package has the same version as the binary package
+        observations = self._observations(
+            "pkg:deb/debian/libuuid1@2.38.1-5?distro=debian-12&upstream=util-linux", "2.38.1-5"
+        )
+        self.assertEqual("Update to version 2.38.2-1", observations[0].recommendation)
