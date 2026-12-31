@@ -174,7 +174,8 @@ class TestCryptolyzeParser(ParserTestCase):
                 "* TLS_RSA_WITH_AES_128_GCM_SHA256\n"
                 "* TLS_RSA_WITH_AES_256_GCM_SHA384\n"
                 "* TLS_RSA_WITH_AES_128_CBC_SHA256\n"
-                "* TLS_RSA_WITH_AES_256_CBC_SHA256",
+                "* TLS_RSA_WITH_AES_256_CBC_SHA256\n\n"
+                "Cipher suites with CBC are only recommended with encrypt-then-MAC, which the server does not support.",
                 observation.description,
             )
 
@@ -236,8 +237,18 @@ class TestCryptolyzeParser(ParserTestCase):
         self.assertEqual(
             "**Unrecommended cipher suites:**\n"
             "* TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384\n"
-            "* TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256",
+            "* TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256\n\n"
+            "Cipher suites with CBC are only recommended with encrypt-then-MAC, which the server does not support.",
             observations[0].description,
+        )
+
+        # never recommended, therefore encrypt-then-MAC is not the reason
+        data["ciphers"][0]["cipher_suites"] = ["TLS_RSA_WITH_AES_128_CBC_SHA256"]
+        observations = self._get_observations(data)
+
+        self.assertEqual(1, len(observations))
+        self.assertEqual(
+            "**Unrecommended cipher suites:**\n* TLS_RSA_WITH_AES_128_CBC_SHA256", observations[0].description
         )
 
     def test_dh_key_size(self):

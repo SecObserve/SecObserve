@@ -75,10 +75,8 @@ RECOMMENDED_ELLIPTIC_CURVES = [
 # The severity should be raised when NIST disallows the curves after 2027.
 NIST_DEPRECATED_ELLIPTIC_CURVES = [
     "SECP256R1",
-    "PRIME256V1",
     "X25519",
     "BRAINPOOLP256R1",
-    "BRAINPOOLP256R1TLS13",
 ]
 
 MINIMUM_DH_KEY_SIZE = 2048  # according to TLSRef, BSI recommends 3000
@@ -169,33 +167,22 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
         return observations, self.get_name()
 
     def check_weak_protocols(self, data: dict) -> Optional[Observation]:
-        endpoint_url = self.get_endpoint_url(data.get("versions", {}).get("target", {}))
         versions = data.get("versions", {}).get("versions", []).copy()
         if "tls1_2" in versions:
             versions.remove("tls1_2")
         if "tls1_3" in versions:
             versions.remove("tls1_3")
-        description = "**Weak protocols:**\n* " + "\n* ".join(versions)
 
         if not versions:
             return None
 
-        observation = Observation(
-            title="Weak protocols detected",
-            description=description,
-            parser_severity=Severity.SEVERITY_HIGH,
-            origin_endpoint_url=endpoint_url,
-            scanner=self.get_name(),
+        return self._create_observation(
+            "Weak protocols detected",
+            "**Weak protocols:**\n* " + "\n* ".join(versions),
+            Severity.SEVERITY_HIGH,
+            data.get("versions", {}),
+            references=[BSI_LINK, TLS_REF_LINK],
         )
-
-        observation.unsaved_references = [BSI_LINK, TLS_REF_LINK]
-
-        evidence = []
-        evidence.append("Result")
-        evidence.append(dumps(data.get("versions")))
-        observation.unsaved_evidences.append(evidence)
-
-        return observation
 
     def check_ciphers(
         self,
@@ -219,24 +206,21 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
                         unrecommended_cipher_suites.append(cipher_suite)
 
                 if unrecommended_cipher_suites:
-                    endpoint_url = self.get_endpoint_url(cipher.get("target", {}))
                     description = "**Unrecommended cipher suites:**\n* " + "\n* ".join(unrecommended_cipher_suites)
-                    observation = Observation(
-                        title="Unrecommended " + protocol_name + " cipher suites",
-                        description=description,
-                        parser_severity=Severity.SEVERITY_MEDIUM,
-                        origin_endpoint_url=endpoint_url,
-                        scanner=self.get_name(),
+                    # recommended cipher suites are only reported if they use CBC without encrypt-then-MAC
+                    if any(cipher_suite in recommended_cipher_suites for cipher_suite in unrecommended_cipher_suites):
+                        description += (
+                            "\n\nCipher suites with CBC are only recommended with encrypt-then-MAC, "
+                            "which the server does not support."
+                        )
+
+                    return self._create_observation(
+                        "Unrecommended " + protocol_name + " cipher suites",
+                        description,
+                        Severity.SEVERITY_MEDIUM,
+                        cipher,
+                        references=[BSI_LINK, TLS_REF_LINK],
                     )
-
-                    evidence = []
-                    evidence.append("Result")
-                    evidence.append(dumps(cipher))
-                    observation.unsaved_evidences.append(evidence)
-
-                    observation.unsaved_references = [BSI_LINK, TLS_REF_LINK]
-
-                    return observation
 
         return None
 
@@ -254,24 +238,13 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
         if not unrecommended_curves:
             return None
 
-        endpoint_url = self.get_endpoint_url(curves.get("target", {}))
-        description = "**Unrecommended elliptic curves:**\n* " + "\n* ".join(unrecommended_curves)
-        observation = Observation(
-            title="Unrecommended elliptic curves",
-            description=description,
-            parser_severity=Severity.SEVERITY_MEDIUM,
-            origin_endpoint_url=endpoint_url,
-            scanner=self.get_name(),
+        return self._create_observation(
+            "Unrecommended elliptic curves",
+            "**Unrecommended elliptic curves:**\n* " + "\n* ".join(unrecommended_curves),
+            Severity.SEVERITY_MEDIUM,
+            curves,
+            references=[BSI_LINK, TLS_REF_LINK],
         )
-
-        evidence = []
-        evidence.append("Result")
-        evidence.append(dumps(curves))
-        observation.unsaved_evidences.append(evidence)
-
-        observation.unsaved_references = [BSI_LINK, TLS_REF_LINK]
-
-        return observation
 
     def check_nist_deprecated_curves(self, data: dict) -> Optional[Observation]:
         curves = data.get("curves", {})
@@ -282,23 +255,13 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
         if not deprecated_curves:
             return None
 
-        observation = Observation(
-            title="Elliptic curves deprecated by NIST",
-            description="**Elliptic curves deprecated by NIST, disallowed after 2027:**\n* "
-            + "\n* ".join(deprecated_curves),
-            parser_severity=Severity.SEVERITY_LOW,
-            origin_endpoint_url=self.get_endpoint_url(curves.get("target", {})),
-            scanner=self.get_name(),
+        return self._create_observation(
+            "Elliptic curves deprecated by NIST",
+            "**Elliptic curves deprecated by NIST, disallowed after 2027:**\n* " + "\n* ".join(deprecated_curves),
+            Severity.SEVERITY_LOW,
+            curves,
+            references=[NIST_LINK],
         )
-
-        evidence = []
-        evidence.append("Result")
-        evidence.append(dumps(curves))
-        observation.unsaved_evidences.append(evidence)
-
-        observation.unsaved_references = [NIST_LINK]
-
-        return observation
 
     def check_dh_key_size(self, data: dict) -> Optional[Observation]:
         dhparams = data.get("dhparams", {})
@@ -309,22 +272,13 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
         if not key_size or key_size >= MINIMUM_DH_KEY_SIZE:
             return None
 
-        observation = Observation(
-            title="Weak Diffie-Hellman key size",
-            description=f"**Diffie-Hellman key size:** {key_size} bits, should be at least {MINIMUM_DH_KEY_SIZE} bits",
-            parser_severity=Severity.SEVERITY_MEDIUM,
-            origin_endpoint_url=self.get_endpoint_url(dhparams.get("target", {})),
-            scanner=self.get_name(),
+        return self._create_observation(
+            "Weak Diffie-Hellman key size",
+            f"**Diffie-Hellman key size:** {key_size} bits, should be at least {MINIMUM_DH_KEY_SIZE} bits",
+            Severity.SEVERITY_MEDIUM,
+            dhparams,
+            references=[BSI_LINK, TLS_REF_LINK],
         )
-
-        evidence = []
-        evidence.append("Result")
-        evidence.append(dumps(dhparams))
-        observation.unsaved_evidences.append(evidence)
-
-        observation.unsaved_references = [BSI_LINK, TLS_REF_LINK]
-
-        return observation
 
     def check_signature_algorithms(
         self,
@@ -340,22 +294,26 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
         if not unrecommended_signature_algorithms:
             return None
 
-        endpoint_url = self.get_endpoint_url(signature_algorithms.get("target", {}))
-        description = "**Unrecommended signature algorithms:**\n* " + "\n* ".join(unrecommended_signature_algorithms)
-        observation = Observation(
-            title="Unrecommended signature algorithms",
-            description=description,
-            parser_severity=Severity.SEVERITY_MEDIUM,
-            origin_endpoint_url=endpoint_url,
-            scanner=self.get_name(),
+        return self._create_observation(
+            "Unrecommended signature algorithms",
+            "**Unrecommended signature algorithms:**\n* " + "\n* ".join(unrecommended_signature_algorithms),
+            Severity.SEVERITY_MEDIUM,
+            signature_algorithms,
+            references=[BSI_LINK, TLS_REF_LINK],
         )
 
-        evidence = []
-        evidence.append("Result")
-        evidence.append(dumps(signature_algorithms))
-        observation.unsaved_evidences.append(evidence)
-
-        observation.unsaved_references = [BSI_LINK, TLS_REF_LINK]
+    def _create_observation(
+        self, title: str, description: str, severity: str, result: dict, *, references: list[str]
+    ) -> Observation:
+        observation = Observation(
+            title=title,
+            description=description,
+            parser_severity=severity,
+            origin_endpoint_url=self.get_endpoint_url(result.get("target", {})),
+            scanner=self.get_name(),
+        )
+        observation.unsaved_evidences.append(["Result", dumps(result)])
+        observation.unsaved_references = references
 
         return observation
 
