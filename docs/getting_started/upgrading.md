@@ -18,6 +18,7 @@
 * The OSV scan compares the versions of Debian, Ubuntu, Alpine, Wolfi and Chainguard packages by the rules of their package manager. The next OSV scan can change the observations of these packages:
     * Alpine, Wolfi and Chainguard: vulnerabilities that were missed before are found, and observations are resolved if the installed version is already fixed, e.g. `1.37.0-r10` was treated as older than `1.37.0-r9`.
     * Debian and Ubuntu: more observations have a recommendation, and observations with low confidence are resolved if the installed version is already fixed.
+* The CryptoLyzer parser checks against the current recommendations of BSI and TLSRef, and reports elliptic curves deprecated by NIST. The next import can create new observations, most often for the signature algorithms `RSA_SHA256`, `RSA_SHA384` and `RSA_SHA512`, which BSI recommended only until 2025. See [Supported scanners](../integrations/supported_scanners.md).
 
 ## Release 1.70.0
 
