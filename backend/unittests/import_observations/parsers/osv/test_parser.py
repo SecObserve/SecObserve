@@ -1,10 +1,12 @@
 from datetime import datetime, timezone
+from json import dumps
 from unittest.mock import patch
 
 from django.core.management import call_command
 from packageurl import PackageURL
 
 from application.core.models import Branch, Product
+from application.import_observations.models import OSV_Cache
 from application.import_observations.parsers.osv.parser import (
     Event,
     OSV_Component,
@@ -611,6 +613,7 @@ Recommended alternatives:
                 {"package": {"ecosystem": "Docker Hardened Images:Debian:13", "name": "iptables"}, "id": 1},
                 {"package": {"ecosystem": "Docker Hardened Images:Alpine:3.23", "name": "iptables"}, "id": 2},
                 {"package": {"ecosystem": "Debian:13", "name": "iptables"}, "id": 3},
+                {"package": {"ecosystem": "Docker Hardened Images:Alpine:3.24", "name": "iptables"}, "id": 4},
             ]
         }
         # The namespace of the purl takes precedence over the configured distribution
@@ -618,7 +621,11 @@ Recommended alternatives:
 
         for purl, expected_ids in (
             ("pkg:deb/dhi/iptables@1.8.11-2%2Bdhi1?distro=debian-13", [1]),
-            ("pkg:apk/dhi/iptables@1.8.11-r0", [2]),
+            ("pkg:deb/dhi/iptables@1.8.11-2%2Bdhi1?distro=dhi-13", [1]),
+            ("pkg:apk/dhi/iptables@1.8.11-r0?distro=dhi-3.23", [2]),
+            ("pkg:apk/dhi/iptables@1.8.11-r0?distro=dhi-3.24", [4]),
+            # Without the release, the packages of all releases are found
+            ("pkg:apk/dhi/iptables@1.8.11-r0", [2, 4]),
             ("pkg:deb/debian/iptables@1.8.11-2?distro=debian-13", [3]),
         ):
             with self.subTest(purl=purl):
@@ -673,6 +680,42 @@ Recommended alternatives:
         self.assertEqual("1.8.11-2+dhi1", observation.origin_component_version)
         self.assertEqual("DHI-cn4q-izas-s6hm-cdwh", observation.vulnerability_id_aliases)
         self.assertIn("**Confidence: High** (Component found in affected versions)", observation.description)
+
+    def test_docker_hardened_images_fixed_version_of_release(self):
+        # Taken from the advisory DHI-23n7-pxmw-vxx3-u34x, reduced to the relevant data
+        modified = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        osv_vulnerability = {
+            "id": "DHI-23n7-pxmw-vxx3-u34x",
+            "affected": [
+                {
+                    "package": {"ecosystem": f"Docker Hardened Images:Alpine:{release}", "name": "openssl"},
+                    "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": fixed_version}]}],
+                    "versions": ["3.5.6-r1", "3.5.7-r0", "3.5.7-r1"],
+                }
+                for release, fixed_version in (("3.23", "3.5.8-r0"), ("3.24", "3.5.8-r1"))
+            ],
+        }
+        OSV_Cache.objects.create(osv_id=osv_vulnerability["id"], modified=modified, data=dumps(osv_vulnerability))
+
+        for version, distro, expected_recommendations in (
+            ("3.5.7-r1", "dhi-3.23", ["Update to version 3.5.8-r0"]),
+            ("3.5.8-r0", "dhi-3.23", []),
+            ("3.5.7-r1", "dhi-3.24", ["Update to version 3.5.8-r1"]),
+            ("3.5.7-r1", "dhi-3.24.1", ["Update to version 3.5.8-r1"]),
+            ("3.5.8-r0", "dhi-3.24", ["Update to version 3.5.8-r1"]),
+            ("3.5.8-r1", "dhi-3.24", []),
+        ):
+            with self.subTest(version=version, distro=distro):
+                osv_component = OSV_Component(
+                    license_component=License_Component(
+                        component_name="openssl",
+                        component_version=version,
+                        component_purl=f"pkg:apk/dhi/openssl@{version}?distro={distro}",
+                    ),
+                    vulnerabilities={OSV_Vulnerability(id=osv_vulnerability["id"], modified=modified)},
+                )
+                observations, _ = OSVParser().get_observations([osv_component], self.product_1, self.branch_1)
+                self.assertEqual(expected_recommendations, [observation.recommendation for observation in observations])
 
     def test_get_cvss_correctly_labelled(self):
         osv_vulnerability = {
@@ -943,6 +986,11 @@ Recommended alternatives:
         cases = [
             ("pkg:pypi/django@5.1.2", Product(), None, "PyPI"),
             ("pkg:deb/dhi/openssl@3.5.1", red_hat, None, "Docker Hardened Images:Debian"),
+            ("pkg:deb/dhi/openssl@3.5.1?distro=dhi-13", red_hat, None, "Docker Hardened Images:Debian:13"),
+            ("pkg:deb/dhi/openssl@3.5.1?distro=debian-13", red_hat, None, "Docker Hardened Images:Debian"),
+            ("pkg:apk/dhi/openssl@3.5.8-r0?distro=dhi-3.24", red_hat, None, "Docker Hardened Images:Alpine:3.24"),
+            ("pkg:apk/dhi/openssl@3.5.8-r0?distro=dhi-3.24.1", red_hat, None, "Docker Hardened Images:Alpine:3.24"),
+            ("pkg:apk/dhi/openssl@3.5.8-r0?distro=dhi-3", red_hat, None, "Docker Hardened Images:Alpine"),
             ("pkg:rpm/redhat/openssl@3.0.7", red_hat, None, "Red Hat:enterprise_linux:9"),
             ("pkg:deb/debian/openssl@3.0.15", red_hat, debian_branch, "Debian:12"),
             ("pkg:deb/ubuntu/openssl@3.0.2?distro=ubuntu-22.04", Product(), None, "Ubuntu:22.04:LTS"),

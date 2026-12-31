@@ -36,7 +36,7 @@ Some Linux distribution and version can be determined automatically by informati
 * Ubuntu (only the free version, not Pro)
 * Wolfi
 
-Packages of Docker Hardened Images are recognized by the namespace `dhi` in their PURL. For the other packages of the image, the Linux distribution and version need to be set for the product or branch, if their PURLs have no `distro` qualifier.
+Packages of Docker Hardened Images are recognized by the namespace `dhi` in their PURL. Their release is taken from the `distro` qualifier, e.g. `dhi-3.24` for Alpine or `dhi-13` for Debian. Without it, they are compared with the affected packages of all releases. For the other packages of the image, the Linux distribution and version need to be set for the product or branch, if their PURLs have no `distro` qualifier.
 
 To correctly identify other Linux packages, the Linux distribution and version has to be set in the product or branch settings according to [OSV affected package specification](https://ossf.github.io/osv-schema/#affectedpackage-field). If it is not set for a branch, the product settings are used. Examples are:
 
@@ -47,7 +47,7 @@ To correctly identify other Linux packages, the Linux distribution and version h
 | TuxCare            | CentOS:7  |
 | Ubuntu             | Pro:24.04:LTS |
 
-If the Linux distribution is set, or for Alpine and Debian packages if it can be determined from the PURL, OSV is queried with the name, ecosystem and version of the package instead of the PURL.
+If the Linux distribution is set, or for Alpine, Debian and Docker Hardened Images packages if it can be determined from the PURL, OSV is queried with the name, ecosystem and version of the package instead of the PURL.
 
 OSV lists the vulnerabilities of Alpine, Debian and Ubuntu packages under the name of the source package, e.g. `openssl` for the package `libssl3`. SecObserve takes the name of the source package, and its version if it is different, from the qualifier `upstream` of the PURL, which is set for example by Syft. Without this qualifier, vulnerabilities are only found for packages that have the same name as their source package. The source package is not used for Debian and Ubuntu packages if it is `linux` or starts with `linux-`, e.g. for `linux-libc-dev`. These are mostly header packages of the kernel, and OSV lists thousands of vulnerabilities for the kernel that don't affect them.
 
