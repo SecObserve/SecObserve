@@ -1,4 +1,5 @@
 import logging
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -84,6 +85,7 @@ OSV_Linux_Purl_Types = frozenset({"apk", "deb", "rpm"})
 OSV_DOCKER_HARDENED_IMAGES = "Docker Hardened Images"
 OSV_DOCKER_HARDENED_IMAGES_PURL_NAMESPACE = "dhi"
 OSV_Docker_Hardened_Images_Distributions = {"apk": "Alpine", "deb": "Debian"}
+OSV_Docker_Hardened_Images_Releases = {"apk": r"dhi-(\d+\.\d+)", "deb": r"dhi-(\d+)"}
 
 # The OSV API finds nothing for the purls of these packages if they have a distro qualifier
 OSV_Autodetected_Query_Packages = frozenset({("apk", "alpine"), ("deb", "debian")})
@@ -719,7 +721,8 @@ def _unique_vulnerabilities(data: list[OSV_Component]) -> list[OSV_Vulnerability
 
 def _get_dhi_osv_ecosystem(parsed_purl: PackageURL) -> Optional[str]:
     """The OSV ecosystems of Docker Hardened Images are e.g. "Docker Hardened Images:Debian:13". The release
-    is not needed to filter the affected packages, because their versions are listed explicitly."""
+    is needed, because the fixed versions can differ between the releases. It is taken from the qualifier
+    "distro" of the purl, e.g. "dhi-13". Without it, the ecosystem is a prefix that matches all releases."""
     if parsed_purl.namespace != OSV_DOCKER_HARDENED_IMAGES_PURL_NAMESPACE:
         return None
 
@@ -727,7 +730,10 @@ def _get_dhi_osv_ecosystem(parsed_purl: PackageURL) -> Optional[str]:
     if not distribution:
         return None
 
-    return f"{OSV_DOCKER_HARDENED_IMAGES}:{distribution}"
+    osv_ecosystem = f"{OSV_DOCKER_HARDENED_IMAGES}:{distribution}"
+    distro = parsed_purl.qualifiers.get("distro") if isinstance(parsed_purl.qualifiers, dict) else None
+    release = re.match(OSV_Docker_Hardened_Images_Releases[parsed_purl.type], distro or "")
+    return f"{osv_ecosystem}:{release.group(1)}" if release else osv_ecosystem
 
 
 def _get_source_package(parsed_purl: PackageURL, osv_ecosystem: Optional[str]) -> tuple[str, str]:

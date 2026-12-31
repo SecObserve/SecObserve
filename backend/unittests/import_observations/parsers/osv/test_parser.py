@@ -611,6 +611,7 @@ Recommended alternatives:
                 {"package": {"ecosystem": "Docker Hardened Images:Debian:13", "name": "iptables"}, "id": 1},
                 {"package": {"ecosystem": "Docker Hardened Images:Alpine:3.23", "name": "iptables"}, "id": 2},
                 {"package": {"ecosystem": "Debian:13", "name": "iptables"}, "id": 3},
+                {"package": {"ecosystem": "Docker Hardened Images:Alpine:3.24", "name": "iptables"}, "id": 4},
             ]
         }
         # The namespace of the purl takes precedence over the configured distribution
@@ -618,7 +619,11 @@ Recommended alternatives:
 
         for purl, expected_ids in (
             ("pkg:deb/dhi/iptables@1.8.11-2%2Bdhi1?distro=debian-13", [1]),
-            ("pkg:apk/dhi/iptables@1.8.11-r0", [2]),
+            ("pkg:deb/dhi/iptables@1.8.11-2%2Bdhi1?distro=dhi-13", [1]),
+            ("pkg:apk/dhi/iptables@1.8.11-r0?distro=dhi-3.23", [2]),
+            ("pkg:apk/dhi/iptables@1.8.11-r0?distro=dhi-3.24", [4]),
+            # Without the release, the packages of all releases are found
+            ("pkg:apk/dhi/iptables@1.8.11-r0", [2, 4]),
             ("pkg:deb/debian/iptables@1.8.11-2?distro=debian-13", [3]),
         ):
             with self.subTest(purl=purl):
@@ -943,6 +948,10 @@ Recommended alternatives:
         cases = [
             ("pkg:pypi/django@5.1.2", Product(), None, "PyPI"),
             ("pkg:deb/dhi/openssl@3.5.1", red_hat, None, "Docker Hardened Images:Debian"),
+            ("pkg:deb/dhi/openssl@3.5.1?distro=dhi-13", red_hat, None, "Docker Hardened Images:Debian:13"),
+            ("pkg:deb/dhi/openssl@3.5.1?distro=debian-13", red_hat, None, "Docker Hardened Images:Debian"),
+            ("pkg:apk/dhi/openssl@3.5.8-r0?distro=dhi-3.24", red_hat, None, "Docker Hardened Images:Alpine:3.24"),
+            ("pkg:apk/dhi/openssl@3.5.8-r0?distro=dhi-3", red_hat, None, "Docker Hardened Images:Alpine"),
             ("pkg:rpm/redhat/openssl@3.0.7", red_hat, None, "Red Hat:enterprise_linux:9"),
             ("pkg:deb/debian/openssl@3.0.15", red_hat, debian_branch, "Debian:12"),
             ("pkg:deb/ubuntu/openssl@3.0.2?distro=ubuntu-22.04", Product(), None, "Ubuntu:22.04:LTS"),
