@@ -85,6 +85,11 @@ def validate_cvss4_vector(cvss4_vector: str) -> str:
 
 
 def validate_cvss_and_severity(attrs: dict) -> None:
+    for field, name in (("cvss3_score", "CVSS3"), ("cvss4_score", "CVSS4")):
+        score = attrs.get(field)
+        if score is not None and not 0 <= score <= 10:
+            raise ValidationError(f"{name} score ({score}) is not between 0 and 10")
+
     cvss3_severity = _validate_cvss3(attrs)
     cvss4_severity = _validate_cvss4(attrs)
 

@@ -215,6 +215,22 @@ class TestComponents(BaseTestCase):
         self.assertEqual(1, len(context.captured_queries))
         self.assertEqual([component.pk], [c.pk for c in components])
 
+    def test_get_or_create_components_long_values(self):
+        purls = [f"pkg:{'a' * 20}/{'b' * 600}@{version}" for version in ("1.0", "2.0")]
+
+        components = get_or_create_components([Component(purl=purl) for purl in purls])
+
+        self.assertNotEqual(components[0].pk, components[1].pk)
+        for component in components:
+            # SQLite doesn't enforce the length
+            self.assertEqual(255, len(component.name))
+            self.assertEqual(513, len(component.name_version))
+            self.assertEqual(512, len(component.purl))
+            self.assertEqual(16, len(component.purl_type))
+
+        self.assertEqual(components, get_or_create_components([Component(purl=purl) for purl in purls]))
+        self.assertEqual(components[0], get_or_create_component(Component(purl=purls[0])))
+
     def test_get_or_create_components_empty(self):
         with CaptureQueriesContext(connection) as context:
             self.assertEqual([], get_or_create_components([]))

@@ -5,11 +5,12 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from application.commons.models import Settings
-from application.core.models import Branch, Component, Product
+from application.core.models import Branch, Component, Observation, Product
 from application.core.services.housekeeping import (
     delete_inactive_branches_for_product,
     delete_orphaned_components,
     housekeeping,
+    set_product_flags,
 )
 from application.licenses.models import License_Component
 from unittests.base_test_case import BaseTestCase
@@ -317,6 +318,26 @@ class TestHousekeeping(BaseTestCase):
             self.fail("Branch should have been deleted")
         except Branch.DoesNotExist:
             pass
+
+    def test_set_product_flags_endpoint_without_host(self):
+        product = Product.objects.get(name="db_product_internal")
+        Observation.objects.filter(product=product).update(origin_endpoint_url="/x", origin_endpoint_hostname="")
+
+        set_product_flags(product)
+
+        self.assertTrue(product.has_endpoint)
+
+    def test_set_product_flags_keeps_changed_settings(self):
+        product = Product.objects.create(name="product", has_source=True)
+        # Settings changed after the product has been loaded
+        Product.objects.filter(pk=product.pk).update(description="changed", security_gate_threshold_critical=7)
+
+        set_product_flags(product)
+
+        product = Product.objects.get(pk=product.pk)
+        self.assertEqual("changed", product.description)
+        self.assertEqual(7, product.security_gate_threshold_critical)
+        self.assertFalse(product.has_source)
 
     def test_delete_orphaned_components(self):
         num_deleted_components = delete_orphaned_components()

@@ -272,7 +272,7 @@ def _update_vulnerability_check(
         ) = numbers
 
         vulnerability_check.product.last_license_change = timezone.now()
-        vulnerability_check.product.save()
+        vulnerability_check.product.save(update_fields=["last_license_change"])
 
     if scanner:
         vulnerability_check.scanner = scanner

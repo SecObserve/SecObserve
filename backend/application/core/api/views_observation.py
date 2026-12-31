@@ -122,7 +122,7 @@ class ObservationViewSet(ModelViewSet):
             check_security_gate(product)
 
         product.last_observation_change = timezone.now()
-        product.save()
+        product.save(update_fields=["last_observation_change"])
 
         set_potential_duplicate_both_ways_bulk(counterpart_ids)
 

@@ -210,7 +210,8 @@ def _can_view(product: Product, user: User) -> bool:
 def _authorization_group_can_view(product: Product, authorization_group: Authorization_Group) -> bool:
     # Like for users, the highest role of the product and its product group counts
     role = Product_Authorization_Group_Member.objects.filter(
-        product_id__in=[product.pk, product.product_group_id], authorization_group=authorization_group
+        product_id__in=[pk for pk in (product.pk, product.product_group_id) if pk is not None],
+        authorization_group=authorization_group,
     ).aggregate(Max("role", default=0))["role__max"]
     permission = Permissions.Product_Group_View if product.is_product_group else Permissions.Product_View
     return bool(role) and role_has_permission(role, permission)

@@ -80,6 +80,9 @@ class TestHueyDatabase(TestCase):
             ("postgresql", PostgresqlDatabase, "terminating connection due to administrator command"),
             ("postgresql", PostgresqlDatabase, "consuming input failed: server closed the connection unexpectedly"),
             ("postgresql", PostgresqlDatabase, "the connection is closed"),
+            ("postgresql", PostgresqlDatabase, "consuming input failed: SSL error: unexpected eof while reading"),
+            ("postgresql", PostgresqlDatabase, "server conn crashed?"),
+            ("postgresql", PostgresqlDatabase, "client_idle_timeout"),
             ("mysql", MySQLDatabase, "(2013, 'Lost connection to MySQL server during query')"),
         ):
             with self.subTest(message=message):
