@@ -594,21 +594,23 @@ class OSVParser(BaseParser):
                         # Without an upper bound, the fallback to 0.0.0 would mark every version as affected
                         continue
                     introduced_semver = version_parser("0.0.0")
+                # OSV defines "0" as before all versions, but e.g. "0~2020" sorts before it for Debian and RPM
+                is_introduced = event.introduced == "0" or introduced_semver <= version_semver
 
                 if event.fixed:
                     fixed_semver = version_parser(event.fixed)
                     if not fixed_semver:
                         continue
-                    if introduced_semver <= version_semver < fixed_semver:
+                    if is_introduced and version_semver < fixed_semver:
                         return True, event.fixed, events
                 elif event.last_affected:
                     # The range is closed by last_affected, the version of last_affected is still affected
                     last_affected_semver = version_parser(event.last_affected)
                     if not last_affected_semver:
                         continue
-                    if introduced_semver <= version_semver <= last_affected_semver:
+                    if is_introduced and version_semver <= last_affected_semver:
                         return True, None, events
-                elif introduced_semver <= version_semver:
+                elif is_introduced:
                     # The range has no upper bound, all versions from introduced on are affected
                     return True, None, events
 

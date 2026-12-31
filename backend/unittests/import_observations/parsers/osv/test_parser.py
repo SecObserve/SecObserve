@@ -397,6 +397,9 @@ Recommended alternatives:
             ("pkg:deb/debian/git@1:2.39.2-1.1", "1:2.39.2-1.1", "1:2.39.5-0+deb12u1", True),
             ("pkg:deb/debian/util-linux@2.38.1-5", "2.38.1-5", "2.38.1-5+deb12u4", True),
             ("pkg:deb/debian/util-linux@2.38.1-5%2Bdeb12u4", "2.38.1-5+deb12u4", "2.38.1-5+deb12u4", False),
+            # OSV defines the introduced version "0" as before all versions, even if they sort before "0"
+            ("pkg:deb/debian/abseil@0~20200923.3-2", "0~20200923.3-2", "0~20200923.3-2+deb11u1", True),
+            ("pkg:deb/debian/abseil", "0~20200923.3-2+deb11u1", "0~20200923.3-2+deb11u1", False),
             # The epoch is only in the purl
             ("pkg:deb/debian/vim@9.0.1378-2?epoch=2", "9.0.1378-2", "2:8.0.0197-3", False),
             ("pkg:deb/debian/vim@9.0.1378-2?epoch=1", "9.0.1378-2", "2:8.0.0197-3", True),
