@@ -532,6 +532,7 @@ class TestOSVScannerLinuxQueries(BaseTestCase):
         )
 
     def test_docker_hardened_images_queried_by_purl(self):
+        # The release is unknown
         for purl in (
             "pkg:deb/dhi/iptables@1.8.11-2%2Bdhi1?distro=debian-13",
             "pkg:apk/dhi/vim@9.1.1-r0",
@@ -540,6 +541,28 @@ class TestOSVScannerLinuxQueries(BaseTestCase):
                 self._assert_purl_query(purl)
                 # The configured distribution applies to the other packages of the image
                 self._assert_purl_query(purl, Product(osv_linux_distribution="Debian", osv_linux_release="13"))
+
+    def test_docker_hardened_images_queried_by_release(self):
+        # The OSV API ignores the release in the purl, vulnerabilities of the release would be missed
+        for purl, name, ecosystem, version in (
+            (
+                "pkg:apk/dhi/openssl@3.5.8-r0?distro=dhi-3.24",
+                "openssl",
+                "Docker Hardened Images:Alpine:3.24",
+                "3.5.8-r0",
+            ),
+            (
+                "pkg:deb/dhi/iptables@1.8.11-2%2Bdhi1?distro=dhi-13",
+                "iptables",
+                "Docker Hardened Images:Debian:13",
+                "1.8.11-2+dhi1",
+            ),
+        ):
+            with self.subTest(purl=purl):
+                self._assert_name_query(purl, name, ecosystem, version)
+                # The configured distribution applies to the other packages of the image
+                product = Product(osv_linux_distribution="Debian", osv_linux_release="12")
+                self._assert_name_query(purl, name, ecosystem, version, product)
 
     def test_distributions_queried_without_release(self):
         for distribution, release in (

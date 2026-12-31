@@ -409,8 +409,13 @@ class OSVParser(BaseParser):
     ) -> Optional[str]:
         """The ecosystem to query OSV for a Linux package by name and version. None means that
         the package is queried by its purl."""
-        if parsed_purl.type not in OSV_Linux_Purl_Types or _get_dhi_osv_ecosystem(parsed_purl):
+        if parsed_purl.type not in OSV_Linux_Purl_Types:
             return None
+
+        dhi_osv_ecosystem = _get_dhi_osv_ecosystem(parsed_purl)
+        if dhi_osv_ecosystem:
+            # The OSV API ignores the release in the purl, but finds nothing for the ecosystem without a release
+            return dhi_osv_ecosystem if dhi_osv_ecosystem.count(":") == 2 else None
 
         configured_osv_ecosystem = self._get_configured_osv_ecosystem(product, branch)
         if configured_osv_ecosystem:
