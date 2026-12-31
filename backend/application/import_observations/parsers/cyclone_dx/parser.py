@@ -121,7 +121,7 @@ class CycloneDXParser(BaseParser, BaseFileParser):
                 component_name=component.name,
                 component_version=component.version,
                 component_type=component.type,
-                component_purl=component.purl,
+                component_purl=self._get_license_component_purl(component),
                 component_cpe=component.cpe,
                 component_cyclonedx_bom_link=component.cyclonedx_bom_link,
                 component_dependencies=observation_component_dependencies,
@@ -362,6 +362,25 @@ class CycloneDXParser(BaseParser, BaseFileParser):
             json=component_data,
             unsaved_declared_licenses=declared_licenses,
             unsaved_concluded_licenses=concluded_licenses,
+        )
+
+    def _get_license_component_purl(self, component: Component) -> str:
+        component_data: dict[str, Any] = component.json
+        properties = {
+            component_property.get("name"): component_property.get("value") or ""
+            for component_property in component_data.get("properties") or []
+        }
+
+        source_version = properties.get("aquasecurity:trivy:SrcVersion", "")
+        source_release = properties.get("aquasecurity:trivy:SrcRelease")
+        source_epoch = properties.get("aquasecurity:trivy:SrcEpoch")
+        if source_version and source_release:
+            source_version = f"{source_version}-{source_release}"
+        if source_version and source_epoch:
+            source_version = f"{source_epoch}:{source_version}"
+
+        return self.get_purl_with_source_package(
+            component.purl, component.version, properties.get("aquasecurity:trivy:SrcName", ""), source_version
         )
 
     def _get_component_url(self, component_data: dict[str, Any]) -> str:

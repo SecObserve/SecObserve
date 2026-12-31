@@ -120,6 +120,28 @@ mysql-client:10.11.8-r0 --> mariadb-client:10.11.8-r0
 postgresql-libs:20241014.093848 --> mysql-client:10.11.8-r0"""
             self.assertEqual(dependencies, license_component.component_dependencies)
 
+    def test_trivy_source_package(self):
+        with open(path.dirname(__file__) + "/files/multiple_observations.json") as testfile:
+            _, parser_instance, data = detect_parser(testfile)
+
+        # Written by Syft
+        bash = next(package for package in data["packages"] if package["name"] == "bash")
+        bash["sourceInfo"] = "acquired package info from APK DB: /lib/apk/db/installed"
+        # The source package has another version
+        libexpat = next(package for package in data["packages"] if package["name"] == "libexpat")
+        libexpat["sourceInfo"] = "built package from: expat 1:2.6.3-r1"
+
+        license_components, _ = parser_instance.get_license_components(data)
+
+        purls = {component.component_name: component.component_purl for component in license_components}
+        self.assertEqual(
+            "pkg:apk/alpine/libcrypto3@3.3.2-r0?arch=x86_64&distro=3.20.3&upstream=openssl", purls["libcrypto3"]
+        )
+        self.assertEqual("pkg:apk/alpine/bash@5.2.26-r0?arch=x86_64&distro=3.20.3", purls["bash"])
+        self.assertEqual(
+            "pkg:apk/alpine/libexpat@2.6.3-r0?arch=x86_64&distro=3.20.3&upstream=expat%401:2.6.3-r1", purls["libexpat"]
+        )
+
     def test_dependency_cycle(self):
         with open(path.dirname(__file__) + "/files/dependency_cycle.json") as testfile:
             parser, parser_instance, data = detect_parser(testfile)

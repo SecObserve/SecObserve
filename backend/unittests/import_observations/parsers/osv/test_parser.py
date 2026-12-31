@@ -1087,6 +1087,15 @@ Recommended alternatives:
             ("pkg:apk/alpine/libcrypto3@3.1.4-r0?upstream=openssl", "Alpine:v3.18", "openssl", "3.1.4-r0"),
             # The source package has another version
             ("pkg:deb/debian/bsdutils@1:2.38.1-5?upstream=util-linux%402.38.1-5", "Debian", "util-linux", "2.38.1-5"),
+            # The epoch is only in the purl and belongs to the version of the binary package
+            ("pkg:deb/debian/diffutils@3.8-4?epoch=1", "Debian:12", "diffutils", "1:3.8-4"),
+            ("pkg:deb/debian/libcrypt1@4.4.33-2?epoch=1&upstream=libxcrypt", "Debian:12", "libxcrypt", "1:4.4.33-2"),
+            (
+                "pkg:deb/debian/bsdutils@2.38.1-5?epoch=1&upstream=util-linux%402.38.1-5",
+                "Debian:12",
+                "util-linux",
+                "2.38.1-5",
+            ),
             # No usable source package
             ("pkg:deb/debian/libssl3@3.0.11-1", "Debian:12", "libssl3", "3.0.11-1"),
             ("pkg:deb/debian/libssl3@3.0.11-1?arch=amd64", "Debian:12", "libssl3", "3.0.11-1"),
