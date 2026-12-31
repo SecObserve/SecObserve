@@ -47,7 +47,7 @@
             "proto_version": "tls1_2"
         },
         "curves": [
-            "SECP256R1"
+            "SECP384R1"
         ],
         "extension_supported": true
     },

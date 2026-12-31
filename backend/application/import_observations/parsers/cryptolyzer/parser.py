@@ -10,7 +10,7 @@ from application.import_observations.parsers.base_parser import (
 from application.import_observations.types import Parser_Filetype, Parser_Type
 
 # Cipher suites, curves and signature algorithms recommended by either German BSI (TR-02102-2, version 2026-01)
-# or TLSRef (Server-Side TLS, version 6.0)
+# or TLSRef (Server-Side TLS, version 6.0). DSA is left out, because NIST disallows it for signing.
 TLS12_RECOMMENDED_CIPHERS = [
     "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256",
     "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384",
@@ -22,10 +22,6 @@ TLS12_RECOMMENDED_CIPHERS = [
     "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384",
     "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
     "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
-    "TLS_DHE_DSS_WITH_AES_128_CBC_SHA256",
-    "TLS_DHE_DSS_WITH_AES_256_CBC_SHA256",
-    "TLS_DHE_DSS_WITH_AES_128_GCM_SHA256",
-    "TLS_DHE_DSS_WITH_AES_256_GCM_SHA384",
     "TLS_DHE_RSA_WITH_AES_128_CBC_SHA256",
     "TLS_DHE_RSA_WITH_AES_256_CBC_SHA256",
     "TLS_DHE_RSA_WITH_AES_128_GCM_SHA256",
@@ -74,6 +70,17 @@ RECOMMENDED_ELLIPTIC_CURVES = [
     "X25519",
 ]
 
+# Curves recommended by BSI or TLSRef, but deprecated by NIST as of 2026-12-30. NIST names only P-256 of them, the
+# others are included because NIST deprecates curves smaller than 384 bits in general.
+# The severity should be raised when NIST disallows the curves after 2027.
+NIST_DEPRECATED_ELLIPTIC_CURVES = [
+    "SECP256R1",
+    "PRIME256V1",
+    "X25519",
+    "BRAINPOOLP256R1",
+    "BRAINPOOLP256R1TLS13",
+]
+
 MINIMUM_DH_KEY_SIZE = 2048  # according to TLSRef, BSI recommends 3000
 
 RECOMMENDED_SIGNATURE_ALGORITHMS = [
@@ -81,9 +88,6 @@ RECOMMENDED_SIGNATURE_ALGORITHMS = [
     "RSA_SHA256",
     "RSA_SHA384",
     "RSA_SHA512",
-    "DSA_SHA256",
-    "DSA_SHA384",
-    "DSA_SHA512",
     "ECDSA_SHA256",
     "ECDSA_SHA384",
     "ECDSA_SHA512",
@@ -103,6 +107,7 @@ RECOMMENDED_SIGNATURE_ALGORITHMS = [
 
 BSI_LINK = "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-2.pdf?__blob=publicationFile&v=5"  # noqa: E501 pylint: disable=line-too-long
 TLS_REF_LINK = "https://docs.tlsref.org"
+NIST_LINK = "https://csrc.nist.gov/projects/crypto-transitions/timelines"
 
 
 class CryptoLyzerParser(BaseParser, BaseFileParser):
@@ -146,6 +151,10 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
             observations.append(observation)
 
         observation = self.check_curves(data)
+        if observation:
+            observations.append(observation)
+
+        observation = self.check_nist_deprecated_curves(data)
         if observation:
             observations.append(observation)
 
@@ -261,6 +270,33 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
         observation.unsaved_evidences.append(evidence)
 
         observation.unsaved_references = [BSI_LINK, TLS_REF_LINK]
+
+        return observation
+
+    def check_nist_deprecated_curves(self, data: dict) -> Optional[Observation]:
+        curves = data.get("curves", {})
+        deprecated_curves = [
+            curve for curve in curves.get("curves", []) if curve.upper() in NIST_DEPRECATED_ELLIPTIC_CURVES
+        ]
+
+        if not deprecated_curves:
+            return None
+
+        observation = Observation(
+            title="Elliptic curves deprecated by NIST",
+            description="**Elliptic curves deprecated by NIST, disallowed after 2027:**\n* "
+            + "\n* ".join(deprecated_curves),
+            parser_severity=Severity.SEVERITY_LOW,
+            origin_endpoint_url=self.get_endpoint_url(curves.get("target", {})),
+            scanner=self.get_name(),
+        )
+
+        evidence = []
+        evidence.append("Result")
+        evidence.append(dumps(curves))
+        observation.unsaved_evidences.append(evidence)
+
+        observation.unsaved_references = [NIST_LINK]
 
         return observation
 

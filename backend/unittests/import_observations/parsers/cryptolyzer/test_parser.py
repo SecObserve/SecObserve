@@ -30,7 +30,7 @@ class TestCryptolyzeParser(ParserTestCase):
             observations, scanner = parser_instance.get_observations(data, Product(name="product"), None)
 
             self.assertEqual("CryptoLyzer", scanner)
-            self.assertEqual(4, len(observations))
+            self.assertEqual(5, len(observations))
 
             observation = observations[0]
             self.assertEqual("Unrecommended TLS 1.2 cipher suites", observation.title)
@@ -96,6 +96,22 @@ class TestCryptolyzeParser(ParserTestCase):
             self.assertIn("X25519", observation.unsaved_evidences[0][1])
 
             observation = observations[3]
+            self.assertEqual("Elliptic curves deprecated by NIST", observation.title)
+            self.assertEqual(
+                "**Elliptic curves deprecated by NIST, disallowed after 2027:**\n* SECP256R1\n* X25519",
+                observation.description,
+            )
+            self.assertEqual(Severity.SEVERITY_LOW, observation.parser_severity)
+            self.assertEqual("https://www.example.org:443", observation.origin_endpoint_url)
+            self.assertEqual("CryptoLyzer", observation.scanner)
+            self.assertEqual(
+                ["https://csrc.nist.gov/projects/crypto-transitions/timelines"],
+                observation.unsaved_references,
+            )
+            self.assertEqual("Result", observation.unsaved_evidences[0][0])
+            self.assertIn("SECP256R1", observation.unsaved_evidences[0][1])
+
+            observation = observations[4]
             self.assertEqual("Unrecommended signature algorithms", observation.title)
             self.assertEqual(
                 "**Unrecommended signature algorithms:**\n* RSA_SHA1\n* RSA_SHA224",
@@ -124,7 +140,7 @@ class TestCryptolyzeParser(ParserTestCase):
             observations, scanner = parser_instance.get_observations(data, Product(name="product"), None)
 
             self.assertEqual("CryptoLyzer", scanner)
-            self.assertEqual(3, len(observations))
+            self.assertEqual(4, len(observations))
 
             observation = observations[0]
             self.assertEqual("Weak protocols detected", observation.title)
@@ -162,7 +178,8 @@ class TestCryptolyzeParser(ParserTestCase):
                 observation.description,
             )
 
-            self.assertEqual("Unrecommended signature algorithms", observations[2].title)
+            self.assertEqual("Elliptic curves deprecated by NIST", observations[2].title)
+            self.assertEqual("Unrecommended signature algorithms", observations[3].title)
 
     def test_no_curves(self):
         data = self._load("no_observations.json")
@@ -184,6 +201,25 @@ class TestCryptolyzeParser(ParserTestCase):
 
         self.assertEqual(1, len(observations))
         self.assertEqual("**Unrecommended elliptic curves:**\n* X25519_KYBER_768_R3", observations[0].description)
+
+    def test_hybrid_curves_not_deprecated_by_nist(self):
+        data = self._load("no_observations.json")
+        data["curves"]["curves"] = ["X25519_ML_KEM_768", "SECP256R1_ML_KEM_768", "SECP384R1"]
+
+        self.assertEqual([], self._get_observations(data))
+
+    def test_dsa(self):
+        data = self._load("no_observations.json")
+        data["ciphers"][0]["cipher_suites"] = ["TLS_DHE_DSS_WITH_AES_128_GCM_SHA256"]
+        data["sigalgos"]["sig_algos"] = ["DSA_SHA256"]
+
+        observations = self._get_observations(data)
+
+        self.assertEqual(2, len(observations))
+        self.assertEqual(
+            "**Unrecommended cipher suites:**\n* TLS_DHE_DSS_WITH_AES_128_GCM_SHA256", observations[0].description
+        )
+        self.assertEqual("**Unrecommended signature algorithms:**\n* DSA_SHA256", observations[1].description)
 
     def test_cbc_encrypt_then_mac(self):
         data = self._load("no_observations.json")
