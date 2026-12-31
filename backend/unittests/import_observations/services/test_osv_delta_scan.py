@@ -110,9 +110,18 @@ class TestOsvDeltaScan(BaseTestCase):
         product = Product.objects.create(name="p", osv_enabled=True, automatic_osv_scanning_enabled=True)
         self._create_component(product, "pkg:deb/debian/libssl3@3.0.11-1?distro=debian-12&upstream=openssl")
         self._create_component(product, "pkg:apk/wolfi/libcrypto3@3.5.1-r0?arch=x86_64&upstream=openssl")
+        # Advisories of Docker Hardened Images name the source package, the binary package or both
+        self._create_component(product, "pkg:apk/dhi/libcurl@8.17.0-r1?distro=dhi-3.24.1&upstream=curl")
 
+        dhi_alpine = "Docker Hardened Images:Alpine:3.24"
         self.assertEqual(
-            {"openssl": {"Debian:12": {product.pk}}, "libcrypto3": {"Wolfi": {product.pk}}}, get_component_index()
+            {
+                "openssl": {"Debian:12": {product.pk}},
+                "libcrypto3": {"Wolfi": {product.pk}},
+                "libcurl": {dhi_alpine: {product.pk}},
+                "curl": {dhi_alpine: {product.pk}},
+            },
+            get_component_index(),
         )
 
     @patch("application.import_observations.services.osv_delta_scan.requests.get")

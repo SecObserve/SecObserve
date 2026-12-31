@@ -42,7 +42,7 @@ def get_component_index() -> ComponentIndex:
     parser = OSVParser()
     index: ComponentIndex = {}
     # Most purls are used by many products, each one is resolved once per OSV Linux distribution
-    resolved: dict[tuple[str, ...], Optional[tuple[str, str]]] = {}
+    resolved: dict[tuple[str, ...], list[tuple[str, str]]] = {}
     components = (
         License_Component.objects.filter(product__in=list(products))
         .exclude(component_purl="")
@@ -60,9 +60,7 @@ def get_component_index() -> ComponentIndex:
         )
         if key not in resolved:
             resolved[key] = _resolve_component(parser, purl, product, branch)
-        package = resolved[key]
-        if package:
-            ecosystem, package_name = package
+        for ecosystem, package_name in resolved[key]:
             index.setdefault(package_name, {}).setdefault(ecosystem, set()).add(product_id)
 
     return index
@@ -70,16 +68,18 @@ def get_component_index() -> ComponentIndex:
 
 def _resolve_component(
     parser: OSVParser, purl: str, product: Product, branch: Optional[Branch]
-) -> Optional[tuple[str, str]]:
-    """Returns the OSV ecosystem and the normalized package name, None if the component can't be matched."""
+) -> list[tuple[str, str]]:
+    """Returns the OSV ecosystem with each normalized package name, empty if the component can't be matched."""
     try:
         parsed_purl = PackageURL.from_string(purl)
     except ValueError:
-        return None
+        return []
     ecosystem = parser.get_osv_ecosystem(parsed_purl, product, branch)
     if not ecosystem:
-        return None
-    return ecosystem, _normalize_package_name(ecosystem, parser.get_package_name(parsed_purl, ecosystem))
+        return []
+    return [
+        (ecosystem, _normalize_package_name(ecosystem, name)) for name, _ in parser.get_packages(parsed_purl, ecosystem)
+    ]
 
 
 def read_changed_records(

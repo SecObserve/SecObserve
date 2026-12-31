@@ -1,7 +1,7 @@
 import threading
 from dataclasses import dataclass
 from datetime import datetime
-from itertools import batched
+from itertools import batched, chain
 from typing import Any, Optional
 
 import jsonpickle
@@ -101,37 +101,43 @@ class OSVScanner(BaseScanner):
         )
 
     def _do_scan(self, license_components: list[License_Component], product: Product, branch: Optional[Branch]) -> Any:
-        queries = [self._get_query(license_component, product, branch) for license_component in license_components]
+        queries = [self._get_queries(license_component, product, branch) for license_component in license_components]
 
         # dict.fromkeys deduplicates the queries and keeps the order of the components
-        missing_queries = [query for query in dict.fromkeys(queries) if query not in self.vulnerabilities_by_query]
+        missing_queries = [
+            query for query in dict.fromkeys(chain.from_iterable(queries)) if query not in self.vulnerabilities_by_query
+        ]
         if missing_queries:
             self._query_packages(missing_queries)
 
         return [
             OSV_Component(
                 license_component=license_component,
-                # A copy, so that a component cannot change what the cache holds for its query
-                vulnerabilities=set(self.vulnerabilities_by_query[query]),
+                # A copy, so that a component cannot change what the cache holds for its queries
+                vulnerabilities=set(
+                    chain.from_iterable(self.vulnerabilities_by_query[query] for query in component_queries)
+                ),
             )
-            for license_component, query in zip(license_components, queries)
+            for license_component, component_queries in zip(license_components, queries)
         ]
 
-    def _get_query(self, license_component: License_Component, product: Product, branch: Optional[Branch]) -> OSVQuery:
+    def _get_queries(
+        self, license_component: License_Component, product: Product, branch: Optional[Branch]
+    ) -> list[OSVQuery]:
         purl = license_component.component_purl
         try:
             parsed_purl = PackageURL.from_string(purl)
         except ValueError:
-            return OSVQuery(RequestPURL(purl=purl))
+            return [OSVQuery(RequestPURL(purl=purl))]
 
         ecosystem = self.parser.get_query_osv_ecosystem(parsed_purl, product, branch)
         if ecosystem is None:
-            return OSVQuery(RequestPURL(purl=purl))
+            return [OSVQuery(RequestPURL(purl=purl))]
 
-        return OSVQuery(
-            RequestNameEcosystem(name=self.parser.get_package_name(parsed_purl, ecosystem), ecosystem=ecosystem),
-            self.parser.get_query_version(parsed_purl, ecosystem),
-        )
+        return [
+            OSVQuery(RequestNameEcosystem(name=name, ecosystem=ecosystem), version)
+            for name, version in self.parser.get_packages(parsed_purl, ecosystem)
+        ]
 
     def _query_packages(self, queries: list[OSVQuery]) -> None:
         """Read the vulnerabilities of the given queries from OSV into the cache of this scanner."""

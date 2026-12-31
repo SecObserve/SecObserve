@@ -92,9 +92,16 @@ OSV_Autodetected_Query_Packages = frozenset({("apk", "alpine"), ("deb", "debian"
 
 # OSV lists the packages of these distributions by the name of their source package, e.g. "openssl" for "libssl3".
 # All others are left out deliberately, e.g. Wolfi and TuxCare, whose advisories name the binary packages as well.
+# Docker Hardened Images do that too, but not for all binary packages, so both names are used, see get_packages().
 OSV_Source_Package_Distributions = {
-    "apk": frozenset({OSVLinuxDistribution.DISTRIBUTION_ALPINE}),
-    "deb": frozenset({OSVLinuxDistribution.DISTRIBUTION_DEBIAN, OSVLinuxDistribution.DISTRIBUTION_UBUNTU}),
+    "apk": frozenset({OSVLinuxDistribution.DISTRIBUTION_ALPINE, OSV_DOCKER_HARDENED_IMAGES}),
+    "deb": frozenset(
+        {
+            OSVLinuxDistribution.DISTRIBUTION_DEBIAN,
+            OSVLinuxDistribution.DISTRIBUTION_UBUNTU,
+            OSV_DOCKER_HARDENED_IMAGES,
+        }
+    ),
 }
 
 # The release of these distributions can be set partially, e.g. "enterprise_linux:9" for all of
@@ -154,9 +161,6 @@ class OSVParser(BaseParser):
                     continue
 
                 affected_ecosystems = self._get_affected_ecosystems(parsed_purl, osv_vulnerability, product, branch)
-                component_version = self._get_component_version(
-                    osv_component.license_component, parsed_purl, product, branch
-                )
 
                 component_in_versions = None
                 component_in_ranges = None
@@ -164,6 +168,8 @@ class OSVParser(BaseParser):
                 events = []
 
                 for affected_ecosystem in affected_ecosystems:
+                    source_name, source_version = _get_affected_source_package(parsed_purl, affected_ecosystem)
+                    component_version = source_version or osv_component.license_component.component_version
                     component_in_versions = self._is_version_in_affected(component_version, affected_ecosystem)
                     component_in_ranges, fixed_version, affected_events = self._is_version_in_ranges(
                         parsed_purl,
@@ -181,7 +187,7 @@ class OSVParser(BaseParser):
                             osv_cvss4_vector = affected_cvss4_vector
 
                         if fixed_version:
-                            recommendation = self._get_recommendation(fixed_version, parsed_purl, product, branch)
+                            recommendation = self._get_recommendation(fixed_version, source_name, source_version)
 
                         break
 
@@ -386,26 +392,23 @@ class OSVParser(BaseParser):
         branch: Optional[Branch],
     ) -> list[dict]:
 
-        affected = []
+        affected_by_name: dict[str, list[dict]] = {}
 
         package_osv_ecosystem = self.get_osv_ecosystem(parsed_purl, product, branch)
-
-        package_name = self.get_package_name(parsed_purl, package_osv_ecosystem)
 
         for affected_item in osv_vulnerability.get("affected", []):
             package = affected_item.get("package", {})
             affected_ecosystem = package.get("ecosystem")
             affected_name = package.get("name")
 
-            if (
-                affected_ecosystem
-                and package_osv_ecosystem
-                and affected_ecosystem.startswith(package_osv_ecosystem)
-                and package_name == affected_name
-            ):
-                affected.append(affected_item)
+            if affected_ecosystem and package_osv_ecosystem and affected_ecosystem.startswith(package_osv_ecosystem):
+                affected_by_name.setdefault(affected_name, []).append(affected_item)
 
-        return affected
+        for package_name, _ in self.get_packages(parsed_purl, package_osv_ecosystem):
+            if package_name in affected_by_name:
+                return affected_by_name[package_name]
+
+        return []
 
     def get_query_osv_ecosystem(
         self, parsed_purl: PackageURL, product: Product, branch: Optional[Branch]
@@ -453,22 +456,18 @@ class OSVParser(BaseParser):
             version, _ = self._get_version_and_parser(parsed_purl, version)
         return version
 
-    def _get_component_version(
-        self, license_component: License_Component, parsed_purl: PackageURL, product: Product, branch: Optional[Branch]
-    ) -> str:
-        """The version to compare with the affected versions. It is the version of the source package,
-        if OSV lists the source package and its version differs from the one of the component."""
-        _, source_version = _get_source_package(parsed_purl, self.get_osv_ecosystem(parsed_purl, product, branch))
-        return source_version or license_component.component_version
+    def get_packages(self, parsed_purl: PackageURL, osv_ecosystem: Optional[str]) -> list[tuple[str, Optional[str]]]:
+        """The names a package can have in OSV with their versions, the most specific one first. Advisories of Docker
+        Hardened Images name the source package, the binary package or both, with different affected versions."""
+        package_name = self.get_package_name(parsed_purl, osv_ecosystem)
+        packages = [(package_name, self.get_query_version(parsed_purl, osv_ecosystem))]
+        if _get_dhi_osv_ecosystem(parsed_purl) and package_name != parsed_purl.name:
+            packages.insert(0, (parsed_purl.name, parsed_purl.version))
+        return packages
 
-    def _get_recommendation(
-        self, fixed_version: str, parsed_purl: PackageURL, product: Product, branch: Optional[Branch]
-    ) -> str:
+    def _get_recommendation(self, fixed_version: str, source_name: str, source_version: str) -> str:
         """The fixed version is a version of the source package. That is only mentioned if the source package
         has its own version, otherwise the fixed version fits the component as well."""
-        source_name, source_version = _get_source_package(
-            parsed_purl, self.get_osv_ecosystem(parsed_purl, product, branch)
-        )
         if source_version:
             return f"Update to version {fixed_version} of the source package {source_name}"
         return f"Update to version {fixed_version}"
@@ -762,3 +761,10 @@ def _get_source_package(parsed_purl: PackageURL, osv_ecosystem: Optional[str]) -
         return "", ""
 
     return (name, version) if name else ("", "")
+
+
+def _get_affected_source_package(parsed_purl: PackageURL, affected: dict) -> tuple[str, str]:
+    """The name and version of the source package, both are empty if the affected package is not the source package."""
+    package = affected["package"]
+    source_name, source_version = _get_source_package(parsed_purl, package["ecosystem"])
+    return (source_name, source_version) if package["name"] == source_name else ("", "")

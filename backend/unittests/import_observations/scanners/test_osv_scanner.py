@@ -564,6 +564,40 @@ class TestOSVScannerLinuxQueries(BaseTestCase):
                 product = Product(osv_linux_distribution="Debian", osv_linux_release="12")
                 self._assert_name_query(purl, name, ecosystem, version, product)
 
+    @patch("requests.Session.post")
+    def test_docker_hardened_images_queried_by_binary_and_source_package(self, mock_requests_post):
+        mock_requests_post.return_value = _response(
+            [
+                {"vulns": [_vulnerability("DHI-BINARY"), _vulnerability("DHI-BOTH")]},
+                {"vulns": [_vulnerability("DHI-SOURCE"), _vulnerability("DHI-BOTH")]},
+            ]
+        )
+
+        osv_components = OSVScanner()._do_scan(
+            [
+                _component("pkg:apk/dhi/libssl3@3.5.8-r0?distro=dhi-3.24.1&upstream=openssl"),
+                _component("pkg:apk/dhi/openssl@3.5.8-r0?distro=dhi-3.24.1&upstream=openssl"),
+            ],
+            Product(),
+            None,
+        )
+
+        self.assertEqual(
+            [
+                {
+                    "package": {"name": name, "ecosystem": "Docker Hardened Images:Alpine:3.24"},
+                    "version": "3.5.8-r0",
+                    "page_token": None,
+                }
+                for name in ("libssl3", "openssl")
+            ],
+            loads(mock_requests_post.call_args.kwargs["data"])["queries"],
+        )
+        self.assertEqual(
+            [["DHI-BINARY", "DHI-BOTH", "DHI-SOURCE"], ["DHI-BOTH", "DHI-SOURCE"]],
+            [sorted(vulnerability.id for vulnerability in component.vulnerabilities) for component in osv_components],
+        )
+
     def test_distributions_queried_without_release(self):
         for distribution, release in (
             ("Red Hat", "enterprise_linux:9"),
@@ -648,8 +682,8 @@ class TestOSVScannerLinuxQueries(BaseTestCase):
         for purl in (
             "pkg:apk/chainguard/libcrypto3@3.1.4-r0?arch=x86_64&upstream=openssl",
             "pkg:apk/wolfi/libcrypto3@3.1.4-r0?arch=x86_64&upstream=openssl",
+            # The distribution or its release cannot be determined
             "pkg:deb/dhi/libssl3@3.5.1-1?distro=debian-13&upstream=openssl",
-            # The distribution cannot be determined
             "pkg:deb/ubuntu/libssl3@3.0.2-0ubuntu1.10?arch=amd64&upstream=openssl",
         ):
             with self.subTest(purl=purl):
