@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from itertools import batched
 from json import dumps, loads
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 import environ
 import requests
@@ -18,6 +18,10 @@ from application.core.types import OSVLinuxDistribution
 from application.import_observations.models import OSV_Cache
 from application.import_observations.parsers.base_parser import BaseParser
 from application.import_observations.parsers.osv.rpm import RpmVersion
+from application.import_observations.parsers.osv.versions import (
+    parse_apk_version,
+    parse_deb_version,
+)
 from application.import_observations.types import ExtendedSemVer, Parser_Type
 from application.licenses.models import License_Component
 
@@ -30,6 +34,9 @@ OSV_REQUEST_TIMEOUT = 60
 OSV_MAX_RETRIES = 5
 OSV_BACKOFF_FACTOR = 1.0
 OSV_CACHE_BATCH_SIZE = 1000
+
+# Returns a comparable version or None, if the version is not valid
+VersionParser = Callable[[Optional[str]], Any]
 
 
 @dataclass(frozen=True)
@@ -433,7 +440,7 @@ class OSVParser(BaseParser):
         version = source_version or parsed_purl.version
         if version and parsed_purl.type == "rpm":
             # OSV compares a missing epoch as 0
-            version, _ = self._get_rpm_version_and_parser(parsed_purl, version)
+            version, _ = self._get_version_and_parser(parsed_purl, version)
         return version
 
     def _get_component_version(
@@ -566,9 +573,7 @@ class OSVParser(BaseParser):
         if not version:
             return None, None, []
 
-        version_parser: Callable[[str | None], ExtendedSemVer | RpmVersion | None] = ExtendedSemVer.parse
-        if parsed_purl.type == "rpm":
-            version, version_parser = self._get_rpm_version_and_parser(parsed_purl, version)
+        version, version_parser = self._get_version_and_parser(parsed_purl, version)
 
         events = self._get_events(affected)
         if not events and affected.get("versions"):
@@ -612,17 +617,24 @@ class OSVParser(BaseParser):
         # All events rejected means not affected, otherwise some events could not be evaluated
         return (False if num_rejected_events == len(events) else None), None, events
 
-    def _get_rpm_version_and_parser(
-        self, parsed_purl: PackageURL, version: str
-    ) -> tuple[str, Callable[[str | None], RpmVersion | None]]:
+    def _get_version_and_parser(self, parsed_purl: PackageURL, version: str) -> tuple[str, VersionParser]:
+        """The version, with its epoch if that is only known from the purl, and the parser for its type of package."""
+        if parsed_purl.type == "apk":
+            return version, parse_apk_version
+        if parsed_purl.type not in ("deb", "rpm"):
+            return version, ExtendedSemVer.parse
+
+        version_parser: VersionParser = parse_deb_version if parsed_purl.type == "deb" else RpmVersion.parse
         if ":" in version:
-            return version, RpmVersion.parse
+            return version, version_parser
 
-        epoch = parsed_purl.qualifiers.get("epoch") if isinstance(parsed_purl.qualifiers, dict) else None
-        if epoch and epoch.isdigit():
-            return f"{epoch}:{version}", RpmVersion.parse
+        qualifiers = parsed_purl.qualifiers if isinstance(parsed_purl.qualifiers, dict) else {}
+        epoch = qualifiers.get("epoch")
+        # If the source package has its own version, the epoch belongs only to the version of the binary package
+        if epoch and epoch.isdigit() and "@" not in qualifiers.get("upstream", ""):
+            return f"{epoch}:{version}", version_parser
 
-        return version, _parse_rpm_version_without_epoch
+        return version, _ignore_epoch(version_parser)
 
     def _get_events(self, affected: dict) -> list[Event]:
         events = []
@@ -683,12 +695,12 @@ def create_osv_session(read_retries: Optional[int] = None) -> requests.Session:
     return session
 
 
-def _parse_rpm_version_without_epoch(version: Optional[str]) -> Optional[RpmVersion]:
+def _ignore_epoch(version_parser: VersionParser) -> VersionParser:
     """Only used when neither the component version nor the purl has an epoch. The epoch is then
     unknown rather than 0, so the epoch of the fixed versions is ignored as well. This deliberately
-    departs from RPM, where a missing epoch counts as 0, because SBOMs often leave the epoch out.
+    departs from RPM and Debian, where a missing epoch counts as 0, because SBOMs often leave the epoch out.
     An explicit epoch, including 0, is still compared strictly."""
-    return RpmVersion.parse(version.split(":", 1)[-1] if version else version)
+    return lambda version: version_parser(version.split(":", 1)[-1] if version else version)
 
 
 def _unique_vulnerabilities(data: list[OSV_Component]) -> list[OSV_Vulnerability]:

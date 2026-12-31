@@ -10,6 +10,15 @@
 
 * There will be specific upgrade instructions if necessary, e.g. when there are new configuration parameters.
 
+## Release 1.73.0
+
+**Notable changes**
+
+* The OSV scan finds vulnerabilities of Debian, Ubuntu and Alpine packages by the name of their source package, e.g. `openssl` for `libssl3`. The next OSV scan can create many new observations for products with these packages: one per vulnerability and installed package of an affected source package, including vulnerabilities that the distribution has not fixed. This needs the qualifier `upstream` in the PURLs, which is set for example by Syft, see [Vulnerability scanning from OSV](../integrations/osv_scan.md).
+* The OSV scan compares the versions of Debian, Ubuntu, Alpine, Wolfi and Chainguard packages by the rules of their package manager. The next OSV scan can change the observations of these packages:
+    * Alpine, Wolfi and Chainguard: vulnerabilities that were missed before are found.
+    * Debian and Ubuntu: more observations have a recommendation, and observations with low confidence are resolved if the installed version is already fixed.
+
 ## Release 1.70.0
 
 **Notable changes**

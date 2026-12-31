@@ -274,7 +274,7 @@ Recommended alternatives:
         self.assertEqual("OSV (Open Source Vulnerabilities)", scanner)
 
         mock_get_linux_package_osv_ecosystem.assert_called_with(
-            PackageURL.from_string("pkg:deb/debian/vim@9.0.1378-2?arch=amd64&distro=debian-12.5&epoch=2"),
+            PackageURL.from_string("pkg:deb/debian/vim@8.0.0197-2?arch=amd64&distro=debian-12.5&epoch=2"),
             "Debian:12",
         )
 
@@ -284,12 +284,9 @@ Recommended alternatives:
         self.assertEqual("CVE-2017-6349", observation.title)
         description = """An integer overflow at a u_read_undo memory allocation site would occur for vim before patch 8.0.0377, if it does not properly validate values for tree length when reading a corrupted undo file, which may lead to resultant buffer overflows.
 
-**Confidence: Low** (Events could not be evaluated)
-
-**Events:**
-
-* ECOSYSTEM: Introduced: 0 - Fixed: 2:8.0.0197-3"""
+**Confidence: High** (Component found in affected ranges)"""
         self.assertEqual(description, observation.description)
+        self.assertEqual("Update to version 2:8.0.0197-3", observation.recommendation)
 
     def test_linux_branch_distribution(self):
         call_command(
@@ -316,12 +313,9 @@ Recommended alternatives:
         self.assertEqual("CVE-2017-6349", observation.title)
         description = """An integer overflow at a u_read_undo memory allocation site would occur for vim before patch 8.0.0377, if it does not properly validate values for tree length when reading a corrupted undo file, which may lead to resultant buffer overflows.
 
-**Confidence: Low** (Events could not be evaluated)
-
-**Events:**
-
-* ECOSYSTEM: Introduced: 0 - Fixed: 2:8.0.0197-3"""
+**Confidence: High** (Component found in affected ranges)"""
         self.assertEqual(description, observation.description)
+        self.assertEqual("Update to version 2:8.0.0197-3", observation.recommendation)
         self.assertEqual("ALPINE-CVE-2017-6349", observation.vulnerability_id_aliases)
 
     def test_linux_rpm(self):
@@ -391,6 +385,36 @@ Recommended alternatives:
         affected = {"ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1:1.46.0-26.el9_4"}]}]}
 
         self.assertFalse(parser._is_version_in_ranges(purl, "1.54.0-3.el9", affected)[0])
+
+    def test_is_version_in_ranges_linux_packages(self):
+        parser = OSVParser()
+        util_linux = "pkg:deb/debian/bsdutils@2.38.1-5?epoch=1&upstream=util-linux%402.38.1-5"
+
+        for purl, version, fixed_version, expected in (
+            ("pkg:apk/alpine/busybox@1.37.0-r9", "1.37.0-r9", "1.37.0-r20", True),
+            ("pkg:apk/alpine/busybox@1.37.0-r20", "1.37.0-r20", "1.37.0-r20", False),
+            ("pkg:deb/debian/openssl@3.0.11-1~deb12u1", "3.0.11-1~deb12u1", "3.0.11-1~deb12u2", True),
+            ("pkg:deb/debian/git@1:2.39.2-1.1", "1:2.39.2-1.1", "1:2.39.5-0+deb12u1", True),
+            ("pkg:deb/debian/util-linux@2.38.1-5", "2.38.1-5", "2.38.1-5+deb12u4", True),
+            ("pkg:deb/debian/util-linux@2.38.1-5%2Bdeb12u4", "2.38.1-5+deb12u4", "2.38.1-5+deb12u4", False),
+            # The epoch is only in the purl
+            ("pkg:deb/debian/vim@9.0.1378-2?epoch=2", "9.0.1378-2", "2:8.0.0197-3", False),
+            ("pkg:deb/debian/vim@9.0.1378-2?epoch=1", "9.0.1378-2", "2:8.0.0197-3", True),
+            # A missing epoch is unknown, an explicit epoch 0 is compared strictly
+            ("pkg:deb/debian/vim@9.0.1378-2", "9.0.1378-2", "2:8.0.0197-3", False),
+            ("pkg:deb/debian/vim@9.0.1378-2", "0:9.0.1378-2", "2:8.0.0197-3", True),
+            # The epoch of the binary package doesn't apply to the version of the source package
+            (util_linux, "2.38.1-5", "2.38.1-5+deb12u4", True),
+        ):
+            with self.subTest(purl=purl, version=version):
+                affected = {
+                    "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": fixed_version}]}]
+                }
+
+                self.assertEqual(
+                    (expected, fixed_version if expected else None),
+                    parser._is_version_in_ranges(PackageURL.from_string(purl), version, affected)[:2],
+                )
 
     def test_get_events_last_affected(self):
         affected = {
@@ -835,9 +859,9 @@ Recommended alternatives:
                 product=self.product_1,
                 branch=self.branch_1,
                 component_name="vim",
-                component_version="2:9.0.1378-2",
-                component_name_version="vim:2:9.0.1378-2",
-                component_purl="pkg:deb/debian/vim@9.0.1378-2?arch=amd64&distro=debian-12.5&epoch=2",
+                component_version="2:8.0.0197-2",
+                component_name_version="vim:2:8.0.0197-2",
+                component_purl="pkg:deb/debian/vim@8.0.0197-2?arch=amd64&distro=debian-12.5&epoch=2",
                 component_purl_type="deb",
                 component_dependencies="vim_dependencies",
             ),
