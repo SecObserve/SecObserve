@@ -215,6 +215,56 @@ class TestCryptolyzeParser(ParserTestCase):
 
         self.assertEqual([], self._get_observations(data))
 
+    def test_certificate_keys_deprecated_by_nist(self):
+        data = self._load("no_observations.json")
+        target = {"address": "www.example.org", "port": 443}
+        ecdsa_256 = {"key_type": "ECDSA", "key_size": 256}
+        ecdsa_384 = {"key_type": "ECDSA", "key_size": 384}
+
+        for name, pubkeys in {
+            "old format": [{"tls_certificate_chain": {"items": [ecdsa_256, ecdsa_384]}}],
+            "new format": [
+                {
+                    "certificate_chain": {
+                        "items": [{"algorithm": "ECDSA", "size": {"key_type": "ECDSA", "value": 256}}],
+                    }
+                }
+            ],
+            "reported once": [{"tls_certificate_chain": {"items": [ecdsa_256]}}] * 2,
+        }.items():
+            with self.subTest(name):
+                data["pubkeys"] = {"target": target, "pubkeys": pubkeys}
+                observations = self._get_observations(data)
+
+                self.assertEqual(1, len(observations))
+                self.assertEqual("Certificate keys deprecated by NIST", observations[0].title)
+                self.assertEqual(
+                    "**Certificate keys deprecated by NIST, disallowed after 2027:**\n* ECDSA 256 bits",
+                    observations[0].description,
+                )
+                self.assertEqual(Severity.SEVERITY_LOW, observations[0].parser_severity)
+                self.assertEqual("https://www.example.org:443", observations[0].origin_endpoint_url)
+                self.assertEqual(
+                    ["https://csrc.nist.gov/projects/crypto-transitions/timelines"],
+                    observations[0].unsaved_references,
+                )
+
+        for name, pubkeys in {
+            "no certificates": None,
+            "empty chain": {"target": target, "pubkeys": [{"certificate_chain": {"items": []}}]},
+            "ECDSA 256 only in the intermediate certificate": {
+                "target": target,
+                "pubkeys": [{"tls_certificate_chain": {"items": [ecdsa_384, ecdsa_256]}}],
+            },
+            "RSA": {
+                "target": target,
+                "pubkeys": [{"tls_certificate_chain": {"items": [{"key_type": "RSA", "key_size": 2048}]}}],
+            },
+        }.items():
+            with self.subTest(name):
+                data["pubkeys"] = pubkeys
+                self.assertEqual([], self._get_observations(data))
+
     def test_dsa(self):
         data = self._load("no_observations.json")
         data["ciphers"][0]["cipher_suites"] = ["TLS_DHE_DSS_WITH_AES_128_GCM_SHA256"]

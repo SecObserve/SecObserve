@@ -153,6 +153,10 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
         if observation:
             observations.append(observation)
 
+        observation = self.check_nist_deprecated_certificate_keys(data)
+        if observation:
+            observations.append(observation)
+
         observation = self.check_dh_key_size(data)
         if observation:
             observations.append(observation)
@@ -257,6 +261,34 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
             "**Elliptic curves deprecated by NIST, disallowed after 2027:**\n* " + "\n* ".join(deprecated_curves),
             Severity.SEVERITY_LOW,
             curves,
+            references=[NIST_LINK],
+        )
+
+    def check_nist_deprecated_certificate_keys(self, data: dict) -> Optional[Observation]:
+        pubkeys = data.get("pubkeys", {})
+        deprecated_keys = []
+        for pubkey in pubkeys.get("pubkeys", []):
+            # newer versions of CryptoLyzer use other names and export the key size as an object instead of a number
+            chain = pubkey.get("certificate_chain") or pubkey.get("tls_certificate_chain") or {}
+            # only the first certificate belongs to the server, the others to certificate authorities
+            for certificate in chain.get("items", [])[:1]:
+                key_type = certificate.get("algorithm") or certificate.get("key_type")
+                key_size = certificate.get("size") or certificate.get("key_size")
+                if isinstance(key_size, dict):
+                    key_size = key_size.get("value")
+
+                key = f"{key_type} {key_size} bits"
+                if key_type in ("ECDSA", "EDDSA") and key_size and key_size < 384 and key not in deprecated_keys:
+                    deprecated_keys.append(key)
+
+        if not deprecated_keys:
+            return None
+
+        return self._create_observation(
+            "Certificate keys deprecated by NIST",
+            "**Certificate keys deprecated by NIST, disallowed after 2027:**\n* " + "\n* ".join(deprecated_keys),
+            Severity.SEVERITY_LOW,
+            pubkeys,
             references=[NIST_LINK],
         )
 
