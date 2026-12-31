@@ -379,7 +379,7 @@
         "session_cache_supported": true,
         "session_ticket_supported": true,
         "extended_master_secret_supported": false,
-        "encrypt_then_mac_supported": false,
+        "encrypt_then_mac_supported": true,
         "ec_point_formats": [
             "UNCOMPRESSED",
             "ANSIX962_COMPRESSED_PRIME",

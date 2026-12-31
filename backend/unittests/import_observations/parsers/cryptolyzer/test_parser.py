@@ -1,6 +1,7 @@
+from json import load
 from os import path
 
-from application.core.models import Product
+from application.core.models import Observation, Product
 from application.core.types import Severity
 from application.import_observations.parsers.cryptolyzer.parser import CryptoLyzerParser
 from application.import_observations.services.parser_detector import detect_parser
@@ -144,3 +145,94 @@ class TestCryptolyzeParser(ParserTestCase):
             )
             self.assertEqual("Result", observation.unsaved_evidences[0][0])
             self.assertIn("tls1_1", observation.unsaved_evidences[0][1])
+
+            # the server doesn't support encrypt-then-MAC, therefore all cipher suites with CBC are reported
+            observation = observations[1]
+            self.assertEqual("Unrecommended TLS 1.2 cipher suites", observation.title)
+            self.assertEqual(
+                "**Unrecommended cipher suites:**\n"
+                "* TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256\n"
+                "* TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384\n"
+                "* TLS_DHE_RSA_WITH_AES_128_CBC_SHA256\n"
+                "* TLS_DHE_RSA_WITH_AES_256_CBC_SHA256\n"
+                "* TLS_RSA_WITH_AES_128_GCM_SHA256\n"
+                "* TLS_RSA_WITH_AES_256_GCM_SHA384\n"
+                "* TLS_RSA_WITH_AES_128_CBC_SHA256\n"
+                "* TLS_RSA_WITH_AES_256_CBC_SHA256",
+                observation.description,
+            )
+
+            self.assertEqual("Unrecommended signature algorithms", observations[2].title)
+
+    def test_no_curves(self):
+        data = self._load("no_observations.json")
+        data["curves"] = None
+
+        self.assertTrue(CryptoLyzerParser().check_format(data))
+        self.assertEqual([], self._get_observations(data))
+
+    def test_hybrid_curves(self):
+        data = self._load("no_observations.json")
+        data["curves"]["curves"] = [
+            "X25519_ML_KEM_768",
+            "SECP256R1_ML_KEM_768",
+            "SECP384R1_ML_KEM_1024",
+            "X25519_KYBER_768_R3",
+        ]
+
+        observations = self._get_observations(data)
+
+        self.assertEqual(1, len(observations))
+        self.assertEqual("**Unrecommended elliptic curves:**\n* X25519_KYBER_768_R3", observations[0].description)
+
+    def test_cbc_encrypt_then_mac(self):
+        data = self._load("no_observations.json")
+
+        for encrypt_then_mac_supported in (True, None):
+            with self.subTest(encrypt_then_mac_supported=encrypt_then_mac_supported):
+                data["extensions"]["encrypt_then_mac_supported"] = encrypt_then_mac_supported
+                self.assertEqual([], self._get_observations(data))
+
+        data["extensions"]["encrypt_then_mac_supported"] = False
+        observations = self._get_observations(data)
+
+        self.assertEqual(1, len(observations))
+        self.assertEqual(
+            "**Unrecommended cipher suites:**\n"
+            "* TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384\n"
+            "* TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256",
+            observations[0].description,
+        )
+
+    def test_dh_key_size(self):
+        data = self._load("no_observations.json")
+        target = {"address": "www.example.org", "port": 443}
+
+        for dhparam in (None, {"key_size": 2048}, {"key_size": {"key_type": "DHE", "value": 2048}}):
+            with self.subTest(dhparam=dhparam):
+                data["dhparams"] = {"target": target, "groups": [], "dhparam": dhparam}
+                self.assertEqual([], self._get_observations(data))
+
+        for key_size in (1024, {"key_type": "DHE", "value": 1024}):
+            with self.subTest(key_size=key_size):
+                data["dhparams"] = {"target": target, "groups": [], "dhparam": {"key_size": key_size}}
+                observations = self._get_observations(data)
+
+                self.assertEqual(1, len(observations))
+                self.assertEqual("Weak Diffie-Hellman key size", observations[0].title)
+                self.assertEqual(
+                    "**Diffie-Hellman key size:** 1024 bits, should be at least 2048 bits",
+                    observations[0].description,
+                )
+                self.assertEqual(Severity.SEVERITY_MEDIUM, observations[0].parser_severity)
+                self.assertEqual("https://www.example.org:443", observations[0].origin_endpoint_url)
+                self.assertEqual("Result", observations[0].unsaved_evidences[0][0])
+                self.assertIn("1024", observations[0].unsaved_evidences[0][1])
+                self.assertEqual("https://docs.tlsref.org", observations[0].unsaved_references[1])
+
+    def _load(self, filename: str) -> dict:
+        with open(path.dirname(__file__) + "/files/" + filename) as testfile:
+            return load(testfile)
+
+    def _get_observations(self, data: dict) -> list[Observation]:
+        return CryptoLyzerParser().get_observations(data, Product(name="product"), None)[0]

@@ -9,7 +9,8 @@ from application.import_observations.parsers.base_parser import (
 )
 from application.import_observations.types import Parser_Filetype, Parser_Type
 
-# Recommended cipher suites, curves and signature algorithms according to German BSI as of 2023
+# Cipher suites, curves and signature algorithms recommended by either German BSI (TR-02102-2, version 2026-01)
+# or TLSRef (Server-Side TLS, version 6.0)
 TLS12_RECOMMENDED_CIPHERS = [
     "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256",
     "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384",
@@ -67,11 +68,16 @@ RECOMMENDED_ELLIPTIC_CURVES = [
     "FFDHE3072",
     "FFDHE4096",
     "X25519_ML_KEM_768",
-    "X25519_KYBER_768_R3",
+    # BSI intends to recommend these two as soon as their RFC is adopted, which is RFC 10024
+    "SECP256R1_ML_KEM_768",
+    "SECP384R1_ML_KEM_1024",
     "X25519",
 ]
 
+MINIMUM_DH_KEY_SIZE = 2048  # according to TLSRef, BSI recommends 3000
+
 RECOMMENDED_SIGNATURE_ALGORITHMS = [
+    # BSI recommended RSA_SHA* only until 2025, still accepted because most servers with RSA certificates offer them
     "RSA_SHA256",
     "RSA_SHA384",
     "RSA_SHA512",
@@ -118,7 +124,7 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
             and data.get("target")
             and data.get("versions")
             and data.get("ciphers")
-            and data.get("curves")
+            and "curves" in data  # is None if the server supports neither ECDHE nor TLS 1.3
         ):
             return True
         return False
@@ -140,6 +146,10 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
             observations.append(observation)
 
         observation = self.check_curves(data)
+        if observation:
+            observations.append(observation)
+
+        observation = self.check_dh_key_size(data)
         if observation:
             observations.append(observation)
 
@@ -185,6 +195,8 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
         recommended_cipher_suites: list[str],
         data: dict,
     ) -> Optional[Observation]:
+        # BSI recommends CBC only together with encrypt-then-MAC, None means it is unknown
+        cbc_recommended = data.get("extensions", {}).get("encrypt_then_mac_supported") is not False
         ciphers = data.get("ciphers", [])
         for cipher in ciphers:
             cipher_protocol = cipher.get("target", {}).get("proto_version")
@@ -192,7 +204,9 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
                 unrecommended_cipher_suites = []
                 cipher_suites = cipher.get("cipher_suites", {})
                 for cipher_suite in cipher_suites:
-                    if cipher_suite not in recommended_cipher_suites:
+                    if cipher_suite not in recommended_cipher_suites or (
+                        "_CBC_" in cipher_suite and not cbc_recommended
+                    ):
                         unrecommended_cipher_suites.append(cipher_suite)
 
                 if unrecommended_cipher_suites:
@@ -244,6 +258,32 @@ class CryptoLyzerParser(BaseParser, BaseFileParser):
         evidence = []
         evidence.append("Result")
         evidence.append(dumps(curves))
+        observation.unsaved_evidences.append(evidence)
+
+        observation.unsaved_references = [BSI_LINK, TLS_REF_LINK]
+
+        return observation
+
+    def check_dh_key_size(self, data: dict) -> Optional[Observation]:
+        dhparams = data.get("dhparams", {})
+        key_size = (dhparams.get("dhparam") or {}).get("key_size")
+        if isinstance(key_size, dict):  # newer versions of CryptoLyzer export an object instead of a number
+            key_size = key_size.get("value")
+
+        if not key_size or key_size >= MINIMUM_DH_KEY_SIZE:
+            return None
+
+        observation = Observation(
+            title="Weak Diffie-Hellman key size",
+            description=f"**Diffie-Hellman key size:** {key_size} bits, should be at least {MINIMUM_DH_KEY_SIZE} bits",
+            parser_severity=Severity.SEVERITY_MEDIUM,
+            origin_endpoint_url=self.get_endpoint_url(dhparams.get("target", {})),
+            scanner=self.get_name(),
+        )
+
+        evidence = []
+        evidence.append("Result")
+        evidence.append(dumps(dhparams))
         observation.unsaved_evidences.append(evidence)
 
         observation.unsaved_references = [BSI_LINK, TLS_REF_LINK]
