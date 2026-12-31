@@ -47,7 +47,7 @@
             "proto_version": "tls1_2"
         },
         "curves": [
-            "SECP256R1"
+            "SECP384R1"
         ],
         "extension_supported": true
     },
@@ -283,9 +283,9 @@
             "proto_version": "tls1_2"
         },
         "sig_algos": [
-            "RSA_SHA256",
-            "RSA_SHA384",
-            "RSA_SHA512"
+            "RSA_PSS_RSAE_SHA256",
+            "RSA_PSS_RSAE_SHA384",
+            "RSA_PSS_RSAE_SHA512"
         ]
     },
     "simulations": {
@@ -379,7 +379,7 @@
         "session_cache_supported": true,
         "session_ticket_supported": true,
         "extended_master_secret_supported": false,
-        "encrypt_then_mac_supported": false,
+        "encrypt_then_mac_supported": true,
         "ec_point_formats": [
             "UNCOMPRESSED",
             "ANSIX962_COMPRESSED_PRIME",
