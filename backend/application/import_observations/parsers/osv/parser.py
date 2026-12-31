@@ -316,10 +316,13 @@ class OSVParser(BaseParser):
         events: list[Event],
     ) -> str:
         osv_description_parts: list[str] = []
-        if osv_vulnerability.get("summary"):
-            osv_description_parts.append(str(osv_vulnerability.get("summary")))
-        if osv_vulnerability.get("details"):
-            osv_description_parts.append(str(osv_vulnerability.get("details")))
+        summary = str(osv_vulnerability.get("summary") or "")
+        details = str(osv_vulnerability.get("details") or "")
+        # The summary is often only the beginning of the details, sometimes cut off with an ellipsis
+        if summary and not details.startswith(summary.removesuffix("…")):
+            osv_description_parts.append(summary)
+        if details:
+            osv_description_parts.append(details)
 
         if component_in_versions:
             osv_description_parts.append("**Confidence: High** (Component found in affected versions)")

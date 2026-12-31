@@ -590,6 +590,16 @@ Recommended alternatives:
 * ECOSYSTEM: Introduced: 2.0 - Not fixed"""
         self.assertEqual(expected_description, description)
 
+    def test_get_description_details_start_with_summary(self):
+        details = "A flaw was found\nin GNU tar."
+        for summary in ("A flaw was found", "A flaw was found\nin…"):
+            with self.subTest(summary=summary):
+                description = OSVParser()._get_description({"summary": summary, "details": details}, True, None, [])
+
+                self.assertEqual(
+                    f"{details}\n\n**Confidence: High** (Component found in affected versions)", description
+                )
+
     def test_get_affected_ecosystems_packagist(self):
         parser = OSVParser()
         purl = PackageURL.from_string("pkg:composer/drupal/core@10.2.1")
