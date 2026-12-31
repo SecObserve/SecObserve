@@ -114,7 +114,8 @@ class TestCryptolyzeParser(ParserTestCase):
             observation = observations[4]
             self.assertEqual("Unrecommended signature algorithms", observation.title)
             self.assertEqual(
-                "**Unrecommended signature algorithms:**\n* RSA_SHA1\n* RSA_SHA224",
+                "**Unrecommended signature algorithms:**\n"
+                "* RSA_SHA1\n* RSA_SHA224\n* RSA_SHA256\n* RSA_SHA384\n* RSA_SHA512",
                 observation.description,
             )
             self.assertEqual(Severity.SEVERITY_MEDIUM, observation.parser_severity)
@@ -181,6 +182,11 @@ class TestCryptolyzeParser(ParserTestCase):
 
             self.assertEqual("Elliptic curves deprecated by NIST", observations[2].title)
             self.assertEqual("Unrecommended signature algorithms", observations[3].title)
+            self.assertEqual(
+                "**Unrecommended signature algorithms:**\n"
+                "* RSA_SHA1\n* RSA_SHA224\n* RSA_SHA256\n* RSA_SHA384\n* RSA_SHA512",
+                observations[3].description,
+            )
 
     def test_no_curves(self):
         data = self._load("no_observations.json")

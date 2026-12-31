@@ -82,10 +82,7 @@ NIST_DEPRECATED_ELLIPTIC_CURVES = [
 MINIMUM_DH_KEY_SIZE = 2048  # according to TLSRef, BSI recommends 3000
 
 RECOMMENDED_SIGNATURE_ALGORITHMS = [
-    # BSI recommended RSA_SHA* only until 2025, still accepted because most servers with RSA certificates offer them
-    "RSA_SHA256",
-    "RSA_SHA384",
-    "RSA_SHA512",
+    # RSA_SHA* (PKCS #1 v1.5) is left out, because BSI recommended it only until 2025
     "ECDSA_SHA256",
     "ECDSA_SHA384",
     "ECDSA_SHA512",
