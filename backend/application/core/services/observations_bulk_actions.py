@@ -171,7 +171,7 @@ def observation_logs_bulk_approval(  # pylint: disable=too-many-positional-argum
     observation_log_vex_remediations: Optional[list[dict]],
     observation_log_ids: list[int],
 ) -> None:
-    observation_logs = _check_observation_logs(None, observation_log_ids)
+    observation_logs = _check_observation_logs(observation_log_ids)
     for observation_log in observation_logs:
         assessment_approval(
             observation_log,
@@ -190,28 +190,22 @@ def observation_logs_bulk_approval(  # pylint: disable=too-many-positional-argum
     set_potential_duplicate_both_ways_bulk([observation_log.observation_id for observation_log in observation_logs])
 
 
-def _check_observation_logs(product: Optional[Product], observation_log_ids: list[int]) -> QuerySet[Observation_Log]:
+def _check_observation_logs(observation_log_ids: list[int]) -> QuerySet[Observation_Log]:
     # All logs are locked before the first approval, otherwise a concurrent decision could pass the checks as well
     observation_logs = Observation_Log.objects.select_for_update().filter(id__in=observation_log_ids)
     if len(observation_logs) != len(observation_log_ids):
         raise ValidationError("Some observation logs do not exist")
 
     for observation_log in observation_logs:
-        if product:
-            if observation_log.observation.product != product:
-                raise ValidationError(f"Observation log {observation_log.pk} does not belong to product {product.pk}")
-        else:
-            if not user_has_permission(observation_log, Permissions.Observation_Log_Approval):
-                raise ValidationError(f"First observation log without approval permission: {observation_log.pk}")
-            if observation_log.assessment_status != Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL:
-                raise ValidationError(f"First observation log that does not need approval: {observation_log.pk}")
-            if get_current_user() == observation_log.user:
-                raise ValidationError(
-                    f"First observation log where user cannot approve their own assessment: {observation_log.pk}"
-                )
-            if not user_is_allowed_assessment_approver(observation_log.observation.product):
-                raise ValidationError(
-                    f"First observation log where user is not an allowed approver: {observation_log.pk}"
-                )
+        if not user_has_permission(observation_log, Permissions.Observation_Log_Approval):
+            raise ValidationError(f"First observation log without approval permission: {observation_log.pk}")
+        if observation_log.assessment_status != Assessment_Status.ASSESSMENT_STATUS_NEEDS_APPROVAL:
+            raise ValidationError(f"First observation log that does not need approval: {observation_log.pk}")
+        if get_current_user() == observation_log.user:
+            raise ValidationError(
+                f"First observation log where user cannot approve their own assessment: {observation_log.pk}"
+            )
+        if not user_is_allowed_assessment_approver(observation_log.observation.product):
+            raise ValidationError(f"First observation log where user is not an allowed approver: {observation_log.pk}")
 
     return observation_logs
