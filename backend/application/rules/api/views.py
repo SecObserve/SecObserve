@@ -30,8 +30,10 @@ from application.rules.api.serializers import (
 from application.rules.models import Rule
 from application.rules.queries.rule import (
     get_general_rule_by_id,
+    get_general_rule_by_id_for_update,
     get_general_rules,
     get_product_rule_by_id,
+    get_product_rule_by_id_for_update,
     get_product_rules,
 )
 from application.rules.services.approval import rule_approval
@@ -66,7 +68,7 @@ class GeneralRuleViewSet(ModelViewSet):
         if not request_serializer.is_valid():
             raise ValidationError(request_serializer.errors)
 
-        general_rule = get_general_rule_by_id(pk)
+        general_rule = get_general_rule_by_id_for_update(pk)
         if not general_rule:
             raise NotFound(f"General rule {pk} not found")
 
@@ -128,7 +130,7 @@ class ProductRuleViewSet(ModelViewSet):
         if not request_serializer.is_valid():
             raise ValidationError(request_serializer.errors)
 
-        product_rule = get_product_rule_by_id(pk)
+        product_rule = get_product_rule_by_id_for_update(pk)
         if not product_rule:
             raise NotFound(f"Product rule {pk} not found")
 
