@@ -6,6 +6,7 @@
     "private": true,
     "dependencies": {
         "@codemirror/language": "6.13.1",
+        "@codemirror/state": "6.7.6",
         "@emotion/react": "11.14.0",
         "@emotion/styled": "11.14.1",
         "@fortawesome/fontawesome-svg-core": "7.3.1",

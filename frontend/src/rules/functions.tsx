@@ -17,12 +17,8 @@ import {
     useRecordContext,
 } from "react-admin";
 import { useWatch } from "react-hook-form";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 
 import { DateField } from "../commons/custom_fields/DateField";
-// import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter";
-// import rego from "react-syntax-highlighter/dist/esm/languages/prism/rego";
-
 import MarkdownEdit from "../commons/custom_fields/MarkdownEdit";
 import MarkdownField from "../commons/custom_fields/MarkdownField";
 import TextUrlField from "../commons/custom_fields/TextUrlField";
@@ -36,7 +32,6 @@ import {
 import {
     feature_general_rules_need_approval_enabled,
     feature_vex_enabled,
-    getPrismTheme,
     justificationIsEnabledForStatus,
     remediationsAreEnabledForStatus,
     settings_vex_justification_style,
@@ -51,12 +46,11 @@ import {
     OBSERVATION_VEX_JUSTIFICATION_CHOICES,
     OBSERVATION_VEX_REMEDIATION_CATEGORY_CHOICES,
 } from "../core/types";
+import RegoField from "./RegoField";
 import RegoInput from "./RegoInput";
 import general_rules from "./general_rules";
 import product_rules from "./product_rules";
 import { RULE_STATUS_REJECTED, RULE_TYPE_CHOICES, RULE_TYPE_FIELDS, RULE_TYPE_REGO } from "./types";
-
-// SyntaxHighlighter.registerLanguage("rego", rego);
 
 export const validateRuleForm = (values: any) => {
     const errors: any = {};
@@ -302,20 +296,7 @@ export const RuleShowComponent = ({ rule }: any) => {
                     <Typography variant="h6" sx={{ marginBottom: 1 }}>
                         Rego module
                     </Typography>
-                    <SyntaxHighlighter
-                        language="rego"
-                        style={getPrismTheme()}
-                        wrapLongLines
-                        customStyle={{ lineHeight: "1.43", fontSize: "0.875rem" }}
-                        codeTagProps={{
-                            style: {
-                                lineHeight: "inherit",
-                                fontSize: "inherit",
-                            },
-                        }}
-                    >
-                        {rule.rego_module}
-                    </SyntaxHighlighter>
+                    <RegoField value={rule.rego_module} />
                 </Paper>
             )}
 

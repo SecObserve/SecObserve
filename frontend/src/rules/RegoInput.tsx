@@ -6,7 +6,7 @@ import { basicDark } from "cm6-theme-basic-dark";
 import { basicLight } from "cm6-theme-basic-light";
 import { EditorView, basicSetup } from "codemirror";
 import { useEffect, useRef } from "react";
-import { InputHelperText, Validator, useInput } from "react-admin";
+import { InputHelperText, ThemeType, Validator, useInput } from "react-admin";
 
 import { getTheme } from "../access_control/users/functions";
 
@@ -49,6 +49,22 @@ const regoLanguage = StreamLanguage.define({
     },
 });
 
+// Shared with RegoField, so that editing and viewing look the same
+export const regoExtensions = (theme: ThemeType) => [
+    theme === "dark" ? basicDark : basicLight,
+    regoLanguage,
+    EditorView.lineWrapping,
+];
+
+// 120 characters plus padding and border, less if the window is too narrow
+export const regoWidth = {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, calc(120ch + 10px))",
+    fontFamily: "monospace",
+    fontSize: "0.875rem",
+    letterSpacing: "normal", // "ch" does not include the letter spacing of the theme
+};
+
 interface RegoInputProps {
     source: string;
     label: string;
@@ -67,9 +83,7 @@ const RegoInput = ({ source, label, validate }: RegoInputProps) => {
             doc: field.value,
             extensions: [
                 basicSetup,
-                getTheme() === "dark" ? basicDark : basicLight,
-                regoLanguage,
-                EditorView.lineWrapping,
+                regoExtensions(getTheme()),
                 EditorView.contentAttributes.of({ id, "aria-label": label, "aria-describedby": helperTextId }),
                 EditorView.updateListener.of((update) => {
                     if (update.docChanged) field.onChange(update.state.doc.toString());
@@ -91,16 +105,7 @@ const RegoInput = ({ source, label, validate }: RegoInputProps) => {
     }, [field.value]);
 
     return (
-        // 120 characters plus padding and border, less if the window is too narrow
-        <Box
-            sx={{
-                display: "grid",
-                gridTemplateColumns: "minmax(0, calc(120ch + 10px))",
-                fontFamily: "monospace",
-                fontSize: "0.875rem",
-                letterSpacing: "normal", // "ch" does not include the letter spacing of the theme
-            }}
-        >
+        <Box sx={regoWidth}>
             <Box
                 ref={parentRef}
                 onBlur={field.onBlur}
