@@ -170,7 +170,7 @@ class TestObservation(BaseTestCase):
         observation = Observation(
             title="parser_severity",
             current_severity=Severity.SEVERITY_NONE,
-            cvss3_score=0.1,
+            cvss3_score=Decimal("0.1"),
         )
         self.assertEqual(Severity.SEVERITY_LOW, get_current_severity(observation))
 
@@ -229,7 +229,7 @@ class TestObservation(BaseTestCase):
             title="parser_severity",
             current_severity=Severity.SEVERITY_NONE,
             cvss3_score=9,
-            cvss4_score=0.1,
+            cvss4_score=Decimal("0.1"),
         )
         self.assertEqual(Severity.SEVERITY_LOW, get_current_severity(observation))
 

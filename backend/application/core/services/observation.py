@@ -128,7 +128,7 @@ def get_cvss_severity(cvss_score: Decimal) -> str:
     if cvss_score >= 4:
         return Severity.SEVERITY_MEDIUM
 
-    if cvss_score >= 0.1:
+    if cvss_score >= Decimal("0.1"):
         return Severity.SEVERITY_LOW
 
     return Severity.SEVERITY_NONE
