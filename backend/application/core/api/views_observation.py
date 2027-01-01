@@ -53,7 +53,7 @@ from application.core.queries.observation import (
     get_current_observation_log,
     get_evidences,
     get_observation_by_id,
-    get_observation_log_by_id,
+    get_observation_log_by_id_for_update,
     get_observation_logs,
     get_observations,
     get_potential_duplicates,
@@ -309,7 +309,7 @@ class ObservationLogViewSet(GenericViewSet, ListModelMixin, RetrieveModelMixin):
         if not request_serializer.is_valid():
             raise ValidationError(request_serializer.errors)
 
-        observation_log = get_observation_log_by_id(pk)
+        observation_log = get_observation_log_by_id_for_update(pk)
         if not observation_log:
             raise NotFound(f"Observation Log {pk} not found")
 

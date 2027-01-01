@@ -110,9 +110,9 @@ def get_potential_duplicates() -> QuerySet[Potential_Duplicate]:
     return potential_duplicates
 
 
-def get_observation_log_by_id(observation_log_id: int) -> Optional[Observation_Log]:
+def get_observation_log_by_id_for_update(observation_log_id: int) -> Optional[Observation_Log]:
     try:
-        return Observation_Log.objects.get(id=observation_log_id)
+        return Observation_Log.objects.select_for_update().get(id=observation_log_id)
     except Observation_Log.DoesNotExist:
         return None
 

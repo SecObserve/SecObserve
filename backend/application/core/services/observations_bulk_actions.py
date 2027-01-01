@@ -191,7 +191,8 @@ def observation_logs_bulk_approval(  # pylint: disable=too-many-positional-argum
 
 
 def _check_observation_logs(product: Optional[Product], observation_log_ids: list[int]) -> QuerySet[Observation_Log]:
-    observation_logs = Observation_Log.objects.filter(id__in=observation_log_ids)
+    # All logs are locked before the first approval, otherwise a concurrent decision could pass the checks as well
+    observation_logs = Observation_Log.objects.select_for_update().filter(id__in=observation_log_ids)
     if len(observation_logs) != len(observation_log_ids):
         raise ValidationError("Some observation logs do not exist")
 
