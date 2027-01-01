@@ -22,6 +22,7 @@ from application.notifications.services.send_notifications_product_rule_approval
 from application.notifications.services.webhook_events import emit_rule_event
 from application.notifications.types import Webhook_Event_Type
 from application.rules.models import Rule
+from application.rules.services.rego_validator import validate_rego_module
 from application.rules.types import Rule_Status, Rule_Type
 
 # Fields the rule engine matches as regular expressions
@@ -43,6 +44,13 @@ def _validate_regex_fields(attrs: dict) -> None:
     for field in REGEX_FIELDS:
         if attrs.get(field):
             validate_regex(attrs[field], field)
+
+
+def _validate_rego_module(value: str, rule: Optional[Rule]) -> str:
+    # An unchanged module is not validated, so that a broken rule can still be disabled
+    if value and not (rule and rule.rego_module == value):
+        validate_rego_module(value)
+    return value
 
 
 def _emit_approval_requested(rule: Rule) -> None:
@@ -83,6 +91,9 @@ class GeneralRuleSerializer(ModelSerializer):
 
     def validate_new_vex_remediations(self, value: Any) -> Optional[list[dict]]:
         return validate_vex_remediations(value)
+
+    def validate_rego_module(self, value: str) -> str:
+        return _validate_rego_module(value, self.instance)
 
     def validate(self, attrs: dict) -> dict:
         if attrs.get("type") == Rule_Type.RULE_TYPE_REGO and not attrs.get("rego_module"):
@@ -142,6 +153,9 @@ class ProductRuleSerializer(ModelSerializer):
             raise ValidationError("Product cannot be changed")
 
         return value
+
+    def validate_rego_module(self, value: str) -> str:
+        return _validate_rego_module(value, self.instance)
 
     def validate(self, attrs: dict) -> dict:
         if attrs.get("type") == Rule_Type.RULE_TYPE_REGO and not attrs.get("rego_module"):

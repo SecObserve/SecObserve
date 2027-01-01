@@ -58,6 +58,8 @@ The rule gets the whole Observation as `input` and can set these values, to be c
 * `priority`
 * `vex_justification`
 
+The package of the Rego module must be named `rule`. When a rule with a new or changed Rego module is saved, the module is compiled and evaluated once with a sample observation, and the rule is not saved if this fails. Misspelled attributes like `input.titel` are not reported, because they are valid Rego. Use the [simulation](#simulation) to check if the rule matches the expected observations.
+
 An example for a Rego rule looks like this:
 
 ```rego

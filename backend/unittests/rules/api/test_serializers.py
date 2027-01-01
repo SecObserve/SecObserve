@@ -13,7 +13,7 @@ from application.rules.api.serializers import (
     RuleApprovalSerializer,
 )
 from application.rules.models import Rule
-from application.rules.types import Rule_Status
+from application.rules.types import Rule_Status, Rule_Type
 from unittests.base_test_case import BaseTestCase
 
 
@@ -80,6 +80,43 @@ class TestRuleSerializerRegex(BaseTestCase):
             with self.subTest(serializer=type(serializer).__name__):
                 attrs = {"title": "CVE-2024-[0-9]+", "origin_component_purl": "pkg:npm/.*"}
                 self.assertEqual(attrs, serializer.validate(attrs))
+
+
+class TestRuleSerializerRegoModule(BaseTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        patcher = patch("application.rules.api.serializers.validate_rego_module", side_effect=ValidationError("broken"))
+        self.mock_validate = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _errors(self, serializer_class, instance: Rule | None, data: dict) -> dict:
+        serializer = serializer_class(instance, data=data, partial=True)
+        serializer.is_valid()
+        return serializer.errors
+
+    def test_invalid_module_is_refused(self) -> None:
+        for serializer_class in (GeneralRuleSerializer, ProductRuleSerializer):
+            for instance in (None, Rule(name="rule", rego_module="old")):
+                with self.subTest(serializer=serializer_class.__name__, instance=instance):
+                    errors = self._errors(
+                        serializer_class, instance, {"type": Rule_Type.RULE_TYPE_REGO, "rego_module": "new"}
+                    )
+                    self.assertEqual({"rego_module": ["broken"]}, errors)
+                    self.mock_validate.assert_called_with("new")
+
+    def test_unchanged_module_is_not_validated(self) -> None:
+        for serializer_class in (GeneralRuleSerializer, ProductRuleSerializer):
+            with self.subTest(serializer=serializer_class.__name__):
+                data = {"type": Rule_Type.RULE_TYPE_REGO, "rego_module": "old", "enabled": False}
+                self.assertEqual({}, self._errors(serializer_class, Rule(name="rule", rego_module="old"), data))
+        self.mock_validate.assert_not_called()
+
+    def test_empty_module_of_field_rule_is_not_validated(self) -> None:
+        for serializer_class in (GeneralRuleSerializer, ProductRuleSerializer):
+            with self.subTest(serializer=serializer_class.__name__):
+                data = {"type": Rule_Type.RULE_TYPE_FIELDS, "rego_module": ""}
+                self.assertNotIn("rego_module", self._errors(serializer_class, None, data))
+        self.mock_validate.assert_not_called()
 
 
 class TestProductRuleSerializerNotification(BaseTestCase):
