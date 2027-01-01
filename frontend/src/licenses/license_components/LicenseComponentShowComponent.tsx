@@ -3,7 +3,7 @@ import { Labeled, RecordContextProvider, TextField } from "react-admin";
 
 import components from ".";
 import TextUrlField from "../../commons/custom_fields/TextUrlField";
-import { feature_vex_enabled, get_purl_url } from "../../commons/functions";
+import { get_purl_url } from "../../commons/functions";
 import { useStyles } from "../../commons/layout/themes";
 import MermaidDependencies from "../../core/observations/Mermaid_Dependencies";
 
@@ -76,11 +76,6 @@ const LicenseComponentShowComponent = ({ component, icon }: LicenseComponentShow
                     {component.component_copyright && component.component_copyright != "" && (
                         <Labeled>
                             <TextField source="component_copyright" label="Copyright" sx={{ whiteSpace: "pre-line" }} />
-                        </Labeled>
-                    )}
-                    {feature_vex_enabled() && component.component_cyclonedx_bom_link != "" && (
-                        <Labeled>
-                            <TextField source="component_cyclonedx_bom_link" label="CycloneDX BOM Link" />
                         </Labeled>
                     )}
                     {component.component_dependencies && component.component_dependencies != "" && (
