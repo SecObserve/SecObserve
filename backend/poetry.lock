@@ -1801,22 +1801,22 @@ files = [
 
 [[package]]
 name = "jsonpickle"
-version = "4.1.4"
+version = "5.0.0"
 description = "jsonpickle encodes/decodes any Python object to/from JSON"
 optional = false
-python-versions = ">=3.8"
+python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "jsonpickle-4.1.4-py3-none-any.whl", hash = "sha256:c46024ba4acd8adb9a8b8485d074e141cbfacafe334c2aa982e5b32efabc2f0e"},
-    {file = "jsonpickle-4.1.4.tar.gz", hash = "sha256:8adf24cca611809b55ff5ed2ace850e1a3e4370dad5d363df71569b8f46c9645"},
+    {file = "jsonpickle-5.0.0-py3-none-any.whl", hash = "sha256:792063dc3ef20c2b7e121b66b222e3dac3dbdc487085707a559535111cee696a"},
+    {file = "jsonpickle-5.0.0.tar.gz", hash = "sha256:0e864012ed012b4d5b5c72ec54f8aceabe978f2e410046f5cfa7b6d7eaf8551e"},
 ]
 
 [package.extras]
 cov = ["pytest-cov"]
-dev = ["black", "pyupgrade"]
+dev = ["pyupgrade"]
 docs = ["furo", "rst.linker (>=1.9)", "sphinx (>=3.5)"]
-packaging = ["build", "setuptools (>=61.2)", "setuptools_scm[toml] (>=6.0)", "twine"]
-testing = ["PyYAML", "atheris (>=2.3.0,<2.4.0) ; python_version < \"3.12\"", "bson", "ecdsa", "feedparser", "gmpy2", "numpy", "pandas", "pymongo", "pytest (>=6.0,!=8.1.*)", "pytest-benchmark", "pytest-benchmark[histogram]", "pytest-checkdocs (>=1.2.3)", "pytest-enabler (>=1.0.1)", "pytest-ruff (>=0.2.1)", "scikit-learn", "scipy (>=1.9.3) ; python_version > \"3.10\"", "scipy ; python_version <= \"3.10\"", "simplejson", "sqlalchemy", "ujson"]
+packaging = ["build", "pypi-attestations", "setuptools (>=61.2)", "setuptools_scm[toml] (>=6.0)", "twine"]
+testing = ["PyYAML", "atheris (>=2.3.0,<2.4.0) ; python_version < \"3.12\"", "bson ; python_version < \"3.14\"", "ecdsa", "feedparser", "gmpy2", "isort", "mypy", "numpy (>=1.23)", "pandas", "pandas-stubs", "pymongo", "pytest (>=6.0,!=8.1.*)", "pytest-benchmark[histogram]", "pytest-checkdocs (>=1.2.3)", "pytest-enabler (>=1.0.1)", "pytest-ruff (>=0.2.1)", "scikit-learn", "scipy (>=1.9.3) ; python_version > \"3.10\"", "scipy ; python_version <= \"3.10\"", "simplejson", "sqlalchemy", "ujson"]
 
 [[package]]
 name = "jsonschema"
@@ -4058,4 +4058,4 @@ unittests = ["coverage", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "cd853b59ac5cc888d71589ef5eee0fd2fe7dc1fe137be1e0cc630a1e8c537be4"
+content-hash = "600ea76e18e3b9173086c0d54ae714c26d89d471f7cb46c5e586512932453744"
