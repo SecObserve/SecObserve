@@ -41,13 +41,7 @@ import {
     remediationsAreEnabledForStatus,
     settings_vex_justification_style,
 } from "../commons/functions";
-import {
-    AutocompleteInputMedium,
-    AutocompleteInputWide,
-    TextInputExtraWide,
-    TextInputWide,
-    useStyles,
-} from "../commons/layout/themes";
+import { AutocompleteInputMedium, AutocompleteInputWide, TextInputWide, useStyles } from "../commons/layout/themes";
 import { VEX_JUSTIFICATION_TYPE_CSAF_OPENVEX, VEX_JUSTIFICATION_TYPE_CYCLONEDX } from "../commons/types";
 import {
     OBSERVATION_ALL_VEX_JUSTIFICATION_CHOICES,
@@ -57,6 +51,7 @@ import {
     OBSERVATION_VEX_JUSTIFICATION_CHOICES,
     OBSERVATION_VEX_REMEDIATION_CATEGORY_CHOICES,
 } from "../core/types";
+import RegoInput from "./RegoInput";
 import general_rules from "./general_rules";
 import product_rules from "./product_rules";
 import { RULE_STATUS_REJECTED, RULE_TYPE_CHOICES, RULE_TYPE_FIELDS, RULE_TYPE_REGO } from "./types";
@@ -507,13 +502,7 @@ const RegoModuleInput = () => {
                     Rego module
                 </Typography>
 
-                <TextInputExtraWide
-                    multiline={true}
-                    source="rego_module"
-                    validate={validate_required}
-                    minRows={3}
-                    label={false}
-                />
+                <RegoInput source="rego_module" label="Rego module" validate={validate_required} />
                 <TextUrlField url="https://play.openpolicyagent.org/" text="Rego playground" new_tab={true} />
             </Stack>
         );
