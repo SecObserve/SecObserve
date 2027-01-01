@@ -1507,14 +1507,14 @@ tornado = ["tornado (>=6.5.7)"]
 
 [[package]]
 name = "huey"
-version = "3.5.5"
+version = "3.5.6"
 description = "a little task queue"
 optional = false
 python-versions = "*"
 groups = ["main"]
 files = [
-    {file = "huey-3.5.5-py3-none-any.whl", hash = "sha256:753d8b45b5a1c4051260a4083c2a69fd1ad67fa6828399a853e90a94e5a9fa7d"},
-    {file = "huey-3.5.5.tar.gz", hash = "sha256:27ad6ea17379603f3f6e97e71771f94ffbf74484dd5b73b9472c9f2bab8d884e"},
+    {file = "huey-3.5.6-py3-none-any.whl", hash = "sha256:4225879b06d3009fd6b058707d2faca091a52e0fdfb3b107a3313768f580b8f4"},
+    {file = "huey-3.5.6.tar.gz", hash = "sha256:f75de387a7d05636087b5e671a7a0e6ef325e42b295afa494c3ae1b9a0bd90ec"},
 ]
 
 [package.extras]
@@ -4058,4 +4058,4 @@ unittests = ["coverage", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "988be23179d1b571e10069748f0d64e7013bafce6badee8b7572f1a6d99e6f47"
+content-hash = "cd853b59ac5cc888d71589ef5eee0fd2fe7dc1fe137be1e0cc630a1e8c537be4"
