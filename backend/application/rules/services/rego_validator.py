@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 import subprocess  # nosec B404
 import sys
@@ -6,7 +7,10 @@ import sys
 from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
-TIMEOUT_SECONDS = 10
+logger = logging.getLogger("secobserve.rules")
+
+# Limits the memory of a looping module as well, regopy does not start with a memory limit for the process
+TIMEOUT_SECONDS = 3
 
 # The rule is evaluated once with this observation, to find errors that are not detected when it is compiled
 SAMPLE_OBSERVATION = {
@@ -55,6 +59,8 @@ def validate_rego_module(rego_module: str) -> None:
     if "Rego expressions have no 'rule' element" in process.stderr:
         raise ValidationError('The package must be named "rule"')
 
+    # The reason can be the environment instead of the module, e.g. if regopy cannot reserve its address space
+    logger.warning("Rego validation failed with return code %s: %s", process.returncode, process.stderr)
     raise ValidationError(
         "The module cannot be evaluated, check for unknown functions, recursion or conflicting values"
     )

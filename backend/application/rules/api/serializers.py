@@ -70,6 +70,8 @@ class GeneralRuleSerializer(ModelSerializer):
     class Meta:
         model = Rule
         exclude = ["product"]
+        # Leading blank lines must be kept, the validation reports line numbers
+        extra_kwargs = {"rego_module": {"trim_whitespace": False}}
 
     def get_user_full_name(self, obj: Rule) -> Optional[str]:
         if obj.user:
@@ -128,6 +130,8 @@ class ProductRuleSerializer(ModelSerializer):
     class Meta:
         model = Rule
         fields = "__all__"
+        # Leading blank lines must be kept, the validation reports line numbers
+        extra_kwargs = {"rego_module": {"trim_whitespace": False}}
 
     def get_user_full_name(self, obj: Rule) -> Optional[str]:
         if obj.user:

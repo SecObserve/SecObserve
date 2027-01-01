@@ -104,6 +104,13 @@ class TestRuleSerializerRegoModule(BaseTestCase):
                     self.assertEqual({"rego_module": ["broken"]}, errors)
                     self.mock_validate.assert_called_with("new")
 
+    def test_module_is_validated_with_leading_blank_lines(self) -> None:
+        for serializer_class in (GeneralRuleSerializer, ProductRuleSerializer):
+            with self.subTest(serializer=serializer_class.__name__):
+                self._errors(serializer_class, None, {"rego_module": "\n\npackage rule\n"})
+                self.mock_validate.assert_called_once_with("\n\npackage rule\n")
+                self.mock_validate.reset_mock()
+
     def test_unchanged_module_is_not_validated(self) -> None:
         for serializer_class in (GeneralRuleSerializer, ProductRuleSerializer):
             with self.subTest(serializer=serializer_class.__name__):

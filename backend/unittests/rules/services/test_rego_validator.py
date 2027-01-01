@@ -60,8 +60,10 @@ class TestValidateRegoModule(SimpleTestCase):
 
     @patch("application.rules.services.rego_validator.subprocess.run")
     def test_crash(self, mock_run) -> None:
-        mock_run.return_value = CompletedProcess([], returncode=-11, stdout="", stderr="")
-        self.assertEqual(NOT_EVALUATED, self._error("package rule"))
+        mock_run.return_value = CompletedProcess([], returncode=-6, stdout="", stderr="Failed to initialise snmalloc")
+        with self.assertLogs("secobserve.rules", level="WARNING") as logs:
+            self.assertEqual(NOT_EVALUATED, self._error("package rule"))
+        self.assertIn("return code -6: Failed to initialise snmalloc", logs.output[0])
 
     @patch("application.rules.services.rego_validator.subprocess.run", side_effect=TimeoutExpired([], 10))
     def test_timeout(self, _mock_run) -> None:
