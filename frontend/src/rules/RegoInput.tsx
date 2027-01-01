@@ -115,7 +115,6 @@ const RegoInput = ({ source, label, validate }: RegoInputProps) => {
                     "& .cm-editor .cm-gutters": { display: "none" },
                     // The selection is drawn behind the lines, the background of the active line would hide it
                     "& .cm-editor .cm-activeLine": { backgroundColor: "transparent" },
-                    "& .cm-editor .cm-selectionBackground": { background: "rgba(51, 153, 255, 0.3) !important" },
                     "& .cm-content": { minHeight: "10em", fontSize: "0.875rem" },
                 }}
             />
