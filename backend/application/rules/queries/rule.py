@@ -18,6 +18,13 @@ def get_general_rule_by_id(general_rule_id: int) -> Optional[Rule]:
         return None
 
 
+def get_general_rule_by_id_for_update(general_rule_id: int) -> Optional[Rule]:
+    try:
+        return Rule.objects.select_for_update().get(id=general_rule_id, product__isnull=True)
+    except Rule.DoesNotExist:
+        return None
+
+
 def get_product_rules() -> QuerySet[Rule]:
     user = get_current_user()
 
@@ -36,5 +43,12 @@ def get_product_rules() -> QuerySet[Rule]:
 def get_product_rule_by_id(product_rule_id: int) -> Optional[Rule]:
     try:
         return Rule.objects.get(id=product_rule_id, product__isnull=False)
+    except Rule.DoesNotExist:
+        return None
+
+
+def get_product_rule_by_id_for_update(product_rule_id: int) -> Optional[Rule]:
+    try:
+        return Rule.objects.select_for_update().get(id=product_rule_id, product__isnull=False)
     except Rule.DoesNotExist:
         return None

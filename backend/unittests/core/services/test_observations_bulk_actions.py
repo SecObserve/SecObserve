@@ -463,6 +463,19 @@ class TestObservationsBulkActionsPotentialDuplicates(BaseTestCase):
         self._assert_observations([assessed], Status.STATUS_FALSE_POSITIVE, False)
         self._assert_observations([counterpart], Status.STATUS_OPEN, False)
 
+    @patch("application.core.services.observations_bulk_actions.assessment_approval")
+    @patch("application.core.models.Observation_Log.objects.select_for_update")
+    def test_bulk_approval_locks_the_logs(self, select_for_update_mock, approval_mock):
+        # SQLite ignores select_for_update(), so concurrent approvals cannot be exercised here
+        select_for_update_mock.return_value = Observation_Log.objects.none()
+
+        with self.assertRaises(ValidationError) as e:
+            observation_logs_bulk_approval(Assessment_Status.ASSESSMENT_STATUS_APPROVED, "", None, None, None, [1])
+
+        self.assertEqual("Some observation logs do not exist", e.exception.detail[0])
+        select_for_update_mock.assert_called_once_with()
+        approval_mock.assert_not_called()
+
     def _create_group_with_failed_security_gate(self):
         observations = self._create_group(4)
         self.product.security_gate_active = True
