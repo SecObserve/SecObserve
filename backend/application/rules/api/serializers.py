@@ -22,6 +22,7 @@ from application.notifications.services.send_notifications_product_rule_approval
 from application.notifications.services.webhook_events import emit_rule_event
 from application.notifications.types import Webhook_Event_Type
 from application.rules.models import Rule
+from application.rules.services.rego_validator import validate_rego_module
 from application.rules.types import Rule_Status, Rule_Type
 
 # Fields the rule engine matches as regular expressions
@@ -45,6 +46,13 @@ def _validate_regex_fields(attrs: dict) -> None:
             validate_regex(attrs[field], field)
 
 
+def _validate_rego_module(value: str, rule: Optional[Rule]) -> str:
+    # An unchanged module is not validated, so that a broken rule can still be disabled
+    if value and not (rule and rule.rego_module == value):
+        validate_rego_module(value)
+    return value
+
+
 def _emit_approval_requested(rule: Rule) -> None:
     if rule.approval_status == Rule_Status.RULE_STATUS_NEEDS_APPROVAL:
         emit_rule_event(Webhook_Event_Type.RULE_APPROVAL_REQUESTED, rule)
@@ -62,6 +70,8 @@ class GeneralRuleSerializer(ModelSerializer):
     class Meta:
         model = Rule
         exclude = ["product"]
+        # Leading blank lines must be kept, the validation reports line numbers
+        extra_kwargs = {"rego_module": {"trim_whitespace": False}}
 
     def get_user_full_name(self, obj: Rule) -> Optional[str]:
         if obj.user:
@@ -83,6 +93,9 @@ class GeneralRuleSerializer(ModelSerializer):
 
     def validate_new_vex_remediations(self, value: Any) -> Optional[list[dict]]:
         return validate_vex_remediations(value)
+
+    def validate_rego_module(self, value: str) -> str:
+        return _validate_rego_module(value, self.instance)
 
     def validate(self, attrs: dict) -> dict:
         if attrs.get("type") == Rule_Type.RULE_TYPE_REGO and not attrs.get("rego_module"):
@@ -117,6 +130,8 @@ class ProductRuleSerializer(ModelSerializer):
     class Meta:
         model = Rule
         fields = "__all__"
+        # Leading blank lines must be kept, the validation reports line numbers
+        extra_kwargs = {"rego_module": {"trim_whitespace": False}}
 
     def get_user_full_name(self, obj: Rule) -> Optional[str]:
         if obj.user:
@@ -142,6 +157,9 @@ class ProductRuleSerializer(ModelSerializer):
             raise ValidationError("Product cannot be changed")
 
         return value
+
+    def validate_rego_module(self, value: str) -> str:
+        return _validate_rego_module(value, self.instance)
 
     def validate(self, attrs: dict) -> dict:
         if attrs.get("type") == Rule_Type.RULE_TYPE_REGO and not attrs.get("rego_module"):

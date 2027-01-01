@@ -51,6 +51,11 @@
     font-size: 1rem;
 }
 
+/* The selection is hardly visible in CodeMirror's dark theme. Applies to the Rego editor as well, see RegoInput.tsx */
+.cm-editor .cm-selectionBackground {
+    background: rgba(51, 153, 255, 0.3) !important;
+}
+
 /* Code block language selector trigger */
 .dark-theme [class*="_selectTrigger"] {
     background-color: #2d2d2d !important;
