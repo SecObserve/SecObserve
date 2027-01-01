@@ -105,7 +105,8 @@ const RegoInput = ({ source, label, validate }: RegoInputProps) => {
     }, [field.value]);
 
     return (
-        <Box sx={regoWidth}>
+        // Wider than RegoField by the gutter with up to 3 digits, so that 120 characters still fit
+        <Box sx={{ ...regoWidth, gridTemplateColumns: "minmax(0, calc(120ch + 55px))" }}>
             <Box
                 ref={parentRef}
                 onBlur={field.onBlur}
@@ -117,7 +118,6 @@ const RegoInput = ({ source, label, validate }: RegoInputProps) => {
                         overflow: "hidden",
                     },
                     "& .cm-editor.cm-focused": { outline: "none", borderColor: "primary.main" },
-                    "& .cm-editor .cm-gutters": { display: "none" },
                     // The selection is drawn behind the lines, the background of the active line would hide it
                     "& .cm-editor .cm-activeLine": { backgroundColor: "transparent" },
                     "& .cm-content": { minHeight: "10em", fontSize: "0.875rem" },
